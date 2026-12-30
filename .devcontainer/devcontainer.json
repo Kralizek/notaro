@@ -1,0 +1,54 @@
+{
+  "name": "Notaro",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+  "features": {
+    "ghcr.io/devcontainers/features/dotnet:2": {
+      "version": "11.0",
+      "additionalVersions": "10.0,8.0"
+    },
+    "ghcr.io/devcontainers-community/features/deno:1": {},
+    "ghcr.io/devcontainers/features/node:2": { "version": "24" },
+    "ghcr.io/devcontainers/features/terraform:1": {
+      "version": "1.17.3",
+      "tflint": "none",
+      "terragrunt": "none"
+    },
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {
+      "iptablesSwitchAtRuntime": false
+    },
+    "./features/docker-nftables": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+  "mounts": [
+    "source=notaro-${devcontainerId}-state-${localEnv:DEVCONTAINER_CLAUDE_PROFILE:default},target=/home/vscode/.local/share/notaro,type=volume",
+    "source=notaro-${devcontainerId}-cache,target=/home/vscode/.cache/notaro,type=volume"
+  ],
+  "containerEnv": {
+    "GIT_CONFIG_COUNT": "2",
+    "GIT_CONFIG_KEY_0": "credential.https://github.com.helper",
+    "GIT_CONFIG_VALUE_0": "",
+    "GIT_CONFIG_KEY_1": "credential.https://github.com.helper",
+    "GIT_CONFIG_VALUE_1": "!/opt/notaro/bin/git-credential-github"
+  },
+  "remoteEnv": {
+    "PATH": "/opt/notaro/bin:${containerEnv:PATH}"
+  },
+  "postStartCommand": "bash .devcontainer/prepare.sh && bash .devcontainer/wait-for-docker.sh",
+  "waitFor": "postStartCommand",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csdevkit",
+        "denoland.vscode-deno",
+        "hashicorp.terraform",
+        "ms-azuretools.vscode-docker",
+        "anthropic.claude-code",
+        "github.vscode-github-actions",
+        "editorconfig.editorconfig"
+      ],
+      "settings": { "files.eol": "\n" }
+    }
+  }
+}

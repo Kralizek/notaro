@@ -1,0 +1,20 @@
+# shellcheck shell=bash
+# Locate the actual CLI, skipping the directory that contains this wrapper.
+real_gh() {
+    local dir self
+    self="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+    local IFS=:
+    for dir in $PATH; do
+        [[ -x "$dir/gh" ]] || continue
+        [[ "$(cd "$dir" && pwd -P)" == "$self" ]] && continue
+        printf '%s\n' "$dir/gh"
+        return 0
+    done
+    return 127
+}
+
+local_gh_token() {
+    local gh
+    gh="$(real_gh)" || return
+    env -u GH_TOKEN -u GITHUB_TOKEN "$gh" auth token --hostname github.com 2>/dev/null
+}

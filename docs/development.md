@@ -1,0 +1,92 @@
+# Local development
+
+Open the Notaro checkout in VS Code with the Dev Containers extension and Docker installed,
+then select **Dev Containers: Reopen in Container**. The checkout remains a normal writable
+host bind mount: files, commits and worktrees are accessible from the laptop. No product
+build or restore is required to start the container. Startup registers this specific mounted
+checkout in the container user's Git `safe.directory` configuration, avoiding ownership errors
+on host bind mounts without disabling Git's protection for other repositories.
+
+## Toolchain
+
+| Tool | Purpose |
+| --- | --- |
+| .NET SDK 11, 10 and 8 | CLI development, VSTest and Microsoft.Testing.Platform compatibility fixtures |
+| Clang, zlib development headers | Native AOT publishing experiments |
+| Deno | TypeScript external providers and test fixtures |
+| Node.js 24 and npm | JavaScript validators and npm test fixtures |
+| Terraform 1.17.3 | Terraform validation fixtures |
+| Docker Engine and Compose | Isolated integration dependencies, e.g. S3-compatible emulators |
+| Git, GitHub CLI, jq, ShellCheck | Development and validation |
+| Claude Code CLI and VS Code extension | Optional personal AI assistant |
+
+Versions specify development toolchains, not Notaro's eventual supported framework matrix.
+Feature references track their major version, and SDK/runtime versions track their selected
+release lines. Rebuild to refresh tools. A future implementation's SDK pin should be aligned
+with the image configuration.
+
+Docker-in-Docker uses its own daemon and storage, not the laptop's Docker socket. It requires
+a privileged container; this is a trusted development environment, not a sandbox for
+untrusted PR code. Docker image pulls are needed for integration tests. Startup waits up to
+90 seconds for the nested daemon to respond; if it fails, the readiness script reports the
+Docker startup log instead of silently skipping Docker tests. The Docker feature uses the
+nft-backed iptables compatibility frontend, with automatic legacy switching disabled;
+this avoids missing legacy NAT tables on modern Linux kernels.
+
+## Authentication
+
+On the host, run the following once if not already configured:
+
+```sh
+gh auth login
+gh auth setup-git
+```
+
+VS Code forwards host Git credentials into the attached container on demand. The `gh`
+wrapper and HTTPS Git credential helper resolve github.com credentials in this order:
+
+1. Explicit `GH_TOKEN` or `GITHUB_TOKEN` for the process.
+2. A separate, persisted container-local GitHub CLI login.
+3. The host's Git credentials via VS Code.
+
+No host token handoff file, home-directory mount or exported shell-wide token is needed.
+The helper never stores or erases credentials on the host. A host-specific helper such as
+Windows' `gh.exe` copied into Git configuration is bypassed for github.com. This applies to
+HTTPS remotes, not SSH remotes. Use `gh api user --jq .login` to check the selected identity
+without printing a token.
+
+To override the host identity, run `gh auth login` **inside** the container. Account
+management commands always target the container's own login. `gh auth logout` removes the
+local login and falls back to VS Code forwarding; it may revoke the local token. Headless
+devcontainer CLI sessions without VS Code forwarding must use a separate login or an
+explicit environment token. The forwarding is not available until VS Code attaches.
+
+For another tool needing a GitHub token, pass it only for that invocation, for example:
+
+```sh
+GITHUB_TOKEN="$(gh auth token --hostname github.com)" terraform plan
+```
+
+Claude Code uses a separate configuration directory in the persistent state volume.
+Run `claude` and sign in to your own account (or use `claude auth login`).
+No Anthropic API key or shared host Claude configuration is required. Set
+`DEVCONTAINER_CLAUDE_PROFILE` on the host before launching VS Code to select an alternate
+state volume (GitHub and Claude login), e.g. `personal` or `work`.
+
+The state volume contains credentials and is private; don't share or archive it with
+source code. Anyone with access to this privileged container can use its active credentials,
+including forwarded host credentials while VS Code is attached. The separate cache volume
+holds NuGet, Deno, npm and Terraform downloads and can be removed safely.
+
+## Validation
+
+```sh
+bash .devcontainer/tests/auth.sh
+bash .devcontainer/tests/smoke.sh
+```
+
+The first test uses fake credentials only; the second checks installed tools, a .NET
+console build and Native AOT publish, Deno and Node execution, Terraform validation and a
+real nested Docker container. The GitHub Actions Devcontainer workflow runs the smoke test
+without personal credentials. The host-forwarding bridge and Claude OAuth login still
+need an interactive laptop check.
