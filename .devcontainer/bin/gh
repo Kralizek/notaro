@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -uo pipefail
+# shellcheck source=github-common
+source "$(dirname "${BASH_SOURCE[0]}")/github-common"
+real="$(real_gh)" || { echo "GitHub CLI not found" >&2; exit 127; }
+
+# Account management always acts on the independent container login, never a forwarded token.
+case "${1:-} ${2:-}" in
+    "auth login"|"auth logout"|"auth refresh"|"auth switch"|"auth setup-git")
+        exec env -u GH_TOKEN -u GITHUB_TOKEN "$real" "$@" ;;
+esac
+# Explicit environment and local login take precedence.
+if [[ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]] || local_gh_token >/dev/null; then
+    exec "$real" "$@"
+fi
+# VS Code makes its host credential helper available to Git after connecting.
+token="$(printf 'protocol=https\nhost=github.com\n\n' | \
+    env -u GIT_ASKPASS -u SSH_ASKPASS GIT_TERMINAL_PROMPT=0 git -c credential.interactive=never credential fill 2>/dev/null | sed -n 's/^password=//p')" || token=
+if [[ -n "$token" ]]; then
+    GH_TOKEN="$token" exec "$real" "$@"
+fi
+exec "$real" "$@"
