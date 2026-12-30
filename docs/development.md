@@ -25,7 +25,9 @@ with the image configuration.
 
 Docker-in-Docker uses its own daemon and storage, not the laptop's Docker socket. It requires
 a privileged container; this is a trusted development environment, not a sandbox for
-untrusted PR code. Docker image pulls are needed for integration tests.
+untrusted PR code. Docker image pulls are needed for integration tests. Startup waits up to
+90 seconds for the nested daemon to respond; if it fails, the readiness script reports the
+Docker startup log instead of silently skipping Docker tests.
 
 ## Authentication
 

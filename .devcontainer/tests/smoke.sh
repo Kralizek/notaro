@@ -12,6 +12,7 @@ npm --version
 terraform version
 gh --version
 claude --version
+bash "$root/wait-for-docker.sh"
 docker version
 docker compose version
 work="$(mktemp -d)"
