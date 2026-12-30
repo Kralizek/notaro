@@ -35,8 +35,7 @@
   "remoteEnv": {
     "PATH": "/opt/notaro/bin:${containerEnv:PATH}"
   },
-  "postCreateCommand": "bash .devcontainer/prepare.sh",
-  "postStartCommand": "bash .devcontainer/wait-for-docker.sh",
+  "postStartCommand": "bash .devcontainer/prepare.sh && bash .devcontainer/wait-for-docker.sh",
   "waitFor": "postStartCommand",
   "customizations": {
     "vscode": {

@@ -2,6 +2,8 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 bash "$root/tests/auth.sh"
+bash "$root/tests/workspace.sh"
+git -C "$root/.." rev-parse --show-toplevel
 dotnet --list-sdks
 for version in 8 10 11; do
     dotnet --list-sdks | grep -q "^$version\."

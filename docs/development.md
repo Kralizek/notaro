@@ -3,7 +3,9 @@
 Open the Notaro checkout in VS Code with the Dev Containers extension and Docker installed,
 then select **Dev Containers: Reopen in Container**. The checkout remains a normal writable
 host bind mount: files, commits and worktrees are accessible from the laptop. No product
-build or restore is required to start the container.
+build or restore is required to start the container. Startup registers this specific mounted
+checkout in the container user's Git `safe.directory` configuration, avoiding ownership errors
+on host bind mounts without disabling Git's protection for other repositories.
 
 ## Toolchain
 
