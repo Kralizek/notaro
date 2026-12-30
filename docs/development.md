@@ -27,7 +27,9 @@ Docker-in-Docker uses its own daemon and storage, not the laptop's Docker socket
 a privileged container; this is a trusted development environment, not a sandbox for
 untrusted PR code. Docker image pulls are needed for integration tests. Startup waits up to
 90 seconds for the nested daemon to respond; if it fails, the readiness script reports the
-Docker startup log instead of silently skipping Docker tests.
+Docker startup log instead of silently skipping Docker tests. The Docker feature uses the
+nft-backed iptables compatibility frontend, with automatic legacy switching disabled;
+this avoids missing legacy NAT tables on modern Linux kernels.
 
 ## Authentication
 

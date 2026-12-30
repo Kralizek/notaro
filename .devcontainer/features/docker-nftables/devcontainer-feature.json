@@ -1,0 +1,9 @@
+{
+  "id": "docker-nftables",
+  "version": "1.0.0",
+  "name": "Docker iptables nft backend",
+  "description": "Select nft-backed iptables after Docker-in-Docker installs its networking tools.",
+  "installsAfter": [
+    "ghcr.io/devcontainers/features/docker-in-docker"
+  ]
+}

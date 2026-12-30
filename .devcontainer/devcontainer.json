@@ -14,7 +14,10 @@
       "tflint": "none",
       "terragrunt": "none"
     },
-    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {
+      "iptablesSwitchAtRuntime": false
+    },
+    "./features/docker-nftables": {},
     "ghcr.io/devcontainers/features/github-cli:1": {},
     "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
   },
