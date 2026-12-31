@@ -14,6 +14,12 @@ public static class DiagnosticCodes
     public const string InvalidRecord = "record.invalid";
     public const string InvalidIdentity = "identity.invalid";
     public const string InvalidPath = "path.invalid";
+    public const string ConfigurationInvalid = "configuration.invalid";
+    public const string AliasMismatch = "alias.mismatch";
+    public const string InputFailed = "input.failed";
+    public const string InputUnsupported = "input.unsupported-entry";
+    public const string GitFailed = "git.failed";
+    public const string ProcessFailed = "process.start-failed";
     public const string StoreCorrupt = "store.corrupt";
     public const string StoreRevisionInvalid = "store.revision-invalid";
     public const string StoreUnavailable = "store.unavailable";

@@ -7,6 +7,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Inputs/decompositions.txt" LogicalName="decompositions.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Notaro.Engine.Tests" />
     <InternalsVisibleTo Include="Notaro.Engine.IntegrationTests" />
   </ItemGroup>

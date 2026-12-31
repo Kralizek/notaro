@@ -1,0 +1,298 @@
+using System.Diagnostics;
+
+using Notaro.Configuration;
+using Notaro.Inputs;
+
+using static Notaro.Engine.IntegrationTests.GitSandbox;
+
+namespace Notaro.Engine.IntegrationTests;
+
+[Parallelizable(ParallelScope.All)]
+[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
+public sealed class InputTests : IDisposable
+{
+    private readonly GitSandbox _sandbox = new();
+
+    public void Dispose() => _sandbox.Dispose();
+
+    [Test]
+    public async Task Git_state_does_not_matter_but_content_does()
+    {
+        string repository = Repository();
+        string clean = await Source(repository);
+
+        Write(repository, "new.txt", "new");
+        string untracked = await Source(repository);
+        Git(repository, "add", "-A");
+        string staged = await Source(repository);
+        Commit(repository);
+        string committed = await Source(repository);
+        string clone = _sandbox.Path("clone");
+        Git(_sandbox.Root, "-c", "core.autocrlf=false", "clone", "-q", repository, clone);
+        Git(repository, "commit", "-q", "--amend", "-m", "rewritten");
+
+        Assert.That(untracked, Is.Not.EqualTo(clean));
+        Assert.That((string[])[staged, committed, await Source(clone), await Source(repository)], Is.All.EqualTo(untracked));
+
+        Write(repository, "new.txt", "edited");
+        Git(repository, "add", "-A");
+        Write(repository, "new.txt", "new");
+        Assert.That(await Source(repository), Is.EqualTo(untracked), "the staged blob must not be used");
+        Write(repository, "new.txt", "edited");
+        Assert.That(await Source(repository), Is.Not.EqualTo(untracked));
+    }
+
+    [Test]
+    public async Task Only_the_ignore_rules_of_the_repository_count()
+    {
+        string repository = Repository();
+        Write(repository, ".gitignore", "*.log\n");
+        string before = await Source(repository);
+
+        Write(repository, "build.log", "ignored");
+        Assert.That(await Source(repository), Is.EqualTo(before));
+
+        Write(repository, "personal.tmp", "relevant");
+        string visible = await Source(repository);
+        Write(repository, ".git/info/exclude", "*.tmp\n");
+        Write(repository, ".git/personal", "*.tmp\n");
+        Git(repository, "config", "core.excludesFile", Path.Combine(repository, ".git", "personal"));
+        Assert.That(visible, Is.Not.EqualTo(before));
+        Assert.That(await Source(repository), Is.EqualTo(visible), "personal rules must not hide a file");
+
+        Git(repository, "add", "-f", "build.log");
+        Assert.That(await Source(repository), Is.Not.EqualTo(visible), "a forced path is tracked");
+    }
+
+    [Test]
+    public async Task The_whole_repository_and_the_workspace_position_are_included()
+    {
+        string repository = Repository();
+        Write(repository, "a/x.txt", "x");
+        Write(repository, "b/x.txt", "x");
+        string a = await Source(Path.Combine(repository, "a"));
+
+        Assert.That(await Source(Path.Combine(repository, "b")), Is.Not.EqualTo(a));
+        Write(repository, "shared/lib.txt", "changed");
+        Assert.That(await Source(Path.Combine(repository, "a")), Is.Not.EqualTo(a));
+    }
+
+    [Test]
+    public async Task Deleted_and_sparse_files_are_explicitly_absent()
+    {
+        string repository = Repository();
+        Write(repository, "a/file.txt", "content");
+        Write(repository, "b/file.txt", "content");
+        Commit(repository);
+        string complete = await Source(repository);
+
+        Git(repository, "sparse-checkout", "set", "b");
+        string sparse = await Source(repository);
+        Git(repository, "sparse-checkout", "disable");
+        Assert.That(await Source(repository), Is.EqualTo(complete));
+        File.Delete(Path.Combine(repository, "a", "file.txt"));
+        string deleted = await Source(repository);
+
+        Assert.That(sparse, Is.Not.EqualTo(complete));
+        Assert.That(deleted, Is.EqualTo(sparse), "both miss exactly the same file");
+    }
+
+    [Test]
+    public async Task The_executable_mode_on_disk_counts()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Windows has no executable mode.");
+            return;
+        }
+
+        string repository = Repository();
+        string before = await Source(repository);
+
+        File.SetUnixFileMode(Path.Combine(repository, "file.txt"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+        Assert.That(await Source(repository), Is.Not.EqualTo(before));
+    }
+
+    [Test]
+    public async Task Covered_links_contribute_their_text()
+    {
+        Assume.That(OperatingSystem.IsWindows(), Is.False);
+        string repository = Repository();
+        Write(repository, "dir/one.txt", "1");
+        Write(repository, "dir/two.txt", "2");
+        Link(repository, "link", "dir/one.txt");
+        Link(repository, "dir/up", "../link");
+        Link(repository, "folder", "dir");
+        string one = await Source(repository);
+
+        File.Delete(Path.Combine(repository, "link"));
+        Link(repository, "link", "dir/two.txt");
+        string two = await Source(repository);
+        Write(repository, "dir/two.txt", "changed");
+
+        Assert.That(two, Is.Not.EqualTo(one));
+        Assert.That(await Source(repository), Is.Not.EqualTo(two));
+    }
+
+    [TestCase("missing.txt")]
+    [TestCase("../outside.txt")]
+    [TestCase("/etc/hostname")]
+    [TestCase("ignored.log")]
+    [TestCase("self")]
+    [TestCase(".git/config")]
+    [TestCase("folder/../../outside.txt")]
+    public void Links_that_escape_the_snapshot_are_rejected(string target)
+    {
+        Assume.That(OperatingSystem.IsWindows(), Is.False);
+        string repository = Repository();
+        Write(_sandbox.Root, "outside.txt", "secret");
+        Write(repository, ".gitignore", "*.log\n");
+        Write(repository, "ignored.log", "x");
+        Write(repository, "folder/x.txt", "x");
+        Link(repository, "self", target);
+
+        Assert.That(async () => await Source(repository), Unsupported);
+        Assert.That(async () => await Contribution(new FilesystemInput(repository, [".git", "*.log"])), Unsupported);
+    }
+
+    [Test]
+    public void Submodules_and_nested_repositories_are_rejected()
+    {
+        string repository = Repository(), other = Repository("other");
+        Git(repository, "clone", "-q", other, "nested");
+        Assert.That(async () => await Source(repository), Unsupported);
+
+        Git(repository, "add", "nested");
+        Assert.That(async () => await Source(repository), Unsupported);
+    }
+
+    [Test]
+    public void Special_unreadable_and_colliding_entries_are_rejected()
+    {
+        if (!OperatingSystem.IsLinux() || Environment.UserName == "root")
+        {
+            Assert.Ignore("Needs a case-sensitive file system, mkfifo and permissions that apply to the user.");
+            return;
+        }
+
+        string pipe = Directory.CreateDirectory(_sandbox.Path("pipe")).FullName;
+        using (Process mkfifo = Process.Start("mkfifo", [Path.Combine(pipe, "fifo")]))
+        {
+            mkfifo.WaitForExit();
+        }
+
+        Assert.That(async () => await Contribution(new FilesystemInput(pipe, [])), Unsupported);
+
+        string repository = Repository();
+        Write(repository, "FILE.txt", "collides");
+        Assert.That(async () => await Source(repository), Unsupported);
+
+        File.Delete(Path.Combine(repository, "FILE.txt"));
+        File.SetUnixFileMode(Path.Combine(repository, "file.txt"), UnixFileMode.None);
+        Assert.That(async () => await Source(repository), Unsupported);
+    }
+
+    [Test]
+    public async Task Hook_variables_do_not_redirect_git()
+    {
+        string repository = Repository(), other = Repository("other");
+        Write(other, "different.txt", "x");
+        string expected = await Source(repository);
+
+        // Child processes inherit the environment, so this is tested through a hook in the regression suite as well.
+        var git = new Processes.GitCli(repository);
+        var result = await git.RunAsync(["rev-parse", "--show-toplevel"], default);
+
+        Assert.That(PhysicalPath.Resolve(result.OutputText.Trim()), Is.EqualTo(repository));
+        Assert.That(await Source(repository), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task Filesystem_exclusions_are_explicit()
+    {
+        string root = Directory.CreateDirectory(_sandbox.Path("plain")).FullName;
+        Write(root, "src/a.txt", "a");
+        string before = await Contribution(new FilesystemInput(root, ["bin", "**/*.log", "out/*/x"]));
+
+        Write(root, "bin/deep/file", "x");
+        Write(root, "src/x.log", "x");
+        Write(root, "top.log", "x");
+        Write(root, "out/a/x", "x");
+        Assert.That(await Contribution(new FilesystemInput(root, ["bin", "**/*.log", "out/*/x"])), Is.EqualTo(before));
+
+        Write(root, "src/bin/file", "x");
+        Assert.That(await Contribution(new FilesystemInput(root, ["bin", "**/*.log", "out/*/x"])), Is.Not.EqualTo(before), "'bin' only names the folder in the root");
+    }
+
+    [Test]
+    public async Task Executable_output_is_hashed_exactly_and_failure_is_an_error()
+    {
+        Assume.That(OperatingSystem.IsWindows(), Is.False);
+        var paths = new ProviderPaths(_sandbox.Root, Directory.CreateDirectory(_sandbox.Path("config")).FullName);
+        Directory.CreateDirectory(_sandbox.Path("current"));
+
+        string line = await Run("printf 'x\\n'; echo noise >&2"), text = await Run("printf x"), same = await Run("printf x; echo other >&2");
+        Assert.That(line, Is.EqualTo($"\"{Json.CanonicalJson.Digest("x\n"u8)}\""));
+        Assert.That((text == same, text == line), Is.EqualTo((true, false)));
+        Assert.That(async () => await Run("echo secret; exit 3"), Throws.TypeOf<NotaroException>().With.Message.Not.Contains("secret"));
+
+        string[] directories = [await Run("pwd", ProviderDirectory.Config), await Run("pwd", ProviderDirectory.Root), await Run("pwd", ProviderDirectory.Current)];
+        Assert.That(directories.Distinct().Count(), Is.EqualTo(3));
+
+        using var cancellation = new CancellationTokenSource(200);
+        var slow = new ExecutableInput("slow", ["sleep", "30"], ProviderDirectory.Root, paths);
+        Assert.That(async () => await slow.GetContributionAsync(s_validation, new ValidationContext(PortablePath.Root), cancellation.Token), Throws.InstanceOf<OperationCanceledException>());
+
+        Task<string> Run(string script, ProviderDirectory mode = ProviderDirectory.Root)
+            => Contribution(new ExecutableInput("test", ["sh", "-c", script], mode, paths), "current");
+    }
+
+    [Test]
+    public async Task Concurrent_requests_share_one_later_observation()
+    {
+        var counter = new CountingInput();
+        var inputs = new InputSet([new NamedInput("shared", counter, DependsOnValidation: false)]);
+
+        Task<InputObservation>[] requests = [.. Enumerable.Range(0, 20).Select(i => inputs.ObserveAsync(new Validation(new ValidationIdentity($"v{i}")), new ValidationContext(PortablePath.Root), default))];
+        await Task.WhenAll(requests);
+        int first = counter.Calls;
+        await inputs.ObserveAsync(s_validation, new ValidationContext(PortablePath.Root), default);
+
+        Assert.That(first, Is.InRange(1, 3));
+        Assert.That(counter.Calls, Is.EqualTo(first + 1), "a later request never gets an earlier value");
+        Assert.That(requests.Select(static r => r.Result.Fingerprint).Distinct().Count(), Is.EqualTo(20));
+    }
+
+    private static readonly Validation s_validation = new(new ValidationIdentity("v"));
+
+    private static NUnit.Framework.Constraints.IResolveConstraint Unsupported
+        => Throws.TypeOf<NotaroException>().With.Property("Code").EqualTo(DiagnosticCodes.InputUnsupported);
+
+    private static Task<string> Source(string workspace) => Contribution(new GitInput(workspace));
+
+    private static async Task<string> Contribution(IInputProvider provider, string directory = ".")
+        => (await provider.GetContributionAsync(s_validation, new ValidationContext(new PortablePath(directory)), default)).Value.GetRawText();
+
+    private string Repository(string name = "repository")
+    {
+        string path = _sandbox.CreateRepository(name);
+        Write(path, "file.txt", "content");
+        Commit(path);
+        return path;
+    }
+
+    private static void Link(string repository, string path, string target) => File.CreateSymbolicLink(Path.Combine(repository, path), target);
+
+    private sealed class CountingInput : IInputProvider
+    {
+        public int Calls;
+
+        public async Task<FingerprintContribution> GetContributionAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref Calls);
+            await Task.Delay(50, cancellationToken);
+            return new FingerprintContribution(Json.CanonicalJson.Parse("1"), new ProviderProvenance("test", "1"));
+        }
+    }
+}

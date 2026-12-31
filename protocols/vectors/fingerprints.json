@@ -148,5 +148,139 @@
       ],
       "digest": "b9d5b8b6102c984a1506233228c50a50ec18b3a89ac36672f8ec77714e57955f"
     }
+  ],
+  "snapshots": [
+    {
+      "name": "empty",
+      "entries": [],
+      "entriesDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "all entry types",
+      "entries": [
+        {
+          "path": "src/a.cs",
+          "type": "file",
+          "executable": false,
+          "digest": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        },
+        {
+          "path": "build.sh",
+          "type": "file",
+          "executable": true,
+          "digest": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        },
+        {
+          "path": "src/link",
+          "type": "symlink",
+          "target": "a.cs"
+        },
+        {
+          "path": "src/deleted.cs",
+          "type": "absent"
+        }
+      ],
+      "entriesDigest": "73c05623434eb48d3c69194c666f214e2d74aabf35b8521f9e688ff6554a2ca9"
+    },
+    {
+      "name": "utf-16 path order",
+      "entries": [
+        {
+          "path": "\ufb33",
+          "type": "file",
+          "executable": false,
+          "digest": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        },
+        {
+          "path": "\ud83d\ude00",
+          "type": "file",
+          "executable": false,
+          "digest": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        },
+        {
+          "path": "\u00e9 \"x\"",
+          "type": "file",
+          "executable": false,
+          "digest": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        },
+        {
+          "path": "B",
+          "type": "file",
+          "executable": false,
+          "digest": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        },
+        {
+          "path": "a",
+          "type": "file",
+          "executable": false,
+          "digest": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        }
+      ],
+      "entriesDigest": "0deb7deec4ad81ac66831ecabb454a5e409677b0339efd42cefe988cfad2ab6a"
+    }
+  ],
+  "aliases": [
+    {
+      "name": "plain",
+      "alias": "tests",
+      "command": [
+        "dotnet",
+        "test"
+      ],
+      "directory": ".",
+      "optionalPrefixes": [],
+      "identity": "alias:tests:sha256:e87f512ce6b3241708a6ab75c3d82f42ad340ff8efee6405370371c3366aed8f"
+    },
+    {
+      "name": "prefix order is part of the definition",
+      "alias": "tests",
+      "command": [
+        "dotnet",
+        "test"
+      ],
+      "directory": ".",
+      "optionalPrefixes": [
+        [
+          "time"
+        ],
+        [
+          "nice",
+          "-n",
+          "5"
+        ]
+      ],
+      "identity": "alias:tests:sha256:09909f16e663f8461a7b6e17d5f0ab49caf9ecdf0c945ff9d256a83ef3594cb3"
+    },
+    {
+      "name": "reordered prefixes",
+      "alias": "tests",
+      "command": [
+        "dotnet",
+        "test"
+      ],
+      "directory": ".",
+      "optionalPrefixes": [
+        [
+          "nice",
+          "-n",
+          "5"
+        ],
+        [
+          "time"
+        ]
+      ],
+      "identity": "alias:tests:sha256:170c625149bc0da4594448a83e8c89edcec331a134174eba54232833342d345c"
+    },
+    {
+      "name": "another directory",
+      "alias": "tests",
+      "command": [
+        "dotnet",
+        "test"
+      ],
+      "directory": "src",
+      "optionalPrefixes": [],
+      "identity": "alias:tests:sha256:bab9151b6577c5f5dfbd4b1a4463525a5af973e4411d4ca901f271b311fa090b"
+    }
   ]
 }

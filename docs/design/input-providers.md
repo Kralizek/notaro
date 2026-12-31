@@ -23,11 +23,30 @@ Git uses the index to select tracked paths; include relevant non-ignored untrack
 | Submodule | Reject in 0.1.0; do not claim its independent repository contents are covered. |
 | Unreadable/uncertain special entry, case or normalization collision | Operational error; never omit silently or collapse entries. |
 
-Filesystem walk deterministic with explicit exclusions; apply the same safe link/entry rules relative to its own input scope. Before implementation acceptance, fix exact entry schema, absence/type/mode encoding and cross-platform golden vectors. An input provider failure is an operational error: an explicit CLI command does not launch a validator when a required preflight input cannot be computed. A later native-part provider error appears as an operational wrapper error alongside actual child outcome; standalone native validator runs normally without evidence and reports why. Unsupported options that the integration recognizes are an ineligible route, not a generic provider error.
+Filesystem walk deterministic with explicit exclusions; apply the same safe link/entry rules relative to its own input scope. An input provider failure is an operational error: an explicit CLI command does not launch a validator when a required preflight input cannot be computed. A later native-part provider error appears as an operational wrapper error alongside actual child outcome; standalone native validator runs normally without evidence and reports why. Unsupported options that the integration recognizes are an ineligible route, not a generic provider error.
+
+### Entry encoding
+
+Both snapshot inputs contribute the SHA-256 of one canonical JSON array. It has one object per path, sorted by path in UTF-16 code unit order:
+
+```json
+[{"digest":"<sha256 of the bytes>","executable":false,"path":"src/a.cs","type":"file"},
+ {"path":"src/deleted.cs","type":"absent"},
+ {"path":"src/link","target":"a.cs","type":"symlink"}]
+```
+
+The contributions are `{"schema":"git/1","workspace":".","entries":"<sha256>"}` and `{"schema":"filesystem/1","entries":"<sha256>"}`. Golden vectors are in `protocols/vectors`.
+
+- `executable` is the owner's execute permission on disk. On Windows, or with `core.fileMode=false`, it is the mode in the index, and false for untracked files.
+- `absent` only occurs for tracked paths without a file on disk. Empty directories have no entry.
+- Link text uses `/` on every platform. Absolute links are rejected: their text and target depend on the checkout.
+- A link to a directory requires at least one covered entry below it.
+- Paths that differ only in case or Unicode normalization, untracked nested repositories, submodules, named pipes, sockets and paths that are not valid UTF-8 are rejected.
+- `filesystem` accepts `settings.exclude`: root-relative patterns with `*`, `?` and `**`. A match also excludes everything below it.
 
 ### Platform input
 
-Built-in **kind: platform** (input only) contributes normalized OS and architecture, accounting for both host OS architecture and Notaro process architecture when emulated (e.g. `{"os":"linux","osArchitecture":"x64","processArchitecture":"x64"}`; stable vocabulary to be specified/tested across supported hosts). This does not claim the child runs at the same architecture as Notaro; declare materially relevant child toolchain/runtime explicitly. Both Git and filesystem presets include this named input. Explicit configuration entirely replaces presets: include platform explicitly to retain OS/architecture discrimination or deliberately omit it where cross-platform equality is appropriate; no implicit defaults in explicit configuration. This does not fingerprint every SDK, OS version or runtime/environment dependency.
+Built-in **kind: platform** (input only) contributes normalized OS and architecture, accounting for both host OS architecture and Notaro process architecture when emulated (e.g. `{"os":"linux","osArchitecture":"x64","processArchitecture":"x64"}`; `os` is `linux`, `windows` or `macos`, architectures are lowercase .NET names such as `x64` and `arm64`). This does not claim the child runs at the same architecture as Notaro; declare materially relevant child toolchain/runtime explicitly. Both Git and filesystem presets include this named input. Explicit configuration entirely replaces presets: include platform explicitly to retain OS/architecture discrimination or deliberately omit it where cross-platform equality is appropriate; no implicit defaults in explicit configuration. This does not fingerprint every SDK, OS version or runtime/environment dependency.
 
 Ignored build artifacts, arbitrary env/toolchain/settings are not comprehensively observed by default. Configure additional relevant values deliberately.
 

@@ -55,6 +55,15 @@ public static class CanonicalJson
 
     public static string Digest(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 
+    /// <summary>One canonical JSON string.</summary>
+    internal static string Quote(string value)
+    {
+        _ = Encode(value);
+        var builder = new StringBuilder(value.Length + 2);
+        WriteString(builder, value);
+        return builder.ToString();
+    }
+
     private static void Write(StringBuilder builder, JsonElement element)
     {
         switch (element.ValueKind)

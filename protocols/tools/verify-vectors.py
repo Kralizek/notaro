@@ -94,6 +94,11 @@ def main():
         expect(v, "identity", "command:sha256:" + digest({"args": v["args"], "directory": v["directory"]}))
     for v in documents["fingerprints.json"]["structures"]:
         expect(v, "digest", digest(sorted(v["parts"], key=lambda p: p["validation"].encode("utf-16-be"))))
+    for v in documents["fingerprints.json"]["snapshots"]:
+        expect(v, "entriesDigest", digest(sorted(v["entries"], key=lambda e: e["path"].encode("utf-16-be"))))
+    for v in documents["fingerprints.json"]["aliases"]:
+        definition = {key: v[key] for key in ("command", "directory", "optionalPrefixes")}
+        expect(v, "identity", f"alias:{v['alias']}:sha256:{digest(definition)}")
     if write:
         for name, content in documents.items():
             (VECTORS / name).write_text(json.dumps(content, indent=2) + "\n", "utf-8")
