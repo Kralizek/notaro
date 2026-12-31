@@ -18,8 +18,8 @@ internal enum ProviderDirectory
     Current,
 }
 
-/// <summary>Where the processes of configured providers run.</summary>
-internal sealed record ProviderPaths(string Root, string ConfigurationDirectory)
+/// <summary>Where the processes of configured providers run, and who sees their diagnostic output.</summary>
+internal sealed record ProviderPaths(string Root, string ConfigurationDirectory, Action<string>? Diagnostics = null)
 {
     public string Resolve(ProviderDirectory mode, ValidationContext context) => mode switch
     {
@@ -35,6 +35,7 @@ internal sealed class ExecutableInput(string name, ImmutableArray<string> comman
     public async Task<FingerprintContribution> GetContributionAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken)
     {
         ProcessResult result = await ProcessRunner.RunAsync(ProcessRunner.CreateStartInfo(command, paths.Resolve(mode, context)), default, cancellationToken).ConfigureAwait(false);
+        paths.Diagnostics?.Invoke(result.Error);
         return result.ExitCode == 0
             ? new FingerprintContribution(CanonicalJson.ToElement(JsonValue.Create(CanonicalJson.Digest(result.Output))), new ProviderProvenance("executable", EngineVersion.Current))
             : throw new NotaroException(DiagnosticCodes.InputFailed, $"The command of input '{name}' failed with exit code {result.ExitCode}.");

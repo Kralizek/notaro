@@ -7,7 +7,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Net.Client" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
     <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="../../protocols/proto/notaro/provider/v1/provider.proto" ProtoRoot="../../protocols/proto" GrpcServices="Both" />
   </ItemGroup>
 
   <ItemGroup>

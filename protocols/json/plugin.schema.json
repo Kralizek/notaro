@@ -1,0 +1,296 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Kralizek/notaro/protocols/json/plugin.schema.json",
+  "title": "Notaro JSON/stdio plugin protocol, version 1",
+  "description": "One request on standard input and one response on standard output per process. Validate a message against the matching definition. Unknown response properties are ignored.",
+  "$defs": {
+    "getContributionRequest": {
+      "type": "object",
+      "required": [
+        "version",
+        "operation",
+        "validation",
+        "context"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operation": {
+          "const": "getContribution"
+        },
+        "validation": {
+          "type": "object",
+          "required": [
+            "identity"
+          ],
+          "properties": {
+            "identity": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target": {
+              "description": "Workspace-relative path.",
+              "type": "string"
+            }
+          }
+        },
+        "context": {
+          "type": "object",
+          "required": [
+            "workingDirectory"
+          ],
+          "properties": {
+            "workingDirectory": {
+              "description": "Absolute path on this machine.",
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "getContributionResponse": {
+      "type": "object",
+      "required": [
+        "version",
+        "value",
+        "provenance"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "value": {
+          "description": "Any JSON value, including null."
+        },
+        "provenance": {
+          "type": "object",
+          "required": [
+            "identity",
+            "version"
+          ],
+          "properties": {
+            "identity": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "findRequest": {
+      "type": "object",
+      "required": [
+        "version",
+        "operation",
+        "fingerprints"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operation": {
+          "const": "find"
+        },
+        "fingerprints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "findResponse": {
+      "type": "object",
+      "required": [
+        "version",
+        "lookups"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "lookups": {
+          "description": "Exactly one entry per requested fingerprint.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "revision",
+              "record"
+            ],
+            "properties": {
+              "revision": {
+                "type": "string",
+                "minLength": 1
+              },
+              "record": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "record.schema.json"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "putRequest": {
+      "type": "object",
+      "required": [
+        "version",
+        "operation",
+        "record",
+        "observedRevision"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operation": {
+          "const": "put"
+        },
+        "record": {
+          "$ref": "record.schema.json"
+        },
+        "observedRevision": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "removeRequest": {
+      "type": "object",
+      "required": [
+        "version",
+        "operation",
+        "fingerprint",
+        "observedRevision"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operation": {
+          "const": "remove"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "observedRevision": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "mutationResponse": {
+      "type": "object",
+      "required": [
+        "version",
+        "result"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "result": {
+          "enum": [
+            "applied",
+            "superseded",
+            "unchanged"
+          ]
+        }
+      }
+    },
+    "synchronizationRequest": {
+      "type": "object",
+      "required": [
+        "version",
+        "operation"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operation": {
+          "enum": [
+            "refresh",
+            "publish"
+          ]
+        }
+      }
+    },
+    "synchronizationResponse": {
+      "type": "object",
+      "required": [
+        "version",
+        "result"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "result": {
+          "enum": [
+            "completed",
+            "notSupported"
+          ]
+        }
+      }
+    },
+    "describeRequest": {
+      "type": "object",
+      "required": [
+        "version",
+        "operation"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operation": {
+          "const": "describe"
+        }
+      }
+    },
+    "describeResponse": {
+      "type": "object",
+      "required": [
+        "version",
+        "role",
+        "capabilities"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "role": {
+          "enum": [
+            "input",
+            "store"
+          ]
+        },
+        "capabilities": {
+          "description": "Open list. 'synchronization' means both refresh and publish.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

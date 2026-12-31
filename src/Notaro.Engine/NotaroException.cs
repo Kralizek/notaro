@@ -18,6 +18,8 @@ public static class DiagnosticCodes
     public const string AliasMismatch = "alias.mismatch";
     public const string InputFailed = "input.failed";
     public const string InputUnsupported = "input.unsupported-entry";
+    public const string ProviderFailed = "provider.failed";
+    public const string ProviderProtocol = "provider.protocol";
     public const string GitFailed = "git.failed";
     public const string ProcessFailed = "process.start-failed";
     public const string StoreCorrupt = "store.corrupt";

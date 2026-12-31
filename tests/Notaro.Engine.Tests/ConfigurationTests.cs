@@ -37,7 +37,7 @@ public class ConfigurationTests
         WorkspaceConfiguration configuration = ConfigurationResolver.Resolve(Create("repository/nested"));
 
         Assert.That(configuration.Root, Is.EqualTo(_directory));
-        Assert.That(() => InputFactory.Create(configuration), Throws.TypeOf<NotaroException>().With.Message.Contains("not inside a Git repository"));
+        Assert.That(() => InputFactory.Create(configuration, Scope()), Throws.TypeOf<NotaroException>().With.Message.Contains("not inside a Git repository"));
     }
 
     [Test]
@@ -94,7 +94,7 @@ public class ConfigurationTests
     public void Invalid_input_settings_are_rejected(string input)
     {
         Write($"version: 1\nroot: true\ninputs: {{a: {input}}}\nstore: {{kind: filesystem}}");
-        Assert.That(() => InputFactory.Create(ConfigurationResolver.Resolve(_directory)), Throws.TypeOf<NotaroException>().With.Property("Code").EqualTo(DiagnosticCodes.ConfigurationInvalid));
+        Assert.That(() => InputFactory.Create(ConfigurationResolver.Resolve(_directory), Scope()), Throws.TypeOf<NotaroException>().With.Property("Code").EqualTo(DiagnosticCodes.ConfigurationInvalid));
     }
 
     [TestCaseSource(nameof(Aliases))]
@@ -137,6 +137,8 @@ public class ConfigurationTests
         Assert.That(() => CommandResolver.Resolve(configuration, ["x", "y"], PortablePath.Root), Throws.TypeOf<NotaroException>().With.Message.Contains("--alias"));
         Assert.That(CommandResolver.Resolve(configuration, ["x", "y"], PortablePath.Root, "b").Identity.Value, Does.StartWith("alias:b:"));
     }
+
+    private Providers.ProviderScope Scope() => new(new ProviderPaths(_directory, _directory));
 
     private string Create(string path) => Directory.CreateDirectory(Path.Combine(_directory, path)).FullName;
 
