@@ -14,82 +14,15 @@ Wrapped coordinator private invocation-scoped local IPC announced with compatibl
 
 ### Unary gRPC contract
 
-Working unary v1 IPC (shared ValidationPart; version compatibility handshake/metadata and early input capture seam must be concretized and validated, not additional speculative public RPCs). Provider contract import filename illustrative until version-controlled schemas are generated:
-```protobuf
-syntax = "proto3";
-package notaro.invocation.v1;
-import "notaro/provider/v1/provider.proto";
+The contract is [invocation.proto](../../protocols/proto/notaro/invocation/v1/invocation.proto).
 
-service InvocationCoordinator {
-  rpc Declare(DeclareRequest) returns (DeclareResponse);
-  rpc Begin(BeginRequest) returns (BeginResponse);
-  rpc Complete(CompleteRequest) returns (CompleteResponse);
-}
-message DeclareRequest {
-  optional bool complete = 1;
-  repeated DeclaredPart parts = 2;
-}
-message DeclaredPart {
-  string part_id = 1;
-  .notaro.provider.v1.ValidationPart part = 2; // existing shared portable descriptor; absent until known
-}
-message DeclareResponse {}
-message BeginRequest {
-  string part_id = 1;
-  .notaro.provider.v1.ValidationPart part = 2;
-  optional bool partial = 3;
-  optional bool reuse_allowed = 4;
-  optional bool evidence_eligible = 5; // inputs/provenance and scope proven
-}
-message BeginResponse {
-  string execution_id = 1;
-  ExecutionDecision decision = 2;
-  DecisionReason reason = 3;
-}
-enum ExecutionDecision {
-  EXECUTION_DECISION_UNSPECIFIED = 0;
-  EXECUTE = 1;
-  REUSE = 2;
-}
-enum DecisionReason {
-  DECISION_REASON_UNSPECIFIED = 0;
-  VERIFIED = 1;
-  NOT_VERIFIED = 2;
-  FORCED = 3;
-  ATTESTATION_DISABLED = 4;
-  PARTIAL = 5;
-  REUSE_NOT_SUPPORTED = 6;
-  NOT_ELIGIBLE = 7;
-}
-message CompleteRequest {
-  string execution_id = 1;
-  ExecutionOutcome outcome = 2;
-  optional bytes data_json = 3; // opaque UTF-8 JSON, optional stats
-  optional bool success_attestation_allowed = 4;
-}
-enum ExecutionOutcome {
-  EXECUTION_OUTCOME_UNSPECIFIED = 0;
-  SUCCEEDED = 1;
-  FAILED = 2;
-  REUSED = 3;
-  ABORTED = 4;
-  NO_TESTS = 5;
-}
-message CompleteResponse {
-  EvidenceDisposition evidence = 1;
-}
-enum EvidenceDisposition {
-  EVIDENCE_DISPOSITION_UNSPECIFIED = 0;
-  NO_MUTATION = 1;
-  ATTESTED = 2;
-  INVALIDATED = 3;
-  SUPERSEDED = 4;
-  INPUTS_CHANGED = 5;
-  EVIDENCE_NOT_ELIGIBLE = 6;
-  UNCHANGED = 7;
-}
-
-```
+- **Announcement:** the child environment contains `NOTARO_INVOCATION`, a JSON object with `version` (1), `endpoint`, `root`, `config`, `workingDirectory`, `arguments`, `force` and `attester`. The endpoint is `unix:` and the path of a Unix domain socket in a folder that only the current user can enter.
+- **Compatibility:** every call carries the metadata `notaro-protocol: 1`. Any other value is rejected and makes the explicit invocation fail with exit code 2. An integration that does not support the announced version still makes one call, so that its presence is not mistaken for silence.
+- **Early capture:** the coordinator observes shared inputs before it starts the child. If an input depends on the validation, only parts whose descriptor was declared before the build are captured. `Begin` of any other part is not eligible.
+- **Plan:** `DeclareResponse` contains the expected decision per part, because one platform must know all of them before its first launch. It never replaces `Begin`.
+- **Repeated declarations:** an identical request is a retry. A second, different manifest means that there is no authoritative scope, so no composition is registered.
+- **Nested wrapper:** `notaro run` below an active invocation declares an incomplete scope to its parent, starts nothing and exits 2.
+- **Drain:** calls that are in progress when the child exits get 5 seconds.
 ### Reporting and decision semantics
 
 Begin requires explicit partial/reuse_allowed/attestation_enabled/evidence_eligible. The coordinator must establish the required pre-build observation itself or through the trusted integration seam; an asserted true flag cannot substitute for a missing observation. Reason precedence: disabled, partial, not eligible, force, platform reuse unsupported, verification. Disabled/partial/not-eligible causes Execute without lookup, reusable evidence, or mutation (including on failure). In contrast, reuse_allowed=false only forbids reuse and still permits eligible fresh evidence when inputs/provenance are valid. A Begin that is not eligible prevents certifying the corresponding required part or registering a complete parent composition; explicitly opted-out parts remain structural.

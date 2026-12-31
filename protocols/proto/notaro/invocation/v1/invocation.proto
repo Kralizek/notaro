@@ -1,0 +1,87 @@
+// Private protocol between one explicit invocation and the native integrations below it, version 1.
+// Semantics: docs/design/invocation-protocol.md. Every call carries the metadata "notaro-protocol: 1".
+syntax = "proto3";
+package notaro.invocation.v1;
+import "notaro/provider/v1/provider.proto";
+
+option csharp_namespace = "Notaro.Protocols.Invocation.V1";
+
+service InvocationCoordinator {
+  rpc Declare(DeclareRequest) returns (DeclareResponse);
+  rpc Begin(BeginRequest) returns (BeginResponse);
+  rpc Complete(CompleteRequest) returns (CompleteResponse);
+}
+message DeclareRequest {
+  // Required. True only when these are all parts of the wrapped command itself, not of a command inside a script.
+  optional bool complete = 1;
+  repeated DeclaredPart parts = 2;
+}
+message DeclaredPart {
+  // One actual occurrence. Unique across repeated runs of the same validation.
+  string part_id = 1;
+  // Absent until known.
+  .notaro.provider.v1.ValidationPart part = 2;
+}
+message DeclareResponse {
+  // Expected decisions for the declared parts with a descriptor. Only Begin permits a reuse.
+  repeated PlannedPart planned = 1;
+}
+message PlannedPart {
+  string part_id = 1;
+  ExecutionDecision decision = 2;
+  DecisionReason reason = 3;
+}
+message BeginRequest {
+  string part_id = 1;
+  .notaro.provider.v1.ValidationPart part = 2;
+  optional bool partial = 3;
+  optional bool reuse_allowed = 4;
+  optional bool evidence_eligible = 5; // inputs/provenance and scope proven
+}
+message BeginResponse {
+  string execution_id = 1;
+  ExecutionDecision decision = 2;
+  DecisionReason reason = 3;
+}
+enum ExecutionDecision {
+  EXECUTION_DECISION_UNSPECIFIED = 0;
+  EXECUTE = 1;
+  REUSE = 2;
+}
+enum DecisionReason {
+  DECISION_REASON_UNSPECIFIED = 0;
+  VERIFIED = 1;
+  NOT_VERIFIED = 2;
+  FORCED = 3;
+  ATTESTATION_DISABLED = 4;
+  PARTIAL = 5;
+  REUSE_NOT_SUPPORTED = 6;
+  NOT_ELIGIBLE = 7;
+}
+message CompleteRequest {
+  string execution_id = 1;
+  ExecutionOutcome outcome = 2;
+  optional bytes data_json = 3; // opaque UTF-8 JSON, optional stats
+  optional bool success_attestation_allowed = 4;
+}
+enum ExecutionOutcome {
+  EXECUTION_OUTCOME_UNSPECIFIED = 0;
+  SUCCEEDED = 1;
+  FAILED = 2;
+  REUSED = 3;
+  ABORTED = 4;
+  NO_TESTS = 5;
+}
+message CompleteResponse {
+  EvidenceDisposition evidence = 1;
+}
+enum EvidenceDisposition {
+  EVIDENCE_DISPOSITION_UNSPECIFIED = 0;
+  NO_MUTATION = 1;
+  ATTESTED = 2;
+  INVALIDATED = 3;
+  SUPERSEDED = 4;
+  INPUTS_CHANGED = 5;
+  EVIDENCE_NOT_ELIGIBLE = 6;
+  UNCHANGED = 7;
+}

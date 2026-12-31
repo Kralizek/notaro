@@ -11,15 +11,20 @@ namespace Notaro.Cli;
 /// Runs the wrapped command without a shell. It gets Notaro's own handles, not pipes: output keeps its order and terminal,
 /// and a background process that survives the command cannot keep Notaro waiting.
 /// </summary>
-internal sealed class ChildProcess(SignalMonitor signals, bool outputToError)
+internal sealed class ChildProcess(SignalMonitor signals, bool outputToError) : IValidatorHost
 {
     private static readonly TimeSpan s_grace = TimeSpan.FromSeconds(10);
 
-    public async Task<ChildResult> RunAsync(ImmutableArray<string> arguments, string workingDirectory, CancellationToken cancellationToken)
+    public async Task<ChildResult> RunAsync(ImmutableArray<string> arguments, string workingDirectory, IReadOnlyDictionary<string, string> environment, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ProcessStartInfo start = ProcessRunner.CreateStartInfo(arguments, workingDirectory);
         RejectUnsafeBatchArguments(start);
+        foreach ((string name, string value) in environment)
+        {
+            start.Environment[name] = value;
+        }
+
         using Microsoft.Win32.SafeHandles.SafeFileHandle error = Console.OpenStandardErrorHandle();
         if (outputToError)
         {
@@ -41,6 +46,8 @@ internal sealed class ChildProcess(SignalMonitor signals, bool outputToError)
             return new ChildResult(null, "it was cancelled");
         }
     }
+
+    public Task<ICoordinatorEndpoint> ListenAsync(InvocationCoordinator coordinator, CancellationToken cancellationToken) => CoordinatorServer.StartAsync(coordinator, cancellationToken);
 
     private async Task StopAsync(Process process)
     {

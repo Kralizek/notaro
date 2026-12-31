@@ -16,6 +16,28 @@ internal sealed record CliResult(int ExitCode, string Output, string Error)
     public string[] Codes => [.. Json.GetProperty("diagnostics").EnumerateArray().Select(static d => d.GetProperty("code").GetString()!)];
 }
 
+/// <summary>The built executable, with its environment.</summary>
+internal sealed class CliProcess(string directory)
+{
+    public Dictionary<string, string> Environment { get; init; } = [];
+
+    public Process Start(string[] arguments)
+    {
+        var start = new ProcessStartInfo("dotnet") { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true };
+        foreach (string argument in (string[])["exec", Path.Combine(AppContext.BaseDirectory, "notaro.dll"), .. arguments])
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        foreach ((string name, string value) in Environment)
+        {
+            start.Environment[name] = value;
+        }
+
+        return Process.Start(start)!;
+    }
+}
+
 /// <summary>A repository, and the built executable run in it.</summary>
 internal sealed class CliSandbox : IDisposable
 {
@@ -48,22 +70,16 @@ internal sealed class CliSandbox : IDisposable
         return await Complete(process);
     }
 
-    public Process Start(params string[] arguments)
+    public Process Start(params string[] arguments) => new CliProcess(Repository) { Environment = new(Environment) { ["MARKER"] = Marker, ["NOTARO_FORCE"] = Environment.GetValueOrDefault("NOTARO_FORCE", "") } }.Start(arguments);
+
+    /// <summary>Runs the scripted integration, always as the same command, and returns what it was told.</summary>
+    public async Task<(CliResult Result, string[] Log)> Native(string script, params string[] options)
     {
-        var start = new ProcessStartInfo("dotnet") { WorkingDirectory = Repository, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true };
-        foreach (string argument in (string[])["exec", System.IO.Path.Combine(AppContext.BaseDirectory, "notaro.dll"), .. arguments])
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        start.Environment.Remove("NOTARO_FORCE");
-        start.Environment["MARKER"] = Marker;
-        foreach ((string name, string value) in Environment)
-        {
-            start.Environment[name] = value;
-        }
-
-        return Process.Start(start)!;
+        string log = Marker + ".log";
+        File.Delete(log);
+        Environment["SCRIPT"] = script;
+        CliResult result = await Json("run", options, "native");
+        return (result, File.Exists(log) ? File.ReadAllLines(log) : []);
     }
 
     public static async Task<CliResult> Complete(Process process)

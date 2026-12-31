@@ -44,6 +44,12 @@ public static class DiagnosticCodes
     public const string InternalError = "internal.error";
     public const string InputsChanged = "inputs.changed";
     public const string EvidenceSuperseded = "evidence.superseded";
+    public const string EvidenceCleanupFailed = "evidence.cleanup-failed";
+    public const string InvocationNested = "invocation.nested";
+    public const string InvocationProtocol = "invocation.protocol";
+    public const string IntegrationIncompatible = "integration.incompatible";
+    public const string IntegrationIncomplete = "integration.incomplete";
+    public const string CompositionIncomplete = "composition.incomplete";
     public const string IntegrationSilent = "integration.silent";
     public const string GenericEvidenceIgnored = "integration.generic-evidence-ignored";
     public const string CompositionReuseDisabled = "composition.reuse-disabled";
