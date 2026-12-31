@@ -10,7 +10,15 @@ JSON/text contract, dispositions, diagnostics and exit precedence.
 
 One version:1 JSON report stdout, child stdout/stderr to stderr; text from same model, quiet only suppresses informational text.
 
+The shape is [report.schema.json](../../protocols/json/report.schema.json).
+
+- The text report of `run` goes to standard error, because standard output belongs to the wrapped command. With `--format json`, the command's standard output goes to standard error instead.
+- Redirected output has no styling, progress or line wrapping.
+- Invalid arguments exit 2, with a JSON report if `--format json` was among them.
+
 ### Invocation and validation result
+
+`outcome` is `passed`, `failed`, `missing` or `inputsChanged` for run and verify, `completed` or `notSupported` for synchronization, and `error` for exit code 2. `notSupported` exits 0.
 
 Fields operation, invocationId, outcome, exitCode, optional childExitCode, durationMs, integration {policy,participation}, optional validation tree and diagnostics. Node identity, root-relative workingDirectory/target, optional fingerprint, verification verified|missing|disabled|notEvaluated|error, execution notStarted|reused|succeeded|failed|aborted|noTests|incomplete, evidence unchanged|created|invalidated|superseded|inputsChanged|notEligible|notAttempted|error, optional composition status registered|unchanged|superseded|inputsChanged|incomplete|notAttempted|error, parts, optional original attestation/data. Deterministic order identity/target then occurrence ID; UTC timestamps, nonnegative duration. Diagnostics stable code/severity/message/optional partId. No revision, endpoint, raw inputs/args or env secrets. Verify no child exit/execution or mutation; sync reports completed|notSupported|error.
 

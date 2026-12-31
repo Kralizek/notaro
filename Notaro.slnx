@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Notaro.Cli/Notaro.Cli.csproj" />
     <Project Path="src/Notaro.Engine/Notaro.Engine.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Notaro.Cli.Tests/Notaro.Cli.Tests.csproj" />
     <Project Path="tests/Notaro.Engine.Tests/Notaro.Engine.Tests.csproj" />
     <Project Path="tests/Notaro.Engine.IntegrationTests/Notaro.Engine.IntegrationTests.csproj" />
   </Folder>

@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Kralizek/notaro/protocols/json/report.schema.json",
+  "title": "Notaro invocation report, version 1",
+  "description": "Consumers must ignore properties they do not know.",
+  "type": "object",
+  "required": [
+    "version",
+    "operation",
+    "invocationId",
+    "outcome",
+    "exitCode",
+    "durationMs",
+    "integration",
+    "diagnostics"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "operation": {
+      "description": "'unknown' when the command line has no valid operation.",
+      "enum": [
+        "run",
+        "verify",
+        "refresh",
+        "publish",
+        "unknown"
+      ]
+    },
+    "invocationId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "outcome": {
+      "enum": [
+        "passed",
+        "failed",
+        "missing",
+        "inputsChanged",
+        "completed",
+        "notSupported",
+        "error"
+      ]
+    },
+    "exitCode": {
+      "type": "integer"
+    },
+    "childExitCode": {
+      "description": "Only when a child process ended by itself.",
+      "type": "integer"
+    },
+    "durationMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "integration": {
+      "type": "object",
+      "required": [
+        "policy",
+        "participation"
+      ],
+      "properties": {
+        "policy": {
+          "enum": [
+            "optional",
+            "expected",
+            "required"
+          ]
+        },
+        "participation": {
+          "enum": [
+            "none",
+            "observed"
+          ]
+        }
+      }
+    },
+    "validation": {
+      "$ref": "#/$defs/node"
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable."
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "error"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "For people. Not stable."
+          },
+          "partId": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "required": [
+        "identity",
+        "workingDirectory",
+        "verification",
+        "execution",
+        "evidence",
+        "parts"
+      ],
+      "properties": {
+        "identity": {
+          "type": "string"
+        },
+        "workingDirectory": {
+          "type": "string",
+          "description": "Relative to the workspace root."
+        },
+        "target": {
+          "type": "string",
+          "description": "Relative to the workspace root."
+        },
+        "partId": {
+          "type": "string",
+          "description": "One actual occurrence of this validation."
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "verification": {
+          "enum": [
+            "notEvaluated",
+            "verified",
+            "missing",
+            "disabled",
+            "error"
+          ]
+        },
+        "execution": {
+          "enum": [
+            "notStarted",
+            "reused",
+            "succeeded",
+            "failed",
+            "aborted",
+            "noTests",
+            "incomplete"
+          ]
+        },
+        "evidence": {
+          "enum": [
+            "notAttempted",
+            "unchanged",
+            "created",
+            "invalidated",
+            "superseded",
+            "inputsChanged",
+            "notEligible",
+            "error"
+          ]
+        },
+        "composition": {
+          "enum": [
+            "registered",
+            "unchanged",
+            "superseded",
+            "inputsChanged",
+            "incomplete",
+            "notAttempted",
+            "error"
+          ]
+        },
+        "attestation": {
+          "$ref": "record.schema.json"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        }
+      }
+    }
+  }
+}

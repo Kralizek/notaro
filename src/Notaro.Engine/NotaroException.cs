@@ -12,9 +12,11 @@ public static class DiagnosticCodes
 {
     public const string InvalidJson = "json.invalid";
     public const string InvalidRecord = "record.invalid";
+    public const string RecordCycle = "record.cycle";
     public const string InvalidIdentity = "identity.invalid";
     public const string InvalidPath = "path.invalid";
     public const string ConfigurationInvalid = "configuration.invalid";
+    public const string UsageInvalid = "usage.invalid";
     public const string AliasMismatch = "alias.mismatch";
     public const string InputFailed = "input.failed";
     public const string InputUnsupported = "input.unsupported-entry";
@@ -33,4 +35,16 @@ public static class DiagnosticCodes
     public const string SyncRemoteCorrupt = "sync.remote-corrupt";
     public const string SyncPushRejected = "sync.push-rejected";
     public const string SyncContention = "sync.contention";
+    public const string SyncWarning = "sync.warning";
+    public const string SyncNotSupported = "sync.not-supported";
+    public const string EventsUnavailable = "events.unavailable";
+    public const string EventsDelivery = "events.delivery";
+    public const string ChildAborted = "child.aborted";
+    public const string Cancelled = "invocation.cancelled";
+    public const string InternalError = "internal.error";
+    public const string InputsChanged = "inputs.changed";
+    public const string EvidenceSuperseded = "evidence.superseded";
+    public const string IntegrationSilent = "integration.silent";
+    public const string GenericEvidenceIgnored = "integration.generic-evidence-ignored";
+    public const string CompositionReuseDisabled = "composition.reuse-disabled";
 }

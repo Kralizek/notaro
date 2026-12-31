@@ -157,7 +157,8 @@ internal sealed class ServiceProcess : IAsyncDisposable
                 // Bounds a service that accepts the connection but never answers.
                 return await client.DescribeAsync(new Proto.DescribeRequest(), deadline: DateTime.UtcNow + s_startup, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
-            catch (RpcException e) when (e.StatusCode == StatusCode.Unavailable && !process.HasExited && Environment.TickCount64 < deadline)
+            // Without an answer from the service, whatever the transport reports only means that it is not ready yet.
+            catch (RpcException e) when ((e.StatusCode == StatusCode.Unavailable || e.Status.DebugException is HttpRequestException) && !process.HasExited && Environment.TickCount64 < deadline)
             {
                 await Task.Delay(25, cancellationToken).ConfigureAwait(false);
             }

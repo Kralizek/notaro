@@ -8,7 +8,7 @@ CLI surface, hashed identities and aliases, participation, run/verify and force.
 
 ### Command surface and identity
 
-Use OpenCLI as the formal definition. Verbs run/verify -- EXECUTABLE ARG..., refresh, publish, help/version. --config, --root, --format text|json, --quiet, --events-output as applicable; run --force, --preserve-exit-code; run/verify --alias and --integration optional|expected|required. Reject meaningless options; exact parsed argv after --, direct process invocation. Generic identity command:sha256:<lowercase 64 hex> over JCS {args:[...],directory:"."}. No raw argv persisted in identity/reports/events. Golden vector: `{"args":["dotnet","test"],"directory":"."}` → `command:sha256:e999a349e95516483fff7cbb4a20a4fd5df77cda936314a408f95b1db89cf618`. Alias identity incorporates alias name plus canonical definition digest (command, directory, ordered optionalPrefixes semantics); exact automatic or explicit match, reject ambiguity, changed definition changes identity. An omitted alias directory is the resolved workspace root (not the declaring config directory); permitted ordered prefixes do not permit chained prefixes or extra arguments. Unchanged alias intentionally covers equivalent accepted invocations. Hash not encryption. Force via --force or NOTARO_FORCE=true; all reuse off, identity/opt-out unchanged. Force for artifacts; no automatic inference.
+The formal definition is [notaro.json](../../protocols/opencli/notaro.json) (OpenCLI). Arguments are separated at the first `--` before any parsing, so the command is forwarded exactly, including empty arguments. Verbs run/verify -- EXECUTABLE ARG..., refresh, publish, help/version. --config, --root, --format text|json, --quiet, --events-output as applicable; run --force, --preserve-exit-code; run/verify --alias and --integration optional|expected|required. Reject meaningless options; exact parsed argv after --, direct process invocation. Generic identity command:sha256:<lowercase 64 hex> over JCS {args:[...],directory:"."}. No raw argv persisted in identity/reports/events. Golden vector: `{"args":["dotnet","test"],"directory":"."}` → `command:sha256:e999a349e95516483fff7cbb4a20a4fd5df77cda936314a408f95b1db89cf618`. Alias identity incorporates alias name plus canonical definition digest (command, directory, ordered optionalPrefixes semantics); exact automatic or explicit match, reject ambiguity, changed definition changes identity. An omitted alias directory is the resolved workspace root (not the declaring config directory); permitted ordered prefixes do not permit chained prefixes or extra arguments. Unchanged alias intentionally covers equivalent accepted invocations. Hash not encryption. Force via --force or NOTARO_FORCE=true; all reuse off, identity/opt-out unchanged. Force for artifacts; no automatic inference.
 
 ### Integration participation
 
@@ -17,6 +17,10 @@ Use OpenCLI as the formal definition. Verbs run/verify -- EXECUTABLE ARG..., ref
 | optional | execute; silence allows generic reporting | yes, only if no observed native participation |
 | expected | execute; silence warns | never |
 | required | execute; silence operational error 2 | never |
+
+### Signals
+
+The first termination signal cancels: Notaro forwards it to the child, waits up to 10 seconds, kills what is left and exits 2 without changing evidence. A second signal ends the wait. A child that is terminated by a signal has no definitive result either.
 
 ### Reuse and execution
 

@@ -15,6 +15,7 @@ Service started lazily once per configured instance/invocation; concurrent start
 The contract is [provider.proto](../../protocols/proto/notaro/provider/v1/provider.proto).
 
 - `NOTARO_SERVICE_ENDPOINT` is `unix:` followed by the absolute path of a Unix domain socket that the service must create and listen on with HTTP/2 without TLS. Its folder is only accessible to the current user.
+- A service must tolerate a slow client. Kestrel, for example, resets a request whose body pauses for 5 seconds unless its minimum data rates are disabled.
 - The service answers `Describe` within 30 seconds of its start. It exits when its standard input ends and is terminated 5 seconds later.
 - A revision is a nonempty string.
 
