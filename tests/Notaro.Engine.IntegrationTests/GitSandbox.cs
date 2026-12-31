@@ -60,14 +60,18 @@ internal sealed class GitSandbox : IDisposable
         return (process.ExitCode, output, error.Result);
     }
 
-    public void Dispose()
+    /// <summary>Git marks objects read-only, which stops deletion on Windows.</summary>
+    public static void MakeWritable(string directory)
     {
-        // Git marks objects read-only, which stops deletion on Windows.
-        foreach (string file in OperatingSystem.IsWindows() ? Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories) : [])
+        foreach (string file in OperatingSystem.IsWindows() ? Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories) : [])
         {
             File.SetAttributes(file, FileAttributes.Normal);
         }
+    }
 
+    public void Dispose()
+    {
+        MakeWritable(Root);
         Directory.Delete(Root, recursive: true);
     }
 }

@@ -25,4 +25,12 @@ public static class DiagnosticCodes
     public const string StoreCorrupt = "store.corrupt";
     public const string StoreRevisionInvalid = "store.revision-invalid";
     public const string StoreUnavailable = "store.unavailable";
+    public const string StoreRecoveryRequired = "store.recovery-required";
+    public const string SyncNoRemote = "sync.no-remote";
+    public const string SyncRemoteUnavailable = "sync.remote-unavailable";
+    public const string SyncBranchCollision = "sync.branch-collision";
+    public const string SyncHistoryRewritten = "sync.history-rewritten";
+    public const string SyncRemoteCorrupt = "sync.remote-corrupt";
+    public const string SyncPushRejected = "sync.push-rejected";
+    public const string SyncContention = "sync.contention";
 }

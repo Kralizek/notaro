@@ -11,6 +11,7 @@ namespace Notaro.Engine.IntegrationTests;
 [Parallelizable(ParallelScope.All)]
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 [TestFixture("filesystem")]
+[TestFixture("git")]
 [TestFixture("plugin")]
 [TestFixture("service")]
 public sealed class StoreContractTests : IAsyncDisposable
@@ -26,6 +27,7 @@ public sealed class StoreContractTests : IAsyncDisposable
         {
             "plugin" => new PluginStore(new PluginProcess("fixture", Fixtures.Command("plugin", "store", _directory), ProviderDirectory.Config, _scope.Paths)),
             "service" => new ServiceStore(_scope.Add(new ServiceProcess("fixture", Fixtures.Command("service", "store", _directory), ProviderDirectory.Config, _scope.Paths))),
+            "git" => OpenGit(_directory),
             _ => new LocalStore(_directory, "filesystem"),
         };
     }
@@ -33,6 +35,7 @@ public sealed class StoreContractTests : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _scope.DisposeAsync();
+        GitSandbox.MakeWritable(_directory);
         Directory.Delete(_directory, recursive: true);
     }
 
@@ -92,6 +95,12 @@ public sealed class StoreContractTests : IAsyncDisposable
     }
 
     private static readonly ValidationFingerprint s_a = new(new string('a', 64)), s_b = new(new string('b', 64)), s_c = new(new string('c', 64));
+
+    private static GitStore OpenGit(string directory)
+    {
+        GitSandbox.Git(directory, "init", "-q");
+        return GitStore.OpenAsync(directory, "origin", "notaro/store", default).GetAwaiter().GetResult();
+    }
 
     private async Task<StoreRevision> Observe(ValidationFingerprint key) => (await _store.FindAsync(key, default)).Revision;
 
