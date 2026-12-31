@@ -139,7 +139,7 @@ internal static partial class MaterializedTree
     }
 
     // Opening a named pipe normally would wait for a writer.
-    private static FileStream Open(string path)
+    internal static FileStream Open(string path)
     {
         if (OperatingSystem.IsWindows())
         {

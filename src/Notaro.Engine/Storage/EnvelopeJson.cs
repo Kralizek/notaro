@@ -85,6 +85,6 @@ internal static class EnvelopeJson
     private static string ReadId(JsonElement json, string name)
     {
         string id = json.RequiredString(name, Code);
-        return Guid.TryParseExact(id, "D", out Guid parsed) && parsed.Version == 7 && parsed.ToString("D") == id ? id : throw new NotaroException(Code, "It contains an invalid ID.");
+        return Guid.TryParseExact(id, "D", out Guid parsed) && parsed is { Version: 7, Variant: >= 8 and <= 11 } && parsed.ToString("D") == id ? id : throw new NotaroException(Code, "It contains an invalid ID.");
     }
 }

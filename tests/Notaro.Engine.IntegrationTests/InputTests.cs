@@ -271,6 +271,19 @@ public sealed class InputTests : IDisposable
     public void A_device_is_not_read_as_a_file()
         => Assert.That(() => MaterializedTree.Read("/dev", "zero", static mode => mode == true), Unsupported);
 
+    /// <summary>The flag for this has different values on x64 and arm64.</summary>
+    [Test]
+    [Platform("Linux,MacOsX")]
+    public void A_link_that_appears_before_a_file_is_opened_is_not_followed()
+    {
+        string file = _sandbox.Path("file"), link = _sandbox.Path("link");
+        File.WriteAllText(file, "content");
+        File.CreateSymbolicLink(link, file);
+
+        Assert.That(() => MaterializedTree.Open(file).Dispose(), Throws.Nothing);
+        Assert.That(() => MaterializedTree.Open(link).Dispose(), Throws.InstanceOf<IOException>());
+    }
+
     [Test]
     public void A_shared_observation_reports_a_provider_failure_like_any_other()
     {
