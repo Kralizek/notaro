@@ -55,6 +55,9 @@ internal static class NativeFixture
                         }, default);
                         Log($"end {part} {completed.Evidence}");
                         break;
+                    case ["stall", var seconds]:
+                        Log($"stall {await StallAsync(TimeSpan.FromSeconds(int.Parse(seconds, System.Globalization.CultureInfo.InvariantCulture)))}");
+                        break;
                     case ["touch", var path]:
                         await File.AppendAllTextAsync(path, "changed");
                         break;
@@ -87,6 +90,44 @@ internal static class NativeFixture
         }
 
         return 0;
+    }
+
+    /// <summary>Declares an incomplete scope with a request whose body pauses, like that of a process that gets no processor time.</summary>
+    private static async Task<string> StallAsync(TimeSpan pause)
+    {
+        var endpoint = new System.Net.Sockets.UnixDomainSocketEndPoint(InvocationDescriptor.FromEnvironment()!.Endpoint["unix:".Length..]);
+        using var http = new HttpClient(new SocketsHttpHandler
+        {
+            ConnectCallback = async (_, cancellationToken) =>
+            {
+                var socket = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified);
+                await socket.ConnectAsync(endpoint, cancellationToken);
+                return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
+            },
+        });
+        var pipe = new System.IO.Pipelines.Pipe();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "http://localhost/notaro.invocation.v1.InvocationCoordinator/Declare")
+        {
+            Version = System.Net.HttpVersion.Version20,
+            VersionPolicy = HttpVersionPolicy.RequestVersionExact,
+            Content = new StreamContent(pipe.Reader.AsStream()) { Headers = { ContentType = new("application/grpc") } },
+            Headers = { { InvocationClient.VersionHeader, "1" }, { "TE", "trailers" } },
+        };
+        Task<HttpResponseMessage> sending = http.SendAsync(request);
+        await pipe.Writer.WriteAsync(new byte[] { 0 });
+        await Task.Delay(pause);
+        await pipe.Writer.WriteAsync(new byte[] { 0, 0, 0, 2, 8, 0 });
+        await pipe.Writer.CompleteAsync();
+        try
+        {
+            using HttpResponseMessage response = await sending;
+            await response.Content.ReadAsByteArrayAsync();
+            return response.TrailingHeaders.GetValues("grpc-status").Single();
+        }
+        catch (HttpRequestException e)
+        {
+            return e.InnerException?.Message ?? e.Message;
+        }
     }
 
     private static void Log(string line) => File.AppendAllText(Environment.GetEnvironmentVariable("MARKER") + ".log", line + "\n");

@@ -38,6 +38,14 @@ public sealed class ParticipationTests : IDisposable
     }
 
     [Test]
+    public async Task An_integration_without_processor_time_is_not_disconnected()
+    {
+        // Kestrel's default allows a pause of 5 seconds.
+        (_, string[] log) = await _cli.Native("stall:8");
+        Assert.That(log, Is.EqualTo(new[] { "stall 0" }));
+    }
+
+    [Test]
     public async Task A_fully_verified_structure_may_replace_the_command_only_when_configured()
     {
         GitSandbox.Write(_cli.Repository, "notaro.yaml", Configuration + "compositionReuse: true\n");

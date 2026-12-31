@@ -31,7 +31,12 @@ internal sealed class CoordinatorServer : ICoordinatorEndpoint
         {
             // The empty builder reads no settings from the workspace or the environment, and has no signal handling of its own.
             WebApplicationBuilder builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
-            builder.WebHost.UseKestrelCore().ConfigureKestrel(k => k.ListenUnixSocket(socket.SocketPath, static o => o.Protocols = HttpProtocols.Http2));
+            builder.WebHost.UseKestrelCore().ConfigureKestrel(k =>
+            {
+                // The peers are processes of the same user. A slow one is waiting for the processor and must not be disconnected.
+                (k.Limits.MinRequestBodyDataRate, k.Limits.MinResponseDataRate) = (null, null);
+                k.ListenUnixSocket(socket.SocketPath, static o => o.Protocols = HttpProtocols.Http2);
+            });
             builder.Services.AddRoutingCore();
             builder.Services.AddGrpc();
             builder.Services.AddSingleton(coordinator);
