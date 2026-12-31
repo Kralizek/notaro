@@ -14,4 +14,7 @@ public static class DiagnosticCodes
     public const string InvalidRecord = "record.invalid";
     public const string InvalidIdentity = "identity.invalid";
     public const string InvalidPath = "path.invalid";
+    public const string StoreCorrupt = "store.corrupt";
+    public const string StoreRevisionInvalid = "store.revision-invalid";
+    public const string StoreUnavailable = "store.unavailable";
 }

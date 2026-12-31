@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Kralizek/notaro/protocols/json/envelope.schema.json",
+  "title": "Notaro store envelope, version 1",
+  "description": "State of one fingerprint, stored locally and on the store branch as RFC 8785 bytes plus a line feed. Not a public query format.",
+  "type": "object",
+  "required": ["version", "fingerprint", "events", "record"],
+  "properties": {
+    "version": { "const": 1 },
+    "fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "events": {
+      "description": "Permanent, unique and sorted by ID.",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["id", "kind"],
+            "properties": { "id": { "$ref": "#/$defs/id" }, "kind": { "const": "invalidation" } }
+          },
+          {
+            "type": "object",
+            "required": ["id", "kind", "structure"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "kind": { "const": "composition" },
+              "structure": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            }
+          }
+        ]
+      }
+    },
+    "record": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["selection", "value"],
+          "properties": { "selection": { "$ref": "#/$defs/id" }, "value": { "$ref": "record.schema.json" } }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "UUID version 7. Its order never implies causality.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    }
+  }
+}

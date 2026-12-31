@@ -41,11 +41,15 @@ public sealed record CompositeValidation
     public required ImmutableArray<ValidationPart> Parts
     {
         get => _parts;
-        init => _parts = Normalize(value);
+        init
+        {
+            _parts = Normalize(value);
+            StructureDigest = CanonicalJson.Digest(RecordJson.WriteParts(_parts));
+        }
     }
 
     /// <summary>Order-independent digest of the complete part descriptors.</summary>
-    public string StructureDigest => CanonicalJson.Digest(RecordJson.WriteParts(Parts));
+    public string StructureDigest { get; private init; } = "";
 
     private static ImmutableArray<ValidationPart> Normalize(ImmutableArray<ValidationPart> parts)
     {

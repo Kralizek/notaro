@@ -1,0 +1,126 @@
+using System.Runtime.InteropServices;
+
+namespace Notaro.Storage;
+
+/// <summary>Atomic replacement and interprocess locks. Readers see the old or the new content, never a part of it.</summary>
+internal static partial class DurableFile
+{
+    private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>The caller must hold the lock that protects <paramref name="path"/>: the temporary name is fixed, so an interrupted write leaves at most one file.</summary>
+    public static async Task ReplaceAsync(string path, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    {
+        string directory = Path.GetDirectoryName(path)!;
+        string temporary = path + ".tmp";
+        FileStream stream = new(temporary, FileMode.Create, FileAccess.Write, FileShare.None);
+        await using (stream.ConfigureAwait(false))
+        {
+            await stream.WriteAsync(content, cancellationToken).ConfigureAwait(false);
+            stream.Flush(flushToDisk: true);
+        }
+
+        await RetryAsync(() => File.Move(temporary, path, overwrite: true), onlyOnWindows: true, cancellationToken).ConfigureAwait(false);
+        FlushDirectory(directory);
+    }
+
+    /// <summary>Returns null when the file does not exist.</summary>
+    public static async Task<byte[]?> ReadAsync(string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Sharing deletion lets a writer replace the file while it is being read on Windows.
+            FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0);
+            await using (stream.ConfigureAwait(false))
+            {
+                byte[] content = new byte[stream.Length];
+                await stream.ReadExactlyAsync(content, cancellationToken).ConfigureAwait(false);
+                return content;
+            }
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Released by the operating system when the process dies.</summary>
+    public static async Task<IDisposable> LockAsync(string path, CancellationToken cancellationToken)
+    {
+        FileStream? stream = null;
+        await RetryAsync(() => stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, bufferSize: 0), onlyOnWindows: false, cancellationToken).ConfigureAwait(false);
+        return stream!;
+    }
+
+    public static void CreateDirectory(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            return;
+        }
+
+        if (Path.GetDirectoryName(path) is { Length: > 0 } parent)
+        {
+            CreateDirectory(parent);
+            Directory.CreateDirectory(path);
+            FlushDirectory(parent);
+        }
+    }
+
+    private static async Task RetryAsync(Action action, bool onlyOnWindows, CancellationToken cancellationToken)
+    {
+        long deadline = Environment.TickCount64 + (long)s_timeout.TotalMilliseconds;
+        while (true)
+        {
+            try
+            {
+                action();
+                return;
+            }
+            catch (Exception e) when (e is IOException and not (FileNotFoundException or DirectoryNotFoundException) or UnauthorizedAccessException)
+            {
+                // Windows reports a file that somebody has open as access denied; elsewhere that is a permission problem.
+                bool contention = OperatingSystem.IsWindows() || (e is IOException && !onlyOnWindows);
+                if (!contention || Environment.TickCount64 > deadline)
+                {
+                    throw;
+                }
+            }
+
+            await Task.Delay(Random.Shared.Next(2, 20), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    // Makes a rename durable. Windows has no equivalent; there, durability after power loss depends on the file system.
+    private static void FlushDirectory(string path)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        int descriptor = Open(path, 0);
+        if (descriptor < 0)
+        {
+            throw new IOException($"The directory '{path}' cannot be opened (error {Marshal.GetLastPInvokeError()}).");
+        }
+
+        int result = Fsync(descriptor);
+        int error = Marshal.GetLastPInvokeError();
+        _ = Close(descriptor);
+
+        // Some file systems do not support flushing directories (EINVAL).
+        if (result != 0 && error != 22)
+        {
+            throw new IOException($"The directory '{path}' cannot be flushed (error {error}).");
+        }
+    }
+
+    [LibraryImport("libc", EntryPoint = "open", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int Open(string path, int flags);
+
+    [LibraryImport("libc", EntryPoint = "fsync", SetLastError = true)]
+    private static partial int Fsync(int descriptor);
+
+    [LibraryImport("libc", EntryPoint = "close", SetLastError = true)]
+    private static partial int Close(int descriptor);
+}
