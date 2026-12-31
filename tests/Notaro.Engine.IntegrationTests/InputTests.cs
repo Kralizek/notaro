@@ -155,6 +155,32 @@ public sealed class InputTests : IDisposable
     }
 
     [Test]
+    [Platform("Linux,MacOsX")]
+    public async Task A_link_behind_an_uncovered_link_is_rejected_as_well()
+    {
+        string repository = Repository();
+        Write(repository, "target.txt", "covered");
+        Directory.CreateDirectory(Path.Combine(repository, "dir"));
+        Link(repository, "dir/link", "../target.txt");
+        Commit(repository);
+        Assert.That(async () => await Source(repository), Throws.Nothing);
+
+        // Seen from the repository the text still leads to the covered file, but the system resolves it elsewhere.
+        string outside = Directory.CreateTempSubdirectory("notaro-outside-").FullName;
+        try
+        {
+            Directory.Move(Path.Combine(repository, "dir"), Path.Combine(outside, "dir"));
+            Link(repository, "dir", Path.Combine(outside, "dir"));
+            Write(repository, ".gitignore", "dir\n");
+            Assert.That(async () => await Source(repository), Unsupported);
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Test]
     public async Task A_file_that_became_a_folder_is_absent_only_if_git_lists_the_content()
     {
         string repository = Repository();

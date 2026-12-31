@@ -15,18 +15,17 @@ internal static partial class MaterializedTree
     public static SnapshotEntry Read(string scope, string path, Func<bool?, bool> executable, Func<string, bool> isEntry)
     {
         string physical = Physical(scope, path);
-        FileSystemInfo info = new FileInfo(physical);
-        if (info.LinkTarget is { } target)
-        {
-            return new LinkEntry(path, OperatingSystem.IsWindows() ? target.Replace('\\', '/') : target);
-        }
-
         try
         {
-            // Below a link there is no file of the scope. What the link leads to counts only through the link's own entry.
+            // Below a link there is nothing of the scope, not even another link. What it leads to counts only through its own entry.
             if (FindLinkedParent(scope, path) is { } parent)
             {
                 return isEntry(parent) ? new AbsentEntry(path) : throw Snapshot.Unsupported(path, $"its folder '{parent}' is a link that the snapshot does not cover");
+            }
+
+            if (new FileInfo(physical).LinkTarget is { } target)
+            {
+                return new LinkEntry(path, OperatingSystem.IsWindows() ? target.Replace('\\', '/') : target);
             }
 
             if (IsMissing(physical))
