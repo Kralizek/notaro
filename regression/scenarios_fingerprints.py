@@ -1,0 +1,249 @@
+"""A01-A08: fingerprints, input providers and configuration."""
+import json, os, pathlib, sys
+
+from harness import CHILD, PROVIDERS, REPOSITORY, Shell, run
+from run import expect, generic, unit
+
+PLUGIN = [sys.executable, str(PROVIDERS / "plugin.py")]
+SERVICE = ["deno", "run", "-A", "--no-lock", str(PROVIDERS / "service.ts")]
+CONTRACT = str(REPOSITORY / "protocols/proto/notaro/provider/v1/provider.proto")
+
+
+def fingerprint(w, **kwargs):
+    r = w.notaro("verify", **kwargs)
+    expect((r.exit_code in (0, 1), r.executed), (True, 0), "verify works and starts nothing", r)
+    return r.report["validation"]["fingerprint"]
+
+
+def codes(r):
+    return [d["code"] for d in r.report["diagnostics"]]
+
+
+def rejected(w, context, *options, **kwargs):
+    r = w.notaro("run", *options, **kwargs)
+    expect((r.exit_code, r.executed), (2, 0), context + " stops before the command", r)
+    return r
+
+
+unit("A01", "Notaro.Engine.Tests", "Fingerprints_match_the_golden_vectors", "Command_identities_match_the_golden_vectors", "Valid_documents_have_the_golden_form", "Ambiguous_documents_are_rejected",
+     "Invalid_utf8_is_rejected", "Constructed_strings_with_lone_surrogates_are_rejected_instead_of_replaced", "A_missing_value_is_an_error_and_not_null", "Inputs_must_exist_and_have_unique_names", "Structure_digests_match_the_golden_vectors")
+unit("A03", "Notaro.Engine.IntegrationTests", "Covered_links_contribute_their_text", "Links_that_escape_the_snapshot_are_rejected", "Special_unreadable_and_colliding_entries_are_rejected")
+unit("A05", "Notaro.Engine.Tests", "An_ancestor_configuration_wins_across_a_git_boundary", "The_closest_configuration_must_be_valid_and_is_never_merged", "Invalid_configurations_are_rejected", "Invalid_input_settings_are_rejected")
+unit("A06", "Notaro.Engine.IntegrationTests", "Malformed_plugin_responses_are_protocol_errors", "Executable_output_is_hashed_exactly_and_failure_is_an_error", "A_failing_plugin_is_an_error")
+unit("A07", "Notaro.Engine.IntegrationTests", "Store_plugins_are_checked_and_may_not_support_synchronization", "Missing_store_operations_are_errors_but_missing_synchronization_is_not", "Find_returns_every_distinct_key_once", "Records_survive_the_transport_unchanged")
+unit("A08", "Notaro.Engine.IntegrationTests", "Concurrent_first_calls_share_one_service_that_ends_with_its_owner", "Misbehaving_services_are_errors", "Cancelling_one_call_leaves_the_service_usable_and_a_stubborn_service_is_terminated")
+
+
+@generic("A01")
+def vectors_match_an_independent_implementation(tools):
+    r = run([sys.executable, "protocols/tools/verify-vectors.py"], REPOSITORY)
+    expect(r.returncode, 0, "independent implementation", r.stdout + r.stderr)
+
+
+@generic("A02")
+def only_content_counts(tools):
+    with Shell(tools) as w:
+        first = fingerprint(w)
+        w.write("source.txt", "two\n")
+        second = fingerprint(w)
+        w.write("new.txt", "new\n")
+        third = fingerprint(w)
+        expect(len({first, second, third}), 3, "edits and untracked files count")
+        w.git("add", "-A")
+        staged = fingerprint(w)
+        w.git("commit", "-qm", "one")
+        committed = fingerprint(w)
+        w.git("switch", "-qc", "other")
+        w.git("reset", "-q", "--soft", "HEAD~1")
+        w.commit("squashed differently")
+        expect({staged, committed, fingerprint(w)}, {third}, "index, commits and branches do not count")
+        w.share()
+        expect(fingerprint(w.clone("second")), third, "a clone")
+        w.write("ignored/file.txt", "x")
+        expect(fingerprint(w), third, "ignored files do not count")
+        (w.root / ".git/info/exclude").write_text("personal.txt\n")
+        w.write("personal.txt", "x")
+        expect(fingerprint(w) == third, False, "personal ignore rules cannot hide files")
+        (w.root / "personal.txt").unlink()
+        w.git("add", "-f", "ignored/file.txt")
+        expect(fingerprint(w) == third, False, "tracked files count although they are ignored")
+
+
+@generic("A02")
+def nested_workspaces_do_not_collide(tools):
+    with Shell(tools) as w:
+        for name in ("a", "b"):
+            w.configure(f"{name}/notaro.yaml")
+        w.commit()
+        one, two = fingerprint(w, cwd=w.root / "a"), fingerprint(w, cwd=w.root / "b")
+        expect(one == two, False, "siblings with the same relative command")
+        w.write("shared.txt", "outside both workspaces")
+        expect({one, two} & {fingerprint(w, cwd=w.root / "a"), fingerprint(w, cwd=w.root / "b")}, set(), "the whole repository counts")
+
+
+@generic("A03")
+def unusual_entries(tools):
+    with Shell(tools) as w:
+        w.write("pointer.bin", "version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 3\n")
+        w.write(".gitattributes", "*.bin filter=lfs\n")
+        w.write("folder/a.txt", "a")
+        w.commit()
+        pointer = fingerprint(w)
+        w.write("pointer.bin", "abc")
+        expect(fingerprint(w) == pointer, False, "hydrated bytes are different from a pointer")
+        w.git("checkout", "-q", "pointer.bin")
+        w.git("sparse-checkout", "set", "nothing")
+        sparse = fingerprint(w)
+        expect((sparse == pointer, (w.root / "folder").exists()), (False, False), "sparse files are explicitly absent")
+        w.git("sparse-checkout", "disable")
+        expect(fingerprint(w), pointer, "the complete checkout again")
+
+        (w.root / "link").symlink_to("source.txt")
+        linked = fingerprint(w)
+        (w.root / "link").unlink(); (w.root / "link").symlink_to("folder/a.txt")
+        expect(len({pointer, linked, fingerprint(w)}), 3, "the text of a covered link counts")
+        for target in ("missing", "../../outside", "ignored", "link"):
+            (w.root / "link").unlink(); (w.root / "link").symlink_to(target)
+            rejected(w, f"link to {target}")
+        (w.root / "link").unlink()
+        w.git("init", "-q", "nested")
+        w.git("commit", "-qm", "x", "--allow-empty", cwd=w.root / "nested")
+        w.git("add", "nested")
+        rejected(w, "a submodule")
+
+
+@generic("A04")
+def platform_is_an_explicit_input(tools):
+    with Shell(tools) as w:
+        w.write("source.txt", "one\n")
+        platform = {"source": {"kind": "git"}, "platform": {"kind": "platform"}}
+        with_preset = fingerprint(w, command=["true"])
+        w.configure()
+        (without,) = {fingerprint(w, command=["true"])}
+        w.configure(inputs=platform)
+        explicit = fingerprint(w, command=["true"])
+        expect(len({with_preset, without, explicit}), 3, "the platform counts exactly when it is configured")
+        # Another job compares these between operating systems and architectures.
+        return {"withPlatform": explicit, "withoutPlatform": without}
+
+
+@generic("A04")
+def provider_version_is_not_evidence(tools):
+    with Shell(tools) as w:
+        w.write("../value.json", "[1]")
+        w.configure(inputs={"p": {"kind": "plugin", "settings": {"command": [*PLUGIN, "value", str(w.base / "value.json")]}}})
+        w.notaro("run")
+        warm = w.notaro("run", env={"PLUGIN_VERSION": "2.0.0"})
+        expect((warm.exit_code, warm.executed), (0, 0), "same value from a newer provider", warm)
+        expect(warm.report["validation"]["attestation"]["providers"]["p"], {"identity": "python-plugin", "version": "1.0.0"}, "original provenance", warm)
+
+
+@generic("A05")
+def configuration_and_root(tools):
+    with Shell(tools) as w:
+        w.write("sub/deep/file.txt", "x")
+        expect(w.notaro("verify", cwd=w.root / "sub/deep").report["validation"]["workingDirectory"], "sub/deep", "the Git root is the implicit root")
+        w.configure()
+        w.write("sub/notaro.yaml", '{"version": 1}')
+        rejected(w, "an invalid nested configuration", cwd=w.root / "sub/deep")
+        (w.root / "sub/notaro.yaml").unlink()
+        for name, changes in {"version": {"version": 2}, "root": {"root": False}, "inputs": {"inputs": {}}, "unknown": {"unknown": 1}}.items():
+            w.configure(**changes)
+            rejected(w, f"invalid {name}")
+        (w.root / "notaro.yaml").unlink()
+
+        outside = w.base / "outside"
+        outside.mkdir()
+        expect(w.notaro("run", cwd=outside).executed, 1, "without a repository, the files of the directory are the default input")
+        w.write("../trusted/notaro.yaml", json.dumps({"version": 1, "root": True, "inputs": {"source": {"kind": "git"}}, "store": {"kind": "git"}}))
+        rejected(w, "an external configuration without --root", "--config", w.base / "trusted/notaro.yaml")
+        r = w.notaro("run", "--config", w.base / "trusted/notaro.yaml", "--root", w.root)
+        expect((r.exit_code, r.executed), (0, 1), "external configuration with a root", r)
+        rejected(w, "a working directory outside the root", "--config", w.base / "trusted/notaro.yaml", "--root", w.root, cwd=outside)
+        (w.base / "above").mkdir()
+        w.git("init", "-q", w.base / "above/repository")
+        (w.base / "above/notaro.yaml").write_text((w.base / "trusted/notaro.yaml").read_text())
+        rejected(w, "a Git input above the repository", cwd=w.base / "above/repository")
+
+
+@generic("A05")
+def trusted_configuration_sees_the_checkout(tools):
+    """A developer and a trusted job share a recipe. Their configuration folders select different SDKs, the checkout decides."""
+    with Shell(tools) as w:
+        for folder, version in ((w.root, "11.0.101"), (w.base / "trusted", "10.0.405")):
+            folder.mkdir(exist_ok=True)
+            (folder / "global.json").write_text(json.dumps({"sdk": {"version": version}}))
+        results = {}
+        for mode in ("root", "config"):
+            w.configure(inputs={"source": {"kind": "git"}, "sdk": {"kind": "executable", "settings": {"command": ["dotnet", "--version"], "workingDirectory": mode}}})
+            (w.base / "trusted/notaro.yaml").write_text((w.root / "notaro.yaml").read_text())
+            results[mode] = fingerprint(w) == w.notaro("verify", "--config", w.base / "trusted/notaro.yaml", "--root", w.root).report["validation"]["fingerprint"]
+        expect(results, {"root": True, "config": False}, "only root mode observes the SDK of the checkout")
+        w.configure(store={"kind": "plugin", "settings": {"command": PLUGIN, "workingDirectory": "current"}})
+        rejected(w, "a store in the current directory")
+
+
+@generic("A06")
+def executables_and_plugins(tools):
+    with Shell(tools) as w:
+        (w.base / "work").mkdir()
+
+        def with_input(kind, *command):
+            (w.root / "notaro.yaml").unlink(missing_ok=True)
+            w.configure(inputs={"x": {"kind": kind, "settings": {"command": list(command)}}})
+
+        seen = []
+        for text in ("a", "a\\n", "a\\r\\n"):
+            with_input("executable", sys.executable, "-c", f"import sys; sys.stdout.write('{text}'); sys.stderr.write('noise')")
+            seen.append(fingerprint(w))
+        expect(len(set(seen)), 3, "exact bytes of standard output")
+        with_input("executable", sys.executable, "-c", "import sys; print('secret-output'); print('secret-error', file=sys.stderr); sys.exit(1)")
+        r = rejected(w, "a failing executable")
+        expect("secret-output" in json.dumps(r.report), False, "the report does not reveal the output", r)
+
+        provenance = '"provenance":{"identity":"i","version":"1"}'
+        with_input("plugin", *PLUGIN, "raw", f'{{"version":1,"value":null,{provenance}}}')
+        fingerprint(w)
+        for name, response in {"missing value": f'{{"version":1,{provenance}}}', "wrong version": f'{{"version":2,"value":1,{provenance}}}', "text": "nothing", "two documents": f'{{"version":1,"value":1,{provenance}}} 1',
+                               "duplicate key": f'{{"version":1,"value":1,"value":1,{provenance}}}', "store response": '{"version":1,"result":"applied"}'}.items():
+            with_input("plugin", *PLUGIN, "raw", response)
+            rejected(w, name)
+        with_input("plugin", *PLUGIN, "fail")
+        rejected(w, "a failing plugin")
+
+
+@generic("A07")
+def store_plugin_in_another_language(tools):
+    with Shell(tools) as w:
+        state = w.base / "state.json"
+        w.configure(store={"kind": "plugin", "settings": {"command": [*PLUGIN, "store", str(state)]}})
+        expect([w.notaro("verify").exit_code, w.notaro("run").executed, w.notaro("run").executed, w.notaro("verify").exit_code], [1, 1, 0, 0], "evidence in the plugin")
+        r = w.notaro("run", "--force", child=("exit", "0"))
+        expect(r.report["validation"]["evidence"], "created", "forced again", r)
+        for verb in ("refresh", "publish"):
+            r = w.notaro(verb)
+            expect((r.exit_code, r.report["outcome"]), (0, "notSupported"), verb, r)
+        calls = [json.loads(l) for l in (w.base / "state.json.log").read_text().splitlines()]
+        expect("describe" in [c[0] for c in calls], False, "describe is never required")
+        expect(all(len(c[1]) == len(set(c[1])) for c in calls if c[0] == "find"), True, "distinct keys")
+        w.configure(store={"kind": "plugin", "settings": {"command": [*PLUGIN, "raw", '{"version":1,"lookups":{}}']}})
+        expect(w.notaro("verify").exit_code, 2, "a missing key is an error and not a miss")
+
+
+@generic("A08")
+def services_in_another_language(tools):
+    with Shell(tools) as w:
+        log = w.base / "service.log"
+        w.configure(inputs={"i": {"kind": "service", "settings": {"command": [*SERVICE, "input", CONTRACT, str(log)]}}})
+        expect([w.notaro("run").executed, w.notaro("run").executed], [1, 0], "input service")
+        lines = log.read_text().split()
+        expect((lines.count("start"), lines.count("stop")), (2, 2), "one process per invocation, which ends", lines)
+        log.unlink()
+        w.configure(store={"kind": "service", "settings": {"command": [*SERVICE, "store", CONTRACT, str(log)]}})
+        r = w.notaro("run")
+        expect((r.exit_code, r.report["validation"]["evidence"]), (0, "created"), "store service", r)
+        expect(log.read_text().split()[2:], ["Describe", "Find", "Put", "stop"], "calls of one run")
+        w.configure(inputs={"i": {"kind": "service", "settings": {"command": [*SERVICE, "store", CONTRACT, str(log)]}}})
+        rejected(w, "a service with the wrong role")
+        w.configure(inputs={"i": {"kind": "service", "settings": {"command": [sys.executable, "-c", "raise SystemExit(3)"]}}})
+        rejected(w, "a service that ends at once")

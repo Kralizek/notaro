@@ -454,7 +454,6 @@ internal sealed class GitStore : LocalStore, IValidationStoreSynchronization, IS
             _ = await _git.RunAsync(["update-ref", "--stdin"], cancellationToken, Encoding.ASCII.GetBytes(commands.Append("prepare\ncommit\n").ToString())).ConfigureAwait(false);
         }
 
-        _ = await _git.TryRunAsync(["update-ref", "-d", _refs + "incoming"], cancellationToken).ConfigureAwait(false);
         _usableGeneration = generation;
     }
 
@@ -462,8 +461,16 @@ internal sealed class GitStore : LocalStore, IValidationStoreSynchronization, IS
     {
         DurableFile.CreateDirectory(Location);
         // One synchronization at a time per store. Local reads and writes are not blocked.
-        using IDisposable _ = await DurableFile.LockAsync(Path.Combine(Location, "sync.lock"), cancellationToken).ConfigureAwait(false);
-        return await action().ConfigureAwait(false);
+        using IDisposable turn = await DurableFile.LockAsync(Path.Combine(Location, "sync.lock"), cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await action().ConfigureAwait(false);
+        }
+        finally
+        {
+            // Also after a refused or cancelled one: it would keep the objects of the refused history alive.
+            _ = await _git.TryRunAsync(["update-ref", "-d", _refs + "incoming"], CancellationToken.None).ConfigureAwait(false);
+        }
     });
 
     private static string RemotePath(string key) => $"{RecordsPrefix}{key[..2]}/{key}.json";

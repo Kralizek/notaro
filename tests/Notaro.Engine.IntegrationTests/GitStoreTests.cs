@@ -313,6 +313,7 @@ public sealed class GitStoreTests : IDisposable
         Assert.That(async () => await store.RefreshAsync(default), Fails(code));
         Assert.That(async () => await store.PublishAsync(default), Fails(code));
         Assert.That(AcceptedRef(a), Is.EqualTo(accepted));
+        Assert.That(GitSandbox.Git(a, "for-each-ref", "refs/notaro/").Trim().Split('\n'), Has.Length.EqualTo(1), "the refused history is not kept");
         Assert.That(GitSandbox.Git(Remote, "for-each-ref"), Is.EqualTo(remote), "it is never repaired");
         Assert.That(store.Enumerate(), Is.EquivalentTo((ValidationFingerprint[])[Key(1), Key(2)]));
         Assert.That(await Holds(store, Key(1)), Is.True, "local evidence stays usable");
