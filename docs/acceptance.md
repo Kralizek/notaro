@@ -62,7 +62,7 @@ Run common logical cases against every implemented store, including both built-i
 
 | ID | Setup/action | Required observation |
 | --- | --- | --- |
-| D01 | New clones/no remote/no store branch; configurable branch and prefix collision | Local works offline; clear sync disposition; deterministic genesis/descriptor for supported object format; collision error actionable, no consumer ref rename/delete. |
+| D01 | New clones/no remote/no store branch; configurable branch and prefix collision | Local works offline; explicit sync without configured remote exits 2 (not optional unsupported); deterministic genesis/descriptor for supported object format; collision error actionable, no consumer ref rename/delete. |
 | D02 | Publish first, refresh another clone, verify; source history diverges/squashes; concurrent independent transports | Equivalent content reused with original attester; explicit sync only; store transport branch separate from source, no worktree/index effects. |
 | D03 | Remote divergent non-fast-forward push, multiple clones competing and concurrent local update during scan, repeated refresh | Bounded retry validates new accepted ancestry; start from remote snapshot and join local; no event loss, no lost post-scan local updates, eventual convergence after repeated publish. No global snapshot promise. |
 | D04 | Kill between remote records and accepted ref; kill after push before local bookkeeping; concurrent refresh/publish and worktree | Accepted ref never leads durable local incorporation or regresses; repeat converges; acknowledged invalidations preserved. No accidental force or local source mutations. |
