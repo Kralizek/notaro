@@ -13,7 +13,7 @@ on host bind mounts without disabling Git's protection for other repositories.
 | --- | --- |
 | .NET SDK 11, 10 and 8 | CLI development, VSTest and Microsoft.Testing.Platform compatibility fixtures |
 | Clang, zlib development headers | Native AOT publishing experiments |
-| Deno | TypeScript external providers and test fixtures |
+| Deno 2.9.10 | TypeScript external providers and test fixtures |
 | Node.js 24 and npm | JavaScript validators and npm test fixtures |
 | Python 3 | Regression and acceptance harnesses |
 | Terraform 1.17.3 | Terraform validation fixtures |
@@ -101,7 +101,7 @@ Claude OAuth login still need an interactive laptop check.
 
 GitHub's Copilot coding agent does not use the devcontainer. The
 [Copilot setup workflow](../.github/workflows/copilot-setup-steps.yml) prepares its Ubuntu
-runner instead, without secrets. It reads the .NET, Node.js and Terraform versions from
+runner instead, without secrets. It reads the .NET, Deno, Node.js and Terraform versions from
 `devcontainer.json` and the system packages from `.devcontainer/apt-packages.txt`, then runs
 the same `toolchain.sh` check. Change versions and packages in those files only. Copilot uses
 the workflow only once it is on the default branch, and starts work even if a setup step

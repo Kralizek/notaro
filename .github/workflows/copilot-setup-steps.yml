@@ -34,6 +34,7 @@ jobs:
             .features
             | (.["ghcr.io/devcontainers/features/dotnet:2"] | "\(.version),\(.additionalVersions)") as $dotnet
             | "dotnet<<EOF", ($dotnet | split(",")[] | . + ".x"), "EOF",
+              "deno=" + .["ghcr.io/devcontainers-community/features/deno:1"].version,
               "node=" + .["ghcr.io/devcontainers/features/node:2"].version,
               "terraform=" + .["ghcr.io/devcontainers/features/terraform:1"].version
           ' .devcontainer/devcontainer.json | tee -a "$GITHUB_OUTPUT"
@@ -52,6 +53,8 @@ jobs:
           node-version: ${{ steps.versions.outputs.node }}
 
       - uses: denoland/setup-deno@v2
+        with:
+          deno-version: ${{ steps.versions.outputs.deno }}
 
       - uses: hashicorp/setup-terraform@v4
         with:
