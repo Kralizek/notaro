@@ -35,7 +35,7 @@ internal sealed class RunCommand(Terminal terminal, SignalMonitor signals) : Ope
             _ => throw new CliUsageException($"{ForceVariable} must be 'true' or 'false'."),
         };
         var child = new ChildProcess(signals, outputToError: settings.Json);
-        return CommandInvocation.RunAsync(new CommandOptions(options, settings.Command, settings.Alias, settings.Policy, force, settings.PreserveExitCode), child.RunAsync, cancellationToken);
+        return CommandInvocation.RunAsync(new CommandOptions(options, settings.Command, settings.Alias, settings.Policy, force, settings.PreserveExitCode), child, cancellationToken);
     }
 }
 

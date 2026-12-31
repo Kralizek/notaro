@@ -19,6 +19,28 @@ internal sealed class NotaroEngine(InputSet inputs, IValidationStore store, stri
     public async Task<VerificationResult> ObserveAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken)
         => (await VerifyAsync([(validation, context)], [], recursive: false, cancellationToken).ConfigureAwait(false))[0];
 
+    /// <summary>Verifies against inputs that were observed earlier, before a build could change them.</summary>
+    public async Task<VerificationResult> VerifyAsync(Validation validation, ValidationContext context, InputObservation captured, bool recursive, CancellationToken cancellationToken)
+    {
+        ValidationLookup lookup = await store.FindAsync(captured.Fingerprint, cancellationToken).ConfigureAwait(false);
+        return await EvaluateAsync(validation, context, captured, lookup, [], recursive, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Removes a direct record of a validation that turned out to consist of parts. This is a structural correction, not a
+    /// failure, so it is not affected by changed inputs. Returns false when there was nothing left to remove.
+    /// </summary>
+    public async Task<bool> RemoveDirectRecordAsync(ValidationFingerprint fingerprint, CancellationToken cancellationToken)
+    {
+        ValidationLookup lookup = await store.FindAsync(fingerprint, cancellationToken).ConfigureAwait(false);
+        return lookup.Record is { } record && record is Attestation
+            && await store.RemoveAsync(fingerprint, lookup.Revision, cancellationToken).ConfigureAwait(false) == StoreMutationResult.Applied;
+    }
+
+    /// <summary>True when the inputs still are what they were when the verification observed them.</summary>
+    public async Task<bool> IsUnchangedAsync(VerificationResult verification, CancellationToken cancellationToken)
+        => (await inputs.ObserveAsync(verification.Validation, verification.Context, cancellationToken).ConfigureAwait(false)).Fingerprint == verification.Fingerprint;
+
     public async Task<ReportingResult> ReportAsync(VerificationResult verification, ExecutionResult execution, CancellationToken cancellationToken)
     {
         if (execution is Succeeded { SuccessAttestationAllowed: false })
@@ -77,30 +99,30 @@ internal sealed class NotaroEngine(InputSet inputs, IValidationStore store, stri
             };
     }
 
-    private async Task<bool> IsUnchangedAsync(VerificationResult verification, CancellationToken cancellationToken)
-        => (await inputs.ObserveAsync(verification.Validation, verification.Context, cancellationToken).ConfigureAwait(false)).Fingerprint == verification.Fingerprint;
-
     /// <summary>Verifies siblings together, so that a store is asked once per level and not once per part.</summary>
     private async Task<ImmutableArray<VerificationResult>> VerifyAsync(
         ImmutableArray<(Validation Validation, ValidationContext Context)> requests, ImmutableArray<ValidationIdentity> ancestors, bool recursive, CancellationToken cancellationToken)
     {
         InputObservation[] observations = await Task.WhenAll(requests.Select(r => inputs.ObserveAsync(r.Validation, r.Context, cancellationToken))).ConfigureAwait(false);
         IReadOnlyDictionary<ValidationFingerprint, ValidationLookup> lookups = await store.FindAsync([.. observations.Select(static o => o.Fingerprint)], cancellationToken).ConfigureAwait(false);
-        return [.. await Task.WhenAll(requests.Select(async (request, i) =>
+        return [.. await Task.WhenAll(requests.Select((request, i) =>
+            EvaluateAsync(request.Validation, request.Context, observations[i], lookups[observations[i].Fingerprint], ancestors, recursive, cancellationToken))).ConfigureAwait(false)];
+    }
+
+    private async Task<VerificationResult> EvaluateAsync(Validation validation, ValidationContext context, InputObservation observation, ValidationLookup lookup,
+        ImmutableArray<ValidationIdentity> ancestors, bool recursive, CancellationToken cancellationToken)
+    {
+        VerificationOutcome outcome = lookup.Record switch
         {
-            ValidationLookup lookup = lookups[observations[i].Fingerprint];
-            VerificationOutcome outcome = lookup.Record switch
+            null => new AttestationMissing(),
+            { } record => record switch
             {
-                null => new AttestationMissing(),
-                { } record => record switch
-                {
-                    Attestation a => new AttestationFound(a),
-                    CompositeValidation c when recursive => await VerifyPartsAsync(c, ancestors.Add(request.Validation.Identity), cancellationToken).ConfigureAwait(false),
-                    CompositeValidation => new AttestationMissing(),
-                },
-            };
-            return new VerificationResult(request.Validation, request.Context, observations[i].Fingerprint, lookup, outcome) { Providers = observations[i].Providers };
-        })).ConfigureAwait(false)];
+                Attestation a => new AttestationFound(a),
+                CompositeValidation c when recursive => await VerifyPartsAsync(c, ancestors.Add(validation.Identity), cancellationToken).ConfigureAwait(false),
+                CompositeValidation => new AttestationMissing(),
+            },
+        };
+        return new VerificationResult(validation, context, observation.Fingerprint, lookup, outcome) { Providers = observation.Providers };
     }
 
     private async Task<CompositeVerification> VerifyPartsAsync(CompositeValidation composition, ImmutableArray<ValidationIdentity> ancestors, CancellationToken cancellationToken)

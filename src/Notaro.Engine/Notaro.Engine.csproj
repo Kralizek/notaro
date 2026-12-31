@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Protobuf Include="../../protocols/proto/notaro/provider/v1/provider.proto" ProtoRoot="../../protocols/proto" GrpcServices="Both" />
+    <Protobuf Include="../../protocols/proto/notaro/invocation/v1/invocation.proto" ProtoRoot="../../protocols/proto" GrpcServices="Both" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,5 +1,20 @@
 using System.Text.Json;
 
+using Notaro.Cli.Tests;
+
+if (args is ["plugin-input"])
+{
+    // An input that depends on the validation, and that a script can break.
+    if (File.Exists(Environment.GetEnvironmentVariable("MARKER") + ".broken"))
+    {
+        return 1;
+    }
+
+    JsonElement request = JsonElement.Parse(Console.In.ReadToEnd());
+    Console.Write(JsonSerializer.Serialize(new { version = 1, value = request.GetProperty("validation").GetProperty("identity").GetString(), provenance = new { identity = "fixture", version = "1" } }));
+    return 0;
+}
+
 // A validator that does what its first argument says, and records each start in the file named by MARKER.
 File.AppendAllText(Environment.GetEnvironmentVariable("MARKER")!, $"{Environment.ProcessId}\n");
 switch (args)
@@ -26,6 +41,8 @@ switch (args)
         Directory.Delete(path, recursive: true);
         File.WriteAllText(path, "not a folder");
         return 0;
+    case ["native"]:
+        return await NativeFixture.RunAsync(Environment.GetEnvironmentVariable("SCRIPT") ?? "");
     case ["wait"]:
         Thread.Sleep(60_000);
         return 0;
