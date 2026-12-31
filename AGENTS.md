@@ -80,6 +80,7 @@ dotnet build --warnaserror
 dotnet test                                                # every suite; Engine runs on .NET 10 and 11
 dotnet test tests/Notaro.Engine.Tests -f net10.0           # one fast suite on one runtime
 python3 protocols/tools/verify-vectors.py                  # golden vectors, independent of the C# code
+python3 regression/run.py                                  # acceptance scenarios by ID; see regression/README.md
 ```
 
 - Use **NUnit** for all repository unit and integration tests. Unit tests cover the domain,
@@ -98,12 +99,12 @@ python3 protocols/tools/verify-vectors.py                  # golden vectors, ind
 
 - One logical change per PR, without unrelated refactoring. Update tests, docs and contracts
   together with behavior.
-- `CHANGELOG.md`, once it exists, describes consumer-visible changes under `## Unreleased`. Amend
+- `CHANGELOG.md` describes consumer-visible changes under `## Unreleased`. Amend
   an existing entry before adding another; leave out CI, tests, refactoring and docs. Never
   rewrite published sections.
 - Follow [MinimalOpenAPI](https://github.com/Kralizek/MinimalOpenAPI/blob/master/docs/releasing.md)
-  release conventions: `v` tags, SemVer, one manually dispatched workflow with channels and dry
-  run. All packages and executables share one version.
+  release conventions, as described in [releasing](docs/releasing.md): `v` tags, SemVer, one
+  manually dispatched workflow with channels and dry run, one version for everything.
 - Never print, commit or forward credentials.
 
 **Never merge, tag, release or publish without the owner's explicit authorization.** Green CI,

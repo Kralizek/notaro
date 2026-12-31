@@ -1,0 +1,26 @@
+name: Set up Notaro
+description: Installs an exact version of the notaro command. It configures nothing and handles no credentials.
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  version:
+    description: An exact released version, without 'v'.
+    required: true
+  sha256:
+    description: Expected SHA-256 of the archive for this runner. By default the checksums of the release are used.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        SHA256: ${{ inputs.sha256 }}
+        INSTALL_DIRECTORY: ${{ runner.temp }}/notaro/bin
+      run: |
+        bash "$GITHUB_ACTION_PATH/../../features/notaro/install.sh"
+        echo "$INSTALL_DIRECTORY" >> "$GITHUB_PATH"

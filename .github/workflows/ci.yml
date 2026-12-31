@@ -32,6 +32,7 @@ jobs:
           global-json-file: global.json
       - run: dotnet format --verify-no-changes
       - run: python3 protocols/tools/verify-vectors.py
+      - run: shellcheck .github/workflows/scripts/*.sh features/notaro/install.sh
 
   test:
     name: Build and test (${{ matrix.os }})

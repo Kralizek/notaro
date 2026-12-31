@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Runtime.InteropServices;
 
 using Notaro.Cli.Commands;
 using Notaro.Cli.Presentation;
@@ -17,6 +18,7 @@ internal sealed class CliApplication(TextWriter output, TextWriter error, Signal
     {
         CommandLineArguments line = CommandLineArguments.Split(arguments);
         var terminal = new Terminal(output, error);
+        string? operation = s_operations.FirstOrDefault(o => line.Own.FirstOrDefault() == o);
         try
         {
             ImmutableArray<string> own = line.Own switch
@@ -28,16 +30,22 @@ internal sealed class CliApplication(TextWriter output, TextWriter error, Signal
                 ["help", var topic] when !topic.StartsWith('-') => [topic, "--help"],
                 _ => line.Own,
             };
-            return await Create(terminal, line.Command).RunAsync(own, signals.Token);
+            return s_operations.Contains(own[0]) && !own.Contains("--help") && !own.Contains("-h") && !HasCryptography()
+                ? Fail(DiagnosticCodes.EnvironmentUnsupported, "The OpenSSL library 'libssl' is missing, which .NET needs to compute hashes. Install it, for example with 'apt-get install libssl3'.")
+                : await Create(terminal, line.Command).RunAsync(own, signals.Token);
         }
         catch (Exception e) when (e is CommandAppException or CliUsageException)
         {
-            string operation = s_operations.FirstOrDefault(o => line.Own.FirstOrDefault() == o) ?? "unknown";
-            var report = new InvocationReport(operation, Guid.CreateVersion7().ToString("D"))
+            return Fail(DiagnosticCodes.UsageInvalid, $"{e.Message.TrimEnd('.')}. See 'notaro {(operation is { } known ? known + " " : "")}--help'.");
+        }
+
+        int Fail(string code, string message)
+        {
+            var report = new InvocationReport(operation ?? "unknown", Guid.CreateVersion7().ToString("D"))
             {
                 Outcome = InvocationOutcome.Error,
                 ExitCode = ExitCodes.Error,
-                Diagnostics = [new Diagnostic(DiagnosticCodes.UsageInvalid, DiagnosticSeverity.Error, $"{e.Message.TrimEnd('.')}. See 'notaro {(operation == "unknown" ? "" : operation + " ")}--help'.")],
+                Diagnostics = [new Diagnostic(code, DiagnosticSeverity.Error, message)],
             };
             terminal.Write(report, WantsJson(line.Own), quiet: false);
             return report.ExitCode;
@@ -68,6 +76,14 @@ internal sealed class CliApplication(TextWriter output, TextWriter error, Signal
             configuration.AddCommand<VersionCommand>("version").WithDescription("Print the version.");
         });
         return app;
+    }
+
+    /// <summary>On Linux, .NET ends the whole process at the first hash when it finds no OpenSSL. That would look like a crash.</summary>
+    private static bool HasCryptography()
+    {
+        string[] versions = [".4", ".3", ".1.1", ".1.0.2", ".1.0.0", ".10", ""];
+        return !OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("CLR_OPENSSL_VERSION_OVERRIDE") is { Length: > 0 }
+            || versions.Any(static v => NativeLibrary.TryLoad("libssl.so" + v, out _));
     }
 
     /// <summary>Invalid arguments still produce a JSON report when one was asked for.</summary>

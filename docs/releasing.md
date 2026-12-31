@@ -1,0 +1,31 @@
+# Releasing Notaro
+
+Releases follow the conventions of [MinimalOpenAPI](https://github.com/Kralizek/MinimalOpenAPI/blob/master/docs/releasing.md): one manually started workflow calculates the version, validates the files as a consumer would use them, creates the tag and the GitHub release, and publishes. Never create a tag or a release by hand.
+
+## What a release consists of
+
+All parts share one version. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first two locally.
+
+| Part | Destination |
+| --- | --- |
+| `Notaro.Build`, `Notaro.VSTest`, `Notaro.MTP` | NuGet.org, GitHub Packages, GitHub release |
+| `notaro-VERSION-linux-x64.tar.gz`, `-linux-arm64.tar.gz` and `SHA256SUMS` | GitHub release |
+| Dev Container Feature with the checksums of its version | `ghcr.io/kralizek/notaro/notaro` |
+| `actions/setup` | The tag itself |
+
+Only platforms that passed acceptance get an executable.
+
+## Prerequisites, once
+
+- A NuGet trusted publisher for the three packages, this repository and `publish.yml`. No API key is stored.
+- After the first release: make the package `notaro/notaro` in GitHub Packages public, so that dev containers can load the feature.
+
+## Steps
+
+1. Merge a pull request that renames `## Unreleased` in `CHANGELOG.md` to the version, for example `## 0.1.0`, adds an empty `## Unreleased` above it, and sets that version in `features/notaro/devcontainer-feature.json`. A prerelease does not need this.
+2. Start **Actions → Release** on `master` with the bump and channel. `dry_run` is on by default: it builds everything, runs every test and acceptance scenario against the files, and publishes nothing.
+3. Read the acceptance results and the changelog in the summary.
+4. Start it again without `dry_run`. It builds and validates again, then publishes exactly the files that it validated.
+5. Check the release, the packages, and an installation in a new dev container.
+
+The first release is `0.1.0` with either bump, because no earlier tag exists.

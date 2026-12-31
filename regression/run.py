@@ -69,19 +69,20 @@ def main():
     options.add_argument("--sdk", action="append")
     options.add_argument("--case")
     options.add_argument("--tools", help="reuse this folder with packages and executable, or build them into it when it is empty")
+    options.add_argument("--artifacts", help="test the files in this folder, which package.sh or a release made")
     options.add_argument("--output")
     options = options.parse_args()
 
     selected = [c for c in SCENARIOS if (not options.ids or any(c[0].startswith(i) for i in options.ids)) and (not options.sdk or c[2] not in SDKS or c[2] in options.sdk)
                 and (not options.case or re.search(options.case, c[1].__name__))]
     folder = pathlib.Path(options.tools or tempfile.mkdtemp(prefix="notaro-tools-"))
-    tools = Tools(folder)
+    tools = Tools(folder, options.artifacts)
     if not tools.notaro.exists():
-        tools.build()
+        tools.prepare()
 
     git = lambda *a: run(["git", *a], harness.REPOSITORY).stdout.strip()
     environment = {"commit": git("rev-parse", "HEAD"), "modified": bool(git("status", "--porcelain")), "os": platform.platform(), "architecture": platform.machine(),
-                   "sdks": sorted({c[2] for c in selected if c[2] in SDKS})}
+                   "version": harness.VERSION, "sdks": sorted({c[2] for c in selected if c[2] in SDKS})}
     # Measurements run alone at the end.
     measured = [c for c in selected if c[0] in MEASUREMENTS]
     results = []

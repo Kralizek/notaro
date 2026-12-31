@@ -17,6 +17,7 @@ public static class DiagnosticCodes
     public const string InvalidPath = "path.invalid";
     public const string ConfigurationInvalid = "configuration.invalid";
     public const string UsageInvalid = "usage.invalid";
+    public const string EnvironmentUnsupported = "environment.unsupported";
     public const string AliasMismatch = "alias.mismatch";
     public const string InputFailed = "input.failed";
     public const string InputUnsupported = "input.unsupported-entry";
