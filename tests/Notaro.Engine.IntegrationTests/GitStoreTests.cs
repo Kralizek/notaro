@@ -486,7 +486,8 @@ public sealed class GitStoreTests : IDisposable
 
     private static async Task<bool> Holds(IValidationStore store, ValidationFingerprint key) => (await store.FindAsync(key, default)).Record is not null;
 
-    private static string AcceptedRef(string repository) => GitSandbox.Git(repository, "for-each-ref", "--format=%(objectname) %(refname)", "refs/notaro/*/accepted/*").Trim();
+    /// <summary>Nothing else may be left between synchronizations.</summary>
+    private static string AcceptedRef(string repository) => GitSandbox.Git(repository, "for-each-ref", "--format=%(objectname) %(refname)", "refs/notaro/").Trim();
 
     /// <summary>Everything but the tracking ref of the store branch, which Git itself maintains on every push.</summary>
     private static string SourceState(string repository) => string.Join('\n',

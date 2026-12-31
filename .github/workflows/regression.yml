@@ -1,0 +1,66 @@
+name: Regression
+
+# Acceptance scenarios with the packed packages and the published executable. See regression/README.md.
+on:
+  pull_request:
+    paths: ['src/**', 'regression/**', 'protocols/**', 'Directory.*', 'global.json', '.github/workflows/regression.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  scenarios:
+    name: ${{ matrix.part.name }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        part:
+          - { name: Providers and stores, arguments: A C D F01 }
+          - { name: SDK 10, arguments: B E --sdk 10.0.405 }
+          - { name: SDK 11, arguments: B E --sdk 11.0.101 }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.405
+            11.0.101
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.10
+      - run: python3 regression/run.py --jobs 3 --output result.json ${{ matrix.part.arguments }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.part.name }} ${{ matrix.os }}
+          path: result.json
+
+  architectures:
+    name: A04 across architectures
+    needs: scenarios
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: Providers and stores *
+          path: results
+      - run: python3 regression/compare.py results/*/result.json
