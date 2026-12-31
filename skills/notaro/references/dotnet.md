@@ -41,7 +41,13 @@ Use the same version of all packages and of `notaro`. Without step 3, a plain `d
 | --- | --- |
 | `NotaroAttestationEnabled=false` (MSBuild) | The project always runs. Use it for tests that depend on things that are not inputs |
 | `NotaroAllowSkippedTests=true` (MSBuild) | A success counts although tests were skipped, if at least one test passed. Without it, one skipped test prevents evidence |
-| `NOTARO_FORCE=true` (environment) | Every project runs |
+| `NOTARO_FORCE=true` (environment) | Every project runs. Under `notaro run`, only if it is set for `notaro run` itself |
+
+With `notaro run`, the outer command alone decides about force, and it reads the variable when it starts. If a wrapped script sets `NOTARO_FORCE=true` for its own `dotnet test`, that has **no effect and gives no warning**: projects with evidence are still reused. Force the whole command instead:
+
+```sh
+notaro run --force -- ./test.sh          # or: NOTARO_FORCE=true notaro run -- ./test.sh
+```
 
 ## Never evidence
 
