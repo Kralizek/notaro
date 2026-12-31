@@ -8,11 +8,11 @@ Provider kinds, process settings, concurrent calls, diagnostics and failure rule
 
 ### Provider kinds
 
-Kinds Git/filesystem in both roles; executable input only, plugin and service either role. Independent input/store declaration types with opaque settings; no dynamic third-party .NET loading.
+Kinds Git/filesystem in both roles; platform and executable input only, plugin and service either role. Independent input/store declaration types with opaque settings; no dynamic third-party .NET loading.
 
 ### Adapter process options
 
-settings.command argument vector, no implicit shell, inherited environment; settings.workingDirectory config (default), root, current (only executable and single-call input plugins); service and any store reject current. Runtime context is passed separately. Providers control credentials, errors not misses; no raw secrets logged. Concurrent calls allowed; implementation upholds same mutation algebra. No user timeout config; cancellation and bounded lifecycle mandatory.
+settings.command argument vector, no implicit shell, inherited environment; settings.workingDirectory config (default), root, current (only executable and single-call input plugins); service and any store reject current. Runtime context is passed separately. For checkout-dependent executable inputs such as `dotnet --version` explicitly choose root or supported current mode rather than config, especially for trusted configuration outside the checkout. Providers control credentials, errors not misses; no raw secrets logged. Concurrent calls allowed; implementation upholds same mutation algebra. No user timeout config; cancellation and bounded lifecycle mandatory.
 
 ## Related specifications
 

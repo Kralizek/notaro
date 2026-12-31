@@ -12,7 +12,7 @@ Cooperative store trust only.
 
 ### Certifying CI
 
-Trusted CI recipe: checkout source subject; use trusted base-branch config/providers and explicit --config/--root; restrict untrusted code to read-only store, do not expose publish credentials to untrusted jobs; verify with appropriate opt-in/required policy or force on trusted tasks. A trusted job executing untrusted code remains unsafe for publishing merely because config is trusted.
+Trusted CI recipe: checkout source subject; use trusted base-branch config/providers and explicit --config/--root (e.g. --config /trusted/notaro.yaml --root /checkout while executing within /checkout). Alias directories default to workspace root. Use root-mode for checkout-dependent provider subprocesses such as the SDK selected by global.json and include the platform input when the evidence should be platform-specific; config-mode remains appropriate for trusted config-local tools; restrict untrusted code to read-only store, do not expose publish credentials to untrusted jobs; verify with appropriate opt-in/required policy or force on trusted tasks. A trusted job executing untrusted code remains unsafe for publishing merely because config is trusted.
 
 ### Publication
 

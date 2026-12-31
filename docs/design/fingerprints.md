@@ -12,7 +12,7 @@ Fingerprint document:
 {"version":1,"validation":"vstest:example","inputs":{"sdk":"11.0.100","source":"abc123"}}
 ```
 
-RFC 8785 JCS UTF-8 bytes → SHA-256 lowercase 64 hex. Object member order irrelevant, arrays ordered, names/identity/value significant. JSON null valid, missing required value invalid; reject duplicate properties, invalid Unicode, non-interoperable numeric values and integers outside ±(2^53−1); exact higher precision values encoded as strings. Provider identity/version, paths as such, attester, execution time, raw args and reporting data are not separate hashed fields. Providers must reflect context-dependent state in contributions. Ordinary executable contribution hashes exact stdout bytes (including newlines; lowercase SHA-256 string); stderr not input. Never log raw input values by default.
+RFC 8785 JCS UTF-8 bytes → SHA-256 lowercase 64 hex. Object member order irrelevant, arrays ordered, names/identity/value significant. JSON null valid, missing required value invalid; reject duplicate properties, invalid Unicode, non-interoperable numeric values and integers outside ±(2^53−1); exact higher precision values encoded as strings. Provider identity/version, paths as such, attester, execution time, raw args and reporting data are not separate hashed fields. Provider contributions may include scope-relative paths where semantically relevant; the Git provider contributes the workspace's repository-relative path to distinguish nested workspace identities. Providers must reflect context-dependent state in contributions. Ordinary executable contribution hashes exact stdout bytes (including newlines; lowercase SHA-256 string); stderr not input. Never log raw input values by default.
 
 ## Related specifications
 

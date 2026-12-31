@@ -12,7 +12,7 @@ Optional --events-output NDJSON Hooksmith EventDocument type,timestamp,source{ki
 
 ### Catalog
 
-Catalog validation.verified, validation.executed, validation.reused, attestation.created, attestation.invalidated, composition.recorded, store.refreshed, store.published, invocation.completed. Emit applied mutations only, no fake execution/reuse on permission or sync on notSupported.
+Catalog validation.verified, validation.executed, validation.reused, attestation.created, attestation.invalidated, composition.recorded, store.refreshed, store.published, invocation.completed. Emit applied mutations once per logical operation, even if the provider had an internal retry; genuine unchanged/superseded operations do not emit applied mutations. Structural direct-record cleanup may emit attestation.invalidated without a failed validation outcome. No fake execution/reuse on permission or sync on notSupported.
 
 ### Ordering and delivery
 

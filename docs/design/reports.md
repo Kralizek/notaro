@@ -16,7 +16,7 @@ Fields operation, invocationId, outcome, exitCode, optional childExitCode, durat
 
 ### Exit codes
 
-0 success, 1 failure/miss, 2 operational error, 3 inputs changed if no higher-priority error or definitive execution failure. Preserve actual childExitCode separately; --preserve-exit-code maps actual child failure, never masks operational error. Superseded/unchanged not execution failure; standalone preserves platform outcome. Explicit failure to persist after successful child remains Notaro error.
+0 success, 1 failure/miss, 2 operational error, 3 inputs changed if no higher-priority error or definitive execution failure. Preserve actual childExitCode separately; --preserve-exit-code maps actual child failure, never masks operational error. Superseded/unchanged/notEligible not execution failure; successful-but-ineligible retains execution=succeeded with evidence=notEligible, not noTests or aborted. Structural direct cleanup reports actual mutation independently of execution failure disposition; standalone preserves platform outcome. Explicit failure to persist after successful child remains Notaro error.
 
 ## Related specifications
 

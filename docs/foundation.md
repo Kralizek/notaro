@@ -38,11 +38,11 @@ All relevant inputs must be observed before any relevant compilation and recheck
 
 ## Local-first collaboration
 
-Default in a Git repository: fingerprint actual tracked and relevant untracked repository contents plus OS/architecture; use one atomic local file envelope per fingerprint. Git is the explicit sharing transport via a configurable conventional orphan branch (default `notaro/store`) and remote. Local reads/writes work offline; refresh joins incoming events/records, publish merges and pushes append-only snapshots, detects rewritten remote history, and does not run pre-push hooks. Outside Git: use filesystem inputs plus platform metadata and a local store outside input scope. Explicit config replaces presets. No daemon or automatic network operation.
+Default in a Git repository: fingerprint the whole containing repository's actual tracked and relevant untracked working-tree contents, portable workspace scope and OS/architecture; use one atomic local file envelope per fingerprint. Git is the explicit sharing transport via a configurable conventional orphan branch (default `notaro/store`) and remote. Local reads/writes work offline; refresh joins incoming events/records, publish merges and pushes append-only snapshots, detects rewritten remote history, and does not run pre-push hooks. Outside Git: use filesystem inputs plus platform metadata and a local store outside input scope. Explicit config replaces presets, so opt in to the platform input explicitly when OS/architecture matters. No daemon or automatic network operation.
 
 ## Configuration and extensibility
 
-One `notaro.yaml` root configuration (schema version 1), resolved upward from invocation directory, including across Git boundaries; one workspace/repository only. Trusted CI can specify an external configuration and separate workspace root. Two provider roles; built-in Git/filesystem and generic executable-input, JSON/stdio plugin and managed local gRPC service adapters. External processes are trusted executables; no Deno dependency in the CLI (TypeScript plugins may use it). No nested config, multi-root/repo, or independent hosted service kind in MVP.
+One `notaro.yaml` root configuration (schema version 1), resolved upward from invocation directory, including across Git boundaries; one workspace/repository only. Trusted CI can specify an external configuration and separate workspace root. Two provider roles; built-in Git/filesystem, built-in platform input and generic executable-input, JSON/stdio plugin and managed local gRPC service adapters. External processes are trusted executables; no Deno dependency in the CLI (TypeScript plugins may use it). No nested config, multi-root/repo, or independent hosted service kind in MVP.
 
 ## Trust
 
