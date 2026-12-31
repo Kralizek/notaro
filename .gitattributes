@@ -1,1 +1,3 @@
+# Golden vectors, scripts and raw string literals depend on exact bytes, whatever core.autocrlf says.
+* text=auto eol=lf
 .devcontainer/** text eol=lf

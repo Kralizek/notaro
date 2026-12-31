@@ -1,0 +1,140 @@
+{
+  "valid": [
+    {
+      "name": "member order",
+      "json": "{\"b\":1,\"a\":2}",
+      "canonical": "{\"a\":2,\"b\":1}",
+      "sha256": "d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772"
+    },
+    {
+      "name": "reordered members and whitespace",
+      "json": " { \"a\" : 2,\n \"b\" : 1 } ",
+      "canonical": "{\"a\":2,\"b\":1}",
+      "sha256": "d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772"
+    },
+    {
+      "name": "array order is significant",
+      "json": "[2,1]",
+      "canonical": "[2,1]",
+      "sha256": "af1a1fc110b6094c48582b0ef83553cb7908d7a4365424eef28e76ef6c88d630"
+    },
+    {
+      "name": "nested",
+      "json": "{\"z\":{\"b\":[1,{\"y\":null,\"x\":true}]},\"a\":false}",
+      "canonical": "{\"a\":false,\"z\":{\"b\":[1,{\"x\":true,\"y\":null}]}}",
+      "sha256": "43a5a869845ff57b1f859d0ce3958750e03666eb6344ba45977b976f71d90191"
+    },
+    {
+      "name": "utf-16 member order",
+      "json": "{\"\\u20ac\":1,\"\\r\":2,\"\\ufb33\":3,\"1\":4,\"\\ud83d\\ude00\":5,\"\\u0080\":6,\"\\u00f6\":7}",
+      "canonical": "{\"\\r\":2,\"1\":4,\"\u0080\":6,\"\u00f6\":7,\"\u20ac\":1,\"\ud83d\ude00\":5,\"\ufb33\":3}",
+      "sha256": "0d922ac8e15a6d17d5d50fab064983e86009ebae7b5998cbfc4ed172e6ff74a9"
+    },
+    {
+      "name": "escapes",
+      "json": "\"\\u0000\\u001f\\b\\t\\n\\f\\r\\\"\\\\\\/\\u007f\\u2028\"",
+      "canonical": "\"\\u0000\\u001f\\b\\t\\n\\f\\r\\\"\\\\/\u007f\u2028\"",
+      "sha256": "555f9cb4e988084f84aabf5ba56878aff040f04e7681daeff2622f75a21bc81c"
+    },
+    {
+      "name": "composed and decomposed text differ",
+      "json": "[\"\\u00e9\",\"e\\u0301\"]",
+      "canonical": "[\"\u00e9\",\"e\u0301\"]",
+      "sha256": "4f9aefe2a56dde33aa0522021cb5e8692f35b700043dbee664b3611e2b92f724"
+    },
+    {
+      "name": "null",
+      "json": "null",
+      "canonical": "null",
+      "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "name": "empty containers",
+      "json": "{\"a\":{},\"b\":[],\"c\":\"\"}",
+      "canonical": "{\"a\":{},\"b\":[],\"c\":\"\"}",
+      "sha256": "e052004170cc85d084722ffe760c499548014bfdbdf5275548b688255770dfc2"
+    },
+    {
+      "name": "integers",
+      "json": "[0,-0,1,-1,9007199254740991,-9007199254740991,1.0,1e2]",
+      "canonical": "[0,0,1,-1,9007199254740991,-9007199254740991,1,100]",
+      "sha256": "0d2d7f2016009622593a3d68364c6ffa87e89106ede813127f6e2610f3cf5804"
+    },
+    {
+      "name": "fractions",
+      "json": "[0.1,1.5,-2.25,1e-7,0.000001,1.5e-7,123456.789,5e-324,0.3]",
+      "canonical": "[0.1,1.5,-2.25,1e-7,0.000001,1.5e-7,123456.789,5e-324,0.3]",
+      "sha256": "ca112c24599dd4c4b4349fd7705e6d13c532ad3b17af8ab0565e7bf9a9f1efa9"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "duplicate member",
+      "json": "{\"a\":1,\"a\":2}"
+    },
+    {
+      "name": "duplicate escaped member",
+      "json": "{\"a\":1,\"\\u0061\":2}"
+    },
+    {
+      "name": "nested duplicate",
+      "json": "{\"x\":[{\"a\":1,\"a\":1}]}"
+    },
+    {
+      "name": "unsafe integer",
+      "json": "9007199254740992"
+    },
+    {
+      "name": "unsafe negative integer",
+      "json": "-9007199254740992"
+    },
+    {
+      "name": "large exponent",
+      "json": "1e30"
+    },
+    {
+      "name": "infinity",
+      "json": "1e400"
+    },
+    {
+      "name": "too much precision",
+      "json": "0.10000000000000000555"
+    },
+    {
+      "name": "lone high surrogate",
+      "json": "\"\\ud800\""
+    },
+    {
+      "name": "lone low surrogate in name",
+      "json": "{\"\\udc00\":1}"
+    },
+    {
+      "name": "trailing comma",
+      "json": "[1,]"
+    },
+    {
+      "name": "trailing content",
+      "json": "{} {}"
+    },
+    {
+      "name": "truncated",
+      "json": "{\"a\":"
+    },
+    {
+      "name": "empty",
+      "json": ""
+    },
+    {
+      "name": "comment",
+      "json": "/*x*/1"
+    },
+    {
+      "name": "single quotes",
+      "json": "'a'"
+    },
+    {
+      "name": "NaN",
+      "json": "NaN"
+    }
+  ]
+}

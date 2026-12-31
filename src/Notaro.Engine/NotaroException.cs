@@ -1,0 +1,17 @@
+namespace Notaro;
+
+/// <summary>An operational error. It is never a validator outcome and never a cache miss.</summary>
+/// <param name="code">Stable, machine-readable diagnostic code.</param>
+public sealed class NotaroException(string code, string message, Exception? innerException = null) : Exception(message, innerException)
+{
+    public string Code { get; } = code;
+}
+
+/// <summary>Stable diagnostic codes shared by reports, events and integrations.</summary>
+public static class DiagnosticCodes
+{
+    public const string InvalidJson = "json.invalid";
+    public const string InvalidRecord = "record.invalid";
+    public const string InvalidIdentity = "identity.invalid";
+    public const string InvalidPath = "path.invalid";
+}

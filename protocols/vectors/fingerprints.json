@@ -1,0 +1,152 @@
+{
+  "fingerprints": [
+    {
+      "name": "design example",
+      "validation": "vstest:example",
+      "inputs": "{\"sdk\":\"11.0.100\",\"source\":\"abc123\"}",
+      "fingerprint": "f2bf52bd93fa7837aa6b097ddfe815dfb1e893399f19653fb85c0c136dd7bce7"
+    },
+    {
+      "name": "reordered inputs",
+      "validation": "vstest:example",
+      "inputs": "{\"source\":\"abc123\", \"sdk\":\"11.0.100\"}",
+      "fingerprint": "f2bf52bd93fa7837aa6b097ddfe815dfb1e893399f19653fb85c0c136dd7bce7"
+    },
+    {
+      "name": "identity is case-sensitive",
+      "validation": "VSTest:example",
+      "inputs": "{\"sdk\":\"11.0.100\",\"source\":\"abc123\"}",
+      "fingerprint": "301e48f04d85f50c1c68d2f0de242834a1da5bc8b70cbbb5de8a7cd73d669248"
+    },
+    {
+      "name": "input name is significant",
+      "validation": "vstest:example",
+      "inputs": "{\"sdk\":\"11.0.100\",\"Source\":\"abc123\"}",
+      "fingerprint": "3376f26d5ae75d548131e8f91ceed72be8e6d35f40e952ffd02cc8c7320a047c"
+    },
+    {
+      "name": "null contribution",
+      "validation": "vstest:example",
+      "inputs": "{\"source\":null}",
+      "fingerprint": "de711483f126a8b1f3a7bc10291bee9ff39f60d5913267c16c5952308d78d23d"
+    },
+    {
+      "name": "empty string is not null",
+      "validation": "vstest:example",
+      "inputs": "{\"source\":\"\"}",
+      "fingerprint": "7ba0f9886441df602499446aaf210a3ec201c4855f318543181821f2a0c782a9"
+    },
+    {
+      "name": "unicode identity",
+      "validation": "pr\u00fcfung:\ud83d\ude00",
+      "inputs": "{\"source\":{\"b\":[1,2],\"a\":\"\\u00e9\"}}",
+      "fingerprint": "7942d047c370f79c6d0ffc0095594a167c34b7096694bbf85ed3753e992e532f"
+    }
+  ],
+  "commands": [
+    {
+      "name": "design vector",
+      "args": [
+        "dotnet",
+        "test"
+      ],
+      "directory": ".",
+      "identity": "command:sha256:e999a349e95516483fff7cbb4a20a4fd5df77cda936314a408f95b1db89cf618"
+    },
+    {
+      "name": "argument boundaries",
+      "args": [
+        "dotnet test"
+      ],
+      "directory": ".",
+      "identity": "command:sha256:b2b66c2e50696048748b6ca7efe63c073f14408a49590ae64e6d9445ecb5eadc"
+    },
+    {
+      "name": "directory",
+      "args": [
+        "dotnet",
+        "test"
+      ],
+      "directory": "src/api",
+      "identity": "command:sha256:6ec9a56260fda93c9cea1f054450550dd599604973166549b03178f0a546c365"
+    },
+    {
+      "name": "empty and special arguments",
+      "args": [
+        "sh",
+        "-c",
+        "",
+        "a \"b\" \\ \u00e9"
+      ],
+      "directory": ".",
+      "identity": "command:sha256:5b9d9b67df04910392df38d773babf5fbc1cc67bb3a0fac8ccff264e604828ea"
+    }
+  ],
+  "structures": [
+    {
+      "name": "two parts",
+      "parts": [
+        {
+          "validation": "vstest:b",
+          "target": "b/b.csproj",
+          "workingDirectory": "b",
+          "attestationEnabled": true
+        },
+        {
+          "validation": "vstest:a",
+          "target": "a/a.csproj",
+          "workingDirectory": "a",
+          "attestationEnabled": true
+        }
+      ],
+      "digest": "f0d5d3c23c8f63a7a5ba88bbe135810db424b9aaf1c3faa9fc1a4e18f4f70655"
+    },
+    {
+      "name": "same parts in another order",
+      "parts": [
+        {
+          "validation": "vstest:a",
+          "target": "a/a.csproj",
+          "workingDirectory": "a",
+          "attestationEnabled": true
+        },
+        {
+          "validation": "vstest:b",
+          "target": "b/b.csproj",
+          "workingDirectory": "b",
+          "attestationEnabled": true
+        }
+      ],
+      "digest": "f0d5d3c23c8f63a7a5ba88bbe135810db424b9aaf1c3faa9fc1a4e18f4f70655"
+    },
+    {
+      "name": "opt-out is significant",
+      "parts": [
+        {
+          "validation": "vstest:a",
+          "target": "a/a.csproj",
+          "workingDirectory": "a",
+          "attestationEnabled": true
+        },
+        {
+          "validation": "vstest:b",
+          "target": "b/b.csproj",
+          "workingDirectory": "b",
+          "attestationEnabled": false
+        }
+      ],
+      "digest": "0018399aee94c67038911458e950347c95165e2420fb17668b415160160669fa"
+    },
+    {
+      "name": "no target",
+      "parts": [
+        {
+          "validation": "vstest:a",
+          "workingDirectory": ".",
+          "attestationEnabled": true
+        }
+      ],
+      "digest": "b9d5b8b6102c984a1506233228c50a50ec18b3a89ac36672f8ec77714e57955f"
+    }
+  ]
+}

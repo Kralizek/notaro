@@ -1,2 +1,8 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Notaro.Engine/Notaro.Engine.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Notaro.Engine.Tests/Notaro.Engine.Tests.csproj" />
+  </Folder>
 </Solution>
