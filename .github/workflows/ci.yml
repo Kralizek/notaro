@@ -33,6 +33,8 @@ jobs:
       - run: dotnet format --verify-no-changes
       - run: python3 protocols/tools/verify-vectors.py
       - run: python3 .github/workflows/scripts/check-guidance.py
+      - run: python3 regression/test_run.py
+      - run: python3 .github/workflows/scripts/test-release-report.py
       - run: shellcheck .github/workflows/scripts/*.sh features/notaro/install.sh
 
   test:

@@ -8,6 +8,7 @@ Start with `notaro verify --format json -- COMMAND`. It is safe: it starts and c
 | --- | --- |
 | Another `identity` | Other arguments, directory or alias definition; for .NET also configuration, platform, SDK or build properties |
 | Another `fingerprint`, same `identity` | An input differs. Look at `git status`: the command may write a file that is not ignored. Then check every configured input |
+| `composition` is reported, and only some `parts` are `reused` | Normal with the .NET packages: the command starts, and each project decides for itself. Look at the parts that ran |
 | Same `fingerprint`, no evidence | It never succeeded, or failed later, or was not published or refreshed |
 | `evidence` is `notEligible` | A run that proves too little: skipped tests, a filter, `--no-build`, a missing solution hook. The output of `dotnet test` gives the reason |
 | `verify` misses, all diagnostics are empty, and a part is `disabled` | That project is opted out, so the whole command can never be verified. The other parts are still reused |
@@ -22,7 +23,7 @@ Line endings count as well, and `git status` does not show such a difference. `g
 | Code | Meaning and remedy |
 | --- | --- |
 | `inputs.changed` | Files changed during the run, for example through a formatter or an editor. Run again; if the command itself writes them, ignore them or commit the result |
-| `input.unsupported-entry` | A submodule, a nested repository, or a link that is broken or leaves the repository. Remove it, or use a `filesystem` input that excludes it |
+| `input.unsupported-entry` | A submodule, a nested repository, a link that is broken or leaves the repository, or a file or folder that cannot be read. Remove or repair it, or use a `filesystem` input that excludes it |
 | `input.failed`, `provider.failed`, `provider.protocol` | An input or store program failed or answered wrongly. Its error output is shown before the report |
 | `configuration.invalid`, `usage.invalid`, `alias.mismatch` | The message names the setting |
 | `store.recovery-required` | The local store was deleted. Run `notaro refresh`. Unpublished failures are lost, so use `--force` for important validations |
@@ -37,4 +38,4 @@ Line endings count as well, and `git status` does not show such a difference. `g
 
 ## It was reused, but should not have been
 
-Something relevant is not an input. Run with `--force` now, then declare it in `notaro.yaml` ([configuration](configuration.md)). If the validator then fails (exit code 1), the wrong evidence is removed; publish it if the evidence was shared.
+Something relevant is not an input. Run with `--force` now, then declare it in `notaro.yaml` ([configuration](configuration.md)). If the validator then fails with unchanged inputs, the wrong evidence is removed, and the report shows `invalidated` for the command or the project; publish it if the evidence was shared.
