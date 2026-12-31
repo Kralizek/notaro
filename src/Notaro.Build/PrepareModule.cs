@@ -50,11 +50,18 @@ public sealed partial class PrepareModule : NativeTask
         (NativeSession? session, string directory, string? noSession) = FindRun(command);
         SessionPart? declared = session?.Find(test.Key);
         bool wrapped = NativeLink.HasInvocation;
-        string root = wrapped ? InvocationDescriptor.FromEnvironment()!.Root : ConfigurationResolver.Resolve(StartupDirectory).Root;
-        ValidationPart? actual = declared is null ? null : test.ToPart(root);
+        var notes = new UserNotes(directory);
+        if (!wrapped)
+        {
+            // First of all, so that whatever fails below is told as well.
+            notes.PrintAtEnd(null);
+        }
+
+        // Not before it is needed: the obstacle of a session may be that there is no valid configuration.
+        ValidationPart Describe() => test.ToPart(wrapped ? InvocationDescriptor.FromEnvironment()!.Root : ConfigurationResolver.Resolve(StartupDirectory).Root);
         string? partial = command.HasPassedArguments ? "arguments for the test platform" : command.Foreign ?? test.GetPartialReason();
         string? obstacle = command.NoBuild ? "'--no-build' does not show which inputs the tests were built from" : IsWatching ? "'dotnet watch' is not supported"
-            : session is not null ? session.Obstacle ?? (declared is null ? "the project was not declared before the build" : declared.Part != actual ? PartDescription.Changed : null)
+            : session is not null ? session.Obstacle ?? (declared is null ? "the project was not declared before the build" : declared.Part != Describe() ? PartDescription.Changed : null)
             : wrapped ? null : noSession;
 
         // SDK 11 fails a run in which no test was executed, unless every module ignores that. Evidence exists only for a part
@@ -67,14 +74,9 @@ public sealed partial class PrepareModule : NativeTask
         }
 
         bool useful = wrapped || (test.AttestationEnabled && partial is null && obstacle is null);
-        var notes = new UserNotes(directory);
-        if (!wrapped)
+        if (!wrapped && test.AttestationEnabled && partial is null && (obstacle ?? (declared?.Reuse == true ? planObstacle : null)) is { } reason)
         {
-            notes.PrintAtEnd(null);
-            if (test.AttestationEnabled && partial is null && (obstacle ?? (declared?.Reuse == true ? planObstacle : null)) is { } reason)
-            {
-                notes.AddWarning(obstacle is null ? $"evidence exists but is not used, because {reason}." : $"no evidence is used or recorded, because {reason}.");
-            }
+            notes.AddWarning(obstacle is null ? $"evidence exists but is not used, because {reason}." : $"no evidence is used or recorded, because {reason}.");
         }
 
         if (!useful && !planned)
@@ -83,7 +85,7 @@ public sealed partial class PrepareModule : NativeTask
         }
 
         // The module runs with the settings of now, whatever was declared.
-        var envelope = new ModuleEnvelope(test.Name, session?.StartupDirectory ?? StartupDirectory, directory, declared is null ? new SessionPart(test.Key, Guid.NewGuid().ToString("N"), test.ToPart(root), null, false) : declared with { Part = actual! },
+        var envelope = new ModuleEnvelope(test.Name, session?.StartupDirectory ?? StartupDirectory, directory, declared is null ? new SessionPart(test.Key, Guid.NewGuid().ToString("N"), Describe(), null, false) : declared with { Part = Describe() },
             useful, partial is not null, obstacle is null, planObstacle is null && (!test.HasWholeRunVerdict || declared?.Reuse == true), test.AllowSkippedTests);
         Envelope = envelope.Write(directory);
     }
