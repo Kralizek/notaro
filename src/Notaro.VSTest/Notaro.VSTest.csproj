@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Loaded by the vstest.console of the .NET 10 and .NET 11 SDKs, which only looks into assemblies named "*TestLogger.dll". -->
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Notaro.VSTest.TestLogger</AssemblyName>
+    <IsPackable>true</IsPackable>
+    <PackageId>Notaro.VSTest</PackageId>
+    <Description>Lets 'dotnet test' with VSTest reuse and record Notaro evidence for each test project.</Description>
+    <DevelopmentDependency>true</DevelopmentDependency>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.TestPlatform.ObjectModel" ExcludeAssets="runtime" PrivateAssets="all" />
+    <ProjectReference Include="../Notaro.Build/Notaro.Build.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="build/*" Pack="true" PackagePath="build" />
+    <None Include="buildMultiTargeting/*" Pack="true" PackagePath="buildMultiTargeting" />
+  </ItemGroup>
+
+  <Import Project="../Notaro.Build/Notaro.Build.Pack.targets" />
+
+  <Target Name="_NotaroPackLogger" AfterTargets="_NotaroPackTasks">
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(TargetPath)" PackagePath="tools/logger" />
+    </ItemGroup>
+  </Target>
+
+</Project>

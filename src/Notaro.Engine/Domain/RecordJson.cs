@@ -66,8 +66,7 @@ public static class RecordJson
             ["fingerprint"] = attestation.Fingerprint.Value,
             ["attester"] = attestation.Attester,
             ["executedAt"] = FormatTimestamp(attestation.ExecutedAt),
-            ["providers"] = new JsonObject(attestation.Providers.Select(static p => KeyValuePair.Create<string, JsonNode?>(
-                p.Key, new JsonObject { ["identity"] = p.Value.Identity, ["version"] = p.Value.Version }))),
+            ["providers"] = WriteProviders(attestation.Providers),
         };
         if (attestation.Data is { } data)
         {
@@ -76,6 +75,9 @@ public static class RecordJson
 
         return json;
     }
+
+    internal static JsonObject WriteProviders(ImmutableSortedDictionary<string, ProviderProvenance> providers) => new(providers.Select(static p =>
+        KeyValuePair.Create<string, JsonNode?>(p.Key, new JsonObject { ["identity"] = p.Value.Identity, ["version"] = p.Value.Version })));
 
     internal static JsonNode? ToNode(JsonElement element) => JsonNode.Parse(element.GetRawText());
 
@@ -95,13 +97,13 @@ public static class RecordJson
         return json;
     }
 
-    private static ValidationPart ReadPart(JsonElement element) => new(
+    internal static ValidationPart ReadPart(JsonElement element) => new(
         new ValidationIdentity(element.RequiredString("validation", Code)),
         element.OptionalString("target", Code) is { } target ? new PortablePath(target) : null,
         new PortablePath(element.RequiredString("workingDirectory", Code)),
         element.RequiredBoolean("attestationEnabled", Code));
 
-    private static ImmutableSortedDictionary<string, ProviderProvenance> ReadProviders(JsonElement element)
+    internal static ImmutableSortedDictionary<string, ProviderProvenance> ReadProviders(JsonElement element)
     {
         if (element.ValueKind != JsonValueKind.Object)
         {

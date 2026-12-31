@@ -24,8 +24,12 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="notaro" />
+    <InternalsVisibleTo Include="Notaro.Build" />
+    <InternalsVisibleTo Include="Notaro.MTP.Launcher" />
     <InternalsVisibleTo Include="Notaro.Cli.Tests" />
     <InternalsVisibleTo Include="Notaro.Engine.Tests" />
+    <InternalsVisibleTo Include="Notaro.MTP.Tests" />
+    <InternalsVisibleTo Include="Notaro.VSTest.Tests" />
     <InternalsVisibleTo Include="Notaro.Engine.IntegrationTests" />
   </ItemGroup>
 

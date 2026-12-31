@@ -24,7 +24,7 @@ internal abstract class OperationCommand<TSettings>(Terminal terminal) : AsyncCo
 
 internal sealed class RunCommand(Terminal terminal, SignalMonitor signals) : OperationCommand<RunSettings>(terminal)
 {
-    public const string ForceVariable = "NOTARO_FORCE";
+    public const string ForceVariable = Native.NativeLink.ForceVariable;
 
     protected override Task<InvocationReport> InvokeAsync(InvocationOptions options, RunSettings settings, CancellationToken cancellationToken)
     {

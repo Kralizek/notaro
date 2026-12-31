@@ -1,0 +1,35 @@
+<Project>
+  <Import Project="../targets/Notaro.Describe.targets" />
+  <Import Project="../targets/Notaro.Project.targets" />
+  <UsingTask TaskName="Notaro.Build.BeginVSTest" AssemblyFile="$(NotaroBuildTasks)" />
+  <UsingTask TaskName="Notaro.Build.CompleteVSTest" AssemblyFile="$(NotaroBuildTasks)" />
+
+  <PropertyGroup>
+    <_NotaroLogger Condition="'$(_NotaroLogger)' == ''">$(MSBuildThisFileDirectory)../tools/logger</_NotaroLogger>
+    <!-- VSTest's own targets use the same property to recognize the terminal logger. -->
+    <_NotaroMessagesVisible>true</_NotaroMessagesVisible>
+    <_NotaroMessagesVisible Condition="'$(_MSBUILDTLENABLED)' == '1' or $(VSTestVerbosity.StartsWith('q'))">false</_NotaroMessagesVisible>
+  </PropertyGroup>
+
+  <Target Name="_NotaroBeginVSTest" BeforeTargets="VSTest" DependsOnTargets="_NotaroDescribe" Condition="'$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true'">
+    <!-- What VSTest does first anyway. The decision comes after it, and it also happens when the tests are not needed. -->
+    <CallTarget Targets="BuildProject" Condition="'$(VSTestNoBuild)' != 'true'" />
+    <Notaro.Build.BeginVSTest Part="@(_NotaroDescribed)" StartupDirectory="$(MSBuildStartupDirectory)" CorrelationId="$(VSTestSessionCorrelationId)"
+                              NoBuild="$([MSBuild]::ValueOrDefault('$(VSTestNoBuild)', 'false'))" MessagesVisible="$(_NotaroMessagesVisible)">
+      <Output TaskParameter="Reuse" PropertyName="_NotaroReuse" />
+      <Output TaskParameter="Result" PropertyName="_NotaroResult" />
+    </Notaro.Build.BeginVSTest>
+    <PropertyGroup Condition="'$(_NotaroResult)' != ''">
+      <VSTestLogger>$(VSTestLogger);notaro%3BResult=$(_NotaroResult)</VSTestLogger>
+      <VSTestTestAdapterPath>$(VSTestTestAdapterPath);$(_NotaroLogger)</VSTestTestAdapterPath>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(_NotaroReuse)' == 'true'">
+      <!-- The condition under which the SDK runs tests. -->
+      <IsTestProject>false</IsTestProject>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="_NotaroCompleteVSTest" AfterTargets="VSTest" Condition="'$(_NotaroResult)' != ''">
+    <Notaro.Build.CompleteVSTest Result="$(_NotaroResult)" StartupDirectory="$(MSBuildStartupDirectory)" CorrelationId="$(VSTestSessionCorrelationId)" />
+  </Target>
+</Project>

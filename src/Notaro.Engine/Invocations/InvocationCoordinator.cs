@@ -157,6 +157,24 @@ internal sealed class InvocationCoordinator(NotaroEngine engine, InputSet inputs
         }
     }
 
+    /// <summary>What was observed for the declared parts so far, for a process that begins them later.</summary>
+    public IReadOnlyDictionary<string, InputObservation> GetCaptured()
+    {
+        lock (_lock)
+        {
+            return _declared.Where(static d => d.Value.Capture.IsCompletedSuccessfully).ToDictionary(static d => d.Key, static d => d.Value.Capture.Result, StringComparer.Ordinal);
+        }
+    }
+
+    /// <summary>Accepts an observation that another process of the same native run made before the build.</summary>
+    public void Restore(string partId, ValidationPart part, InputObservation observation)
+    {
+        lock (_lock)
+        {
+            _declared[partId] = new Declared(part, Task.FromResult(observation));
+        }
+    }
+
     /// <summary>Stops accepting calls and returns every part that was begun.</summary>
     public ImmutableArray<ValidationNode> Close(int? childExitCode)
     {

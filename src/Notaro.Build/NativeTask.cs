@@ -1,0 +1,39 @@
+using Microsoft.Build.Framework;
+
+using MSBuildTask = Microsoft.Build.Utilities.Task;
+
+namespace Notaro.Build;
+
+/// <summary>A task that never fails a build. Whatever goes wrong in Notaro, the tests run as they would without it.</summary>
+public abstract class NativeTask : MSBuildTask
+{
+    public string StartupDirectory { get; set; } = "";
+
+    /// <summary>VSTest's own identification of one <c>dotnet test</c>. MTP has none.</summary>
+    public string CorrelationId { get; set; } = "";
+
+    private protected IReadOnlyDictionary<string, string> GlobalProperties => BuildEngine6.GetGlobalProperties();
+
+    /// <summary>Under <c>dotnet watch</c>, a session does not end with a build.</summary>
+    private protected static bool IsWatching => Environment.GetEnvironmentVariable("DOTNET_WATCH") == "1";
+
+    public sealed override bool Execute()
+    {
+        try
+        {
+            // MSBuild gives its nodes a synchronization context of their own.
+            Task.Run(RunAsync).GetAwaiter().GetResult();
+        }
+        catch (Exception e)
+        {
+            // Not a warning: -warnaserror would turn it into a failure.
+            Report($"no evidence is used or recorded: {e.Message}");
+        }
+
+        return true;
+    }
+
+    private protected abstract Task RunAsync();
+
+    private protected virtual void Report(string text) => Log.LogMessage(MessageImportance.High, "Notaro: " + text);
+}
