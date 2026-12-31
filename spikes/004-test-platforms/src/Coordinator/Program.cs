@@ -152,8 +152,10 @@ internal sealed class Coordinator(string root, bool force, EvidenceFolder eviden
                         !attest ? ("execute", "opted-out")
                         : partial is not null ? ("execute", "partial: " + partial)
                         : force ? ("execute", "force")
-                        : evidence.Contains(id) ? ("reuse", "hit")
-                        : ("execute", "miss");
+                        : !evidence.Contains(id) ? ("execute", "miss")
+                        // The integration knows when its platform cannot represent reuse in this run.
+                        : (bool?)m["mayReuse"] == false ? ("execute", (string?)m["obstacle"] ?? "evidence appeared after planning")
+                        : ("reuse", "hit");
                     part["decision"] = decision;
                     part["reason"] = reason;
                     part["partial"] = partial is not null;

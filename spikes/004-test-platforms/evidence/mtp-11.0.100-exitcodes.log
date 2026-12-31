@@ -1,0 +1,958 @@
+### every part reused
+$ dotnet test --solution Pair.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (264ms)
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed [+0/x0/?0] (276ms)
+
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (264ms)
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed [+0/x0/?0] (276ms)
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 951ms
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### reused + empty
+$ dotnet test --solution WithEmpty.slnx
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (198ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (305ms)
+Exit code: 8
+
+Test run summary: Passed!
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (305ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (198ms)
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 907ms
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### empty listed first + reused
+$ dotnet test --solution EmptyFirst.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (192ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (266ms)
+Exit code: 8
+
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (192ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (266ms)
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 794ms
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### reused + fresh success + empty
+$ dotnet test --solution Trio.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (172ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (268ms)
+Exit code: 8
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed [+2/x0/?0] (332ms)
+
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (172ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (268ms)
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed [+2/x0/?0] (332ms)
+
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 742ms
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 0] markers={'Beta@net10.0': 2}
+
+### reused + fresh failure
+$ FIXTURE_BETA=fail dotnet test --solution Pair.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (98ms)
+failed One (18ms)
+  from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+  Test method BetaTests.One threw exception:
+  System.Exception: deliberate failure
+    at Fixture.Run(String test) in $WS/common/Fixture.cs:21
+    at BetaTests.One() in $WS/Beta/Tests.cs:3
+    at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+    at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+    
+failed Two (0ms)
+  from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+  Test method BetaTests.Two threw exception:
+  System.Exception: deliberate failure
+    at Fixture.Run(String test) in $WS/common/Fixture.cs:21
+    at BetaTests.Two() in $WS/Beta/Tests.cs:3
+    at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+    at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+    
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed with 2 error(s) [+0/x2/?0] (247ms)
+Exit code: 2
+
+Test run summary: Failed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (98ms)
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed with 2 error(s) [+0/x2/?0] (247ms)
+
+  total: 2
+  failed: 2
+  succeeded: 0
+  skipped: 0
+  duration: 469ms
+Test run completed with non-success exit code: 2. At least one test failed. See: https://aka.ms/testingplatform/exitcodes
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 2] markers={'Beta@net10.0': 2}
+
+### reused + fresh failure + empty
+$ FIXTURE_BETA=fail dotnet test --solution Trio.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (108ms)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (204ms)
+Exit code: 8
+failed One (16ms)
+  from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+  Test method BetaTests.One threw exception:
+  System.Exception: deliberate failure
+    at Fixture.Run(String test) in $WS/common/Fixture.cs:21
+    at BetaTests.One() in $WS/Beta/Tests.cs:3
+    at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+    at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+    
+failed Two (0ms)
+  from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+  Test method BetaTests.Two threw exception:
+  System.Exception: deliberate failure
+    at Fixture.Run(String test) in $WS/common/Fixture.cs:21
+    at BetaTests.Two() in $WS/Beta/Tests.cs:3
+    at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+    at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+    
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed with 2 error(s) [+0/x2/?0] (228ms)
+Exit code: 2
+
+Test run summary: Failed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (108ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (204ms)
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed with 2 error(s) [+0/x2/?0] (228ms)
+
+  total: 2
+  failed: 2
+  succeeded: 0
+  skipped: 0
+  duration: 663ms
+Test run completed with non-success exit code: 2. At least one test failed. See: https://aka.ms/testingplatform/exitcodes
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 2] markers={'Beta@net10.0': 2}
+
+### empty project only
+$ dotnet test --project Empty/Empty.csproj
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (144ms)
+Exit code: 8
+
+Test run summary: Zero tests ran
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 349ms
+Test run completed with non-success exit code: 8. No tests ran. See: https://aka.ms/testingplatform/exitcodes
+[exit 8] markers={}
+
+### solution with only an empty project
+$ dotnet test --solution EmptyOnly.slnx
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (156ms)
+Exit code: 8
+
+Test run summary: Zero tests ran
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 372ms
+Test run completed with non-success exit code: 8. No tests ran. See: https://aka.ms/testingplatform/exitcodes
+[exit 8] markers={}
+
+### opted-out + empty
+$ dotnet test --solution OptEmpty.slnx
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+Running tests from $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (175ms)
+Exit code: 8
+$WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed [+2/x0/?0] (380ms)
+
+Test run summary: Passed!
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (175ms)
+  $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed [+2/x0/?0] (380ms)
+
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 774ms
+[exit 0] markers={'OptOut@net10.0': 2}
+
+### reused + opted-out + empty
+$ dotnet test --solution OptTrio.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+Running tests from $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (264ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (184ms)
+Exit code: 8
+$WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed [+2/x0/?0] (597ms)
+
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (264ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (184ms)
+  $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed [+2/x0/?0] (597ms)
+
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 1s 419ms
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 0] markers={'OptOut@net10.0': 2}
+
+### reused + crash
+$ FIXTURE_BETA=crash dotnet test --solution Pair.slnx
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (99ms)
+Process terminated.
+deliberate crash
+   at System.Environment.FailFast(System.Runtime.CompilerServices.StackCrawlMarkHandle, System.String, System.Runtime.CompilerServices.ObjectHandleOnStack, System.String)
+   at System.Environment.FailFast(System.Threading.StackCrawlMark ByRef, System.String, System.Exception, System.String)
+   at System.Environment.FailFast(System.String)
+   at Fixture.Run(System.String)
+   at BetaTests.One()
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(System.Object, IntPtr*)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(System.Object, System.Reflection.BindingFlags)
+   at System.Reflection.RuntimeMethodInfo.Invoke(System.Object, System.Reflection.BindingFlags, System.Reflection.Binder, System.Object[], System.Globalization.CultureInfo)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Extensions.MethodInfoExtensions.GetInvokeResultWithParametersAsync(System.Reflection.MethodInfo, System.Object, System.Reflection.ParameterInfo[], System.Object[])
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo+<ExecuteInternalAsync>d__63.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo+<ExecuteInternalAsync>d__63, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteInternalAsync>d__63 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo+<ExecuteInternalAsync>d__63, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteInternalAsync>d__63 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo.ExecuteInternalAsync(System.Object[], System.Threading.CancellationTokenSource, TestInvocationState)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo+<InvokeAsync>d__54.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo+<InvokeAsync>d__54, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<InvokeAsync>d__54 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo+<InvokeAsync>d__54, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<InvokeAsync>d__54 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo.InvokeAsync(System.Object[])
+   at Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute+<ExecuteAsync>d__15.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute+<ExecuteAsync>d__15, MSTest.TestFramework, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteAsync>d__15 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute+<ExecuteAsync>d__15, MSTest.TestFramework, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteAsync>d__15 ByRef)
+   at Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute.ExecuteAsync(Microsoft.VisualStudio.TestTools.UnitTesting.ITestMethod)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<>c__DisplayClass24_0.<ExecuteTestAsync>b__0()
+   at Microsoft.Testing.Platform.Extensions.TestFramework.TestExecution+<RunAsync>d__16`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.Testing.Platform.Extensions.TestFramework.TestExecution+<RunAsync>d__16`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunAsync>d__16`1<System.__Canon> ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.Testing.Platform.Extensions.TestFramework.TestExecution+<RunAsync>d__16`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunAsync>d__16`1<System.__Canon> ByRef)
+   at Microsoft.Testing.Platform.Extensions.TestFramework.TestExecution.RunAsync[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]](System.Func`1<System.Threading.Tasks.Task`1<System.__Canon>>)
+   at Microsoft.VisualStudio.TestTools.UnitTesting.MtpTestResultRecorder+MSTestExecutionActivityLease.RunAsync[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]](System.Func`1<System.Threading.Tasks.Task`1<System.__Canon>>)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<ExecuteTestAsync>d__24.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<ExecuteTestAsync>d__24, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestAsync>d__24 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<ExecuteTestAsync>d__24, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestAsync>d__24 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner.ExecuteTestAsync(Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestContext, Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<RunTestMethodAsync>d__14.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<RunTestMethodAsync>d__14, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunTestMethodAsync>d__14 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<RunTestMethodAsync>d__14, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunTestMethodAsync>d__14 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner.RunTestMethodAsync()
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<ExecuteAsync>d__10.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<ExecuteAsync>d__10, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteAsync>d__10 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<ExecuteAsync>d__10, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteAsync>d__10 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner.ExecuteAsync(System.String, System.String, System.String, System.String)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.UnitTestRunner+<RunSingleTestAsync>d__21.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.UnitTestRunner+<RunSingleTestAsync>d__21, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunSingleTestAsync>d__21 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.UnitTestRunner+<RunSingleTestAsync>d__21, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunSingleTestAsync>d__21 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.UnitTestRunner.RunSingleTestAsync(Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.ObjectModel.UnitTestElement, System.Collections.Generic.IDictionary`2<System.String,System.Object>, System.Collections.Generic.IDictionary`2<System.String,System.Object>, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsWithTestRunnerAsync>d__19.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsWithTestRunnerAsync>d__19, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestsWithTestRunnerAsync>d__19 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsWithTestRunnerAsync>d__19, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestsWithTestRunnerAsync>d__19 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager.ExecuteTestsWithTestRunnerAsync(System.Collections.Generic.IEnumerable`1<Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.ObjectModel.UnitTestElement>, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger, System.String, System.Collections.Generic.IDictionary`2<System.String,System.Object>, Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.UnitTestRunner, Boolean, Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestDependencyCoordinator)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsInSourceAsync>d__23.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsInSourceAsync>d__23, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestsInSourceAsync>d__23 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsInSourceAsync>d__23, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestsInSourceAsync>d__23 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager.ExecuteTestsInSourceAsync(System.Collections.Generic.IEnumerable`1<Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.ObjectModel.UnitTestElement>, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Deployment.DeploymentContext, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger, System.String, Boolean)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsAsync>d__22.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsAsync>d__22, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestsAsync>d__22 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsAsync>d__22, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestsAsync>d__22 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager.ExecuteTestsAsync(System.Collections.Generic.IEnumerable`1<Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.ObjectModel.UnitTestElement>, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Deployment.DeploymentContext, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestResultRecorder, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestElementFilterProvider, Boolean)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<RunTestsAsync>d__11.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<RunTestsAsync>d__11, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunTestsAsync>d__11 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<RunTestsAsync>d__11, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunTestsAsync>d__11 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager.RunTestsAsync(System.Collections.Generic.IEnumerable`1<System.String>, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Deployment.DeploymentContext, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestResultRecorder, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestElementFilterProvider, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestSourceHandler, Boolean, Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.TestRunCancellationToken)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass11_0+<<RunFromSourcesAsync>b__0>d.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass11_0+<<RunFromSourcesAsync>b__0>d, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<<RunFromSourcesAsync>b__0>d ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass11_0+<<RunFromSourcesAsync>b__0>d, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<<RunFromSourcesAsync>b__0>d ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass11_0.<RunFromSourcesAsync>b__0(Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.TestRunCancellationToken)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0+<<RunUnderApartmentAsync>g__DoRunTestsAsync|5>d.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0+<<RunUnderApartmentAsync>g__DoRunTestsAsync|5>d, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<<RunUnderApartmentAsync>g__DoRunTestsAsync|5>d ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0+<<RunUnderApartmentAsync>g__DoRunTestsAsync|5>d, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<<RunUnderApartmentAsync>g__DoRunTestsAsync|5>d ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0.<RunUnderApartmentAsync>g__DoRunTestsAsync|5()
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0+<<RunUnderApartmentAsync>b__0>d.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0+<<RunUnderApartmentAsync>b__0>d, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<<RunUnderApartmentAsync>b__0>d ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0+<<RunUnderApartmentAsync>b__0>d, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<<RunUnderApartmentAsync>b__0>d ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0.<RunUnderApartmentAsync>b__0()
+   at Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Helpers.StaThreadHelper+<RunOnApartmentThreadIfNeededAsync>d__0`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Helpers.StaThreadHelper+<RunOnApartmentThreadIfNeededAsync>d__0`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunOnApartmentThreadIfNeededAsync>d__0`1<Int32> ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Helpers.StaThreadHelper+<RunOnApartmentThreadIfNeededAsync>d__0`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunOnApartmentThreadIfNeededAsync>d__0`1<Int32> ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Helpers.StaThreadHelper.RunOnApartmentThreadIfNeededAsync[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]](System.Nullable`1<System.Threading.ApartmentState>, System.String, System.Func`1<System.Threading.Tasks.Task`1<Int32>>, System.Func`1<Int32>, System.Func`2<System.Threading.Thread,System.Threading.Tasks.Task>, System.Func`3<System.Threading.Thread,System.Exception,Int32>, System.Action)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<RunUnderApartmentAsync>d__15.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<RunUnderApartmentAsync>d__15, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunUnderApartmentAsync>d__15 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<RunUnderApartmentAsync>d__15, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunUnderApartmentAsync>d__15 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine.RunUnderApartmentAsync(Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger, System.Func`2<Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.TestRunCancellationToken,System.Threading.Tasks.Task>)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<RunFromSourcesAsync>d__11.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<RunFromSourcesAsync>d__11, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunFromSourcesAsync>d__11 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<RunFromSourcesAsync>d__11, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunFromSourcesAsync>d__11 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine.RunFromSourcesAsync(System.Collections.Generic.IEnumerable`1<System.String>, System.String, System.String, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger, System.Func`2<Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestSettings,Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestResultRecorder>, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestElementFilterProvider, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IConfiguration, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestSourceHandler, Boolean)
+   at Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework+<RunTestsAsync>d__38.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework+<RunTestsAsync>d__38, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunTestsAsync>d__38 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework+<RunTestsAsync>d__38, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunTestsAsync>d__38 ByRef)
+   at Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework.RunTestsAsync(Microsoft.Testing.Platform.Requests.RunTestExecutionRequest, Microsoft.Testing.Platform.Extensions.TestFramework.ExecuteRequestContext)
+   at Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework+<ExecuteRequestAsync>d__36.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework+<ExecuteRequestAsync>d__36, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteRequestAsync>d__36 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework+<ExecuteRequestAsync>d__36, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteRequestAsync>d__36 ByRef)
+   at Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework.ExecuteRequestAsync(Microsoft.Testing.Platform.Extensions.TestFramework.ExecuteRequestContext)
+   at Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker+<ExecuteRequestAsync>d__17.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker+<ExecuteRequestAsync>d__17, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteRequestAsync>d__17 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker+<ExecuteRequestAsync>d__17, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteRequestAsync>d__17 ByRef)
+   at Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker.ExecuteRequestAsync(Microsoft.Testing.Platform.Extensions.TestFramework.ITestFramework, Microsoft.Testing.Platform.Requests.TestExecutionRequest, Microsoft.Testing.Platform.Messages.IMessageBus, System.Threading.CancellationToken)
+   at Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker+<ExecuteAsync>d__16.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker+<ExecuteAsync>d__16, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteAsync>d__16 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker+<ExecuteAsync>d__16, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteAsync>d__16 ByRef)
+   at Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker.ExecuteAsync(Microsoft.Testing.Platform.Extensions.TestFramework.ITestFramework, Microsoft.Testing.Platform.TestHost.ClientInfo, System.Threading.CancellationToken)
+   at Microsoft.Testing.Platform.Hosts.CommonHost+<ExecuteRequestAsync>d__27.MoveNext()
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Hosts.CommonHost+<ExecuteRequestAsync>d__27, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].ExecutionContextCallback(System.Object)
+   at System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Hosts.CommonHost+<ExecuteRequestAsync>d__27, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext(System.Threading.Thread)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Hosts.CommonHost+<ExecuteRequestAsync>d__27, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext()
+   at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(System.Runtime.CompilerServices.IAsyncStateMachineBox, Boolean)
+   at System.Threading.Tasks.Task.RunContinuations(System.Object)
+   at System.Threading.Tasks.Task`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].TrySetResult(System.Threading.Tasks.VoidTaskResult)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].SetExistingTaskResult(System.Threading.Tasks.Task`1<System.Threading.Tasks.VoidTaskResult>, System.Threading.Tasks.VoidTaskResult)
+   at Microsoft.Testing.Platform.Hosts.CommonHost+<NotifyTestSessionStartAsync>d__32.MoveNext()
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Hosts.CommonHost+<NotifyTestSessionStartAsync>d__32, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].ExecutionContextCallback(System.Object)
+   at System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Hosts.CommonHost+<NotifyTestSessionStartAsync>d__32, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext(System.Threading.Thread)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Hosts.CommonHost+<NotifyTestSessionStartAsync>d__32, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext()
+   at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(System.Runtime.CompilerServices.IAsyncStateMachineBox, Boolean)
+   at System.Threading.Tasks.Task.RunContinuations(System.Object)
+   at System.Threading.Tasks.Task`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].TrySetResult(System.Threading.Tasks.VoidTaskResult)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].SetExistingTaskResult(System.Threading.Tasks.Task`1<System.Threading.Tasks.VoidTaskResult>, System.Threading.Tasks.VoidTaskResult)
+   at Microsoft.Testing.Platform.Messages.MessageBusProxy+<DrainDataAsync>d__8.MoveNext()
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.MessageBusProxy+<DrainDataAsync>d__8, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].ExecutionContextCallback(System.Object)
+   at System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.MessageBusProxy+<DrainDataAsync>d__8, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext(System.Threading.Thread)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.MessageBusProxy+<DrainDataAsync>d__8, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext()
+   at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(System.Runtime.CompilerServices.IAsyncStateMachineBox, Boolean)
+   at System.Threading.Tasks.Task.RunContinuations(System.Object)
+   at System.Threading.Tasks.Task`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].TrySetResult(System.Threading.Tasks.VoidTaskResult)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].SetExistingTaskResult(System.Threading.Tasks.Task`1<System.Threading.Tasks.VoidTaskResult>, System.Threading.Tasks.VoidTaskResult)
+   at Microsoft.Testing.Platform.Messages.AsynchronousMessageBus+<DrainDataAsync>d__31.MoveNext()
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.AsynchronousMessageBus+<DrainDataAsync>d__31, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].ExecutionContextCallback(System.Object)
+   at System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.AsynchronousMessageBus+<DrainDataAsync>d__31, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext(System.Threading.Thread)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.AsynchronousMessageBus+<DrainDataAsync>d__31, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext()
+   at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(System.Runtime.CompilerServices.IAsyncStateMachineBox, Boolean)
+   at System.Threading.Tasks.Task.RunContinuations(System.Object)
+   at System.Threading.Tasks.Task`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].TrySetResult(System.Threading.Tasks.VoidTaskResult)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].SetExistingTaskResult(System.Threading.Tasks.Task`1<System.Threading.Tasks.VoidTaskResult>, System.Threading.Tasks.VoidTaskResult)
+   at Microsoft.Testing.Platform.Messages.AsyncConsumerDataProcessor+<DrainDataAsync>d__18.MoveNext()
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.AsyncConsumerDataProcessor+<DrainDataAsync>d__18, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].ExecutionContextCallback(System.Object)
+   at System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.AsyncConsumerDataProcessor+<DrainDataAsync>d__18, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext(System.Threading.Thread)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.AsyncConsumerDataProcessor+<DrainDataAsync>d__18, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext()
+   at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(System.Runtime.CompilerServices.IAsyncStateMachineBox, Boolean)
+   at System.Threading.Tasks.Task.RunContinuations(System.Object)
+   at System.Threading.Tasks.Task`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].TrySetResult(System.__Canon)
+   at System.Threading.Tasks.Task+TwoTaskWhenAnyPromise`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Invoke(System.Threading.Tasks.Task)
+   at System.Threading.ThreadPoolWorkQueue.Dispatch()
+   at System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()
+   at System.Threading.Thread.StartCallback()
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed [+0/x0/?0] (162ms)
+Exit code: 134
+
+Test run summary: Failed!
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed [+0/x0/?0] (162ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (99ms)
+
+  error: 1
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 543ms
+Test run completed with non-success exit code: 134. The exit code is not recognized. See: https://aka.ms/testingplatform/exitcodes
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 134] markers={'Beta@net10.0': 1}
+
+### reused + empty + crash
+$ FIXTURE_BETA=crash dotnet test --solution Trio.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (97ms)
+Process terminated.
+deliberate crash
+   at System.Environment.FailFast(System.Runtime.CompilerServices.StackCrawlMarkHandle, System.String, System.Runtime.CompilerServices.ObjectHandleOnStack, System.String)
+   at System.Environment.FailFast(System.Threading.StackCrawlMark ByRef, System.String, System.Exception, System.String)
+   at System.Environment.FailFast(System.String)
+   at Fixture.Run(System.String)
+   at BetaTests.One()
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(System.Object, IntPtr*)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(System.Object, System.Reflection.BindingFlags)
+   at System.Reflection.RuntimeMethodInfo.Invoke(System.Object, System.Reflection.BindingFlags, System.Reflection.Binder, System.Object[], System.Globalization.CultureInfo)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Extensions.MethodInfoExtensions.GetInvokeResultWithParametersAsync(System.Reflection.MethodInfo, System.Object, System.Reflection.ParameterInfo[], System.Object[])
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo+<ExecuteInternalAsync>d__63.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo+<ExecuteInternalAsync>d__63, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteInternalAsync>d__63 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo+<ExecuteInternalAsync>d__63, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteInternalAsync>d__63 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo.ExecuteInternalAsync(System.Object[], System.Threading.CancellationTokenSource, TestInvocationState)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo+<InvokeAsync>d__54.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo+<InvokeAsync>d__54, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<InvokeAsync>d__54 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo+<InvokeAsync>d__54, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<InvokeAsync>d__54 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo.InvokeAsync(System.Object[])
+   at Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute+<ExecuteAsync>d__15.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute+<ExecuteAsync>d__15, MSTest.TestFramework, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteAsync>d__15 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute+<ExecuteAsync>d__15, MSTest.TestFramework, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteAsync>d__15 ByRef)
+   at Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute.ExecuteAsync(Microsoft.VisualStudio.TestTools.UnitTesting.ITestMethod)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<>c__DisplayClass24_0.<ExecuteTestAsync>b__0()
+   at Microsoft.Testing.Platform.Extensions.TestFramework.TestExecution+<RunAsync>d__16`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.Testing.Platform.Extensions.TestFramework.TestExecution+<RunAsync>d__16`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunAsync>d__16`1<System.__Canon> ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.Testing.Platform.Extensions.TestFramework.TestExecution+<RunAsync>d__16`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunAsync>d__16`1<System.__Canon> ByRef)
+   at Microsoft.Testing.Platform.Extensions.TestFramework.TestExecution.RunAsync[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]](System.Func`1<System.Threading.Tasks.Task`1<System.__Canon>>)
+   at Microsoft.VisualStudio.TestTools.UnitTesting.MtpTestResultRecorder+MSTestExecutionActivityLease.RunAsync[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]](System.Func`1<System.Threading.Tasks.Task`1<System.__Canon>>)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<ExecuteTestAsync>d__24.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<ExecuteTestAsync>d__24, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestAsync>d__24 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<ExecuteTestAsync>d__24, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestAsync>d__24 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner.ExecuteTestAsync(Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestContext, Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodInfo)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<RunTestMethodAsync>d__14.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<RunTestMethodAsync>d__14, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunTestMethodAsync>d__14 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<RunTestMethodAsync>d__14, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunTestMethodAsync>d__14 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner.RunTestMethodAsync()
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<ExecuteAsync>d__10.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<ExecuteAsync>d__10, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteAsync>d__10 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner+<ExecuteAsync>d__10, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteAsync>d__10 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestMethodRunner.ExecuteAsync(System.String, System.String, System.String, System.String)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.UnitTestRunner+<RunSingleTestAsync>d__21.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.UnitTestRunner+<RunSingleTestAsync>d__21, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunSingleTestAsync>d__21 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.UnitTestRunner+<RunSingleTestAsync>d__21, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunSingleTestAsync>d__21 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.UnitTestRunner.RunSingleTestAsync(Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.ObjectModel.UnitTestElement, System.Collections.Generic.IDictionary`2<System.String,System.Object>, System.Collections.Generic.IDictionary`2<System.String,System.Object>, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsWithTestRunnerAsync>d__19.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsWithTestRunnerAsync>d__19, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestsWithTestRunnerAsync>d__19 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsWithTestRunnerAsync>d__19, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestsWithTestRunnerAsync>d__19 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager.ExecuteTestsWithTestRunnerAsync(System.Collections.Generic.IEnumerable`1<Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.ObjectModel.UnitTestElement>, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger, System.String, System.Collections.Generic.IDictionary`2<System.String,System.Object>, Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.UnitTestRunner, Boolean, Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestDependencyCoordinator)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsInSourceAsync>d__23.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsInSourceAsync>d__23, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestsInSourceAsync>d__23 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsInSourceAsync>d__23, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestsInSourceAsync>d__23 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager.ExecuteTestsInSourceAsync(System.Collections.Generic.IEnumerable`1<Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.ObjectModel.UnitTestElement>, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Deployment.DeploymentContext, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger, System.String, Boolean)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsAsync>d__22.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsAsync>d__22, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestsAsync>d__22 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<ExecuteTestsAsync>d__22, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteTestsAsync>d__22 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager.ExecuteTestsAsync(System.Collections.Generic.IEnumerable`1<Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.ObjectModel.UnitTestElement>, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Deployment.DeploymentContext, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestResultRecorder, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestElementFilterProvider, Boolean)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<RunTestsAsync>d__11.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<RunTestsAsync>d__11, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunTestsAsync>d__11 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager+<RunTestsAsync>d__11, MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunTestsAsync>d__11 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.Execution.TestExecutionManager.RunTestsAsync(System.Collections.Generic.IEnumerable`1<System.String>, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Deployment.DeploymentContext, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestResultRecorder, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestElementFilterProvider, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestSourceHandler, Boolean, Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.TestRunCancellationToken)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass11_0+<<RunFromSourcesAsync>b__0>d.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass11_0+<<RunFromSourcesAsync>b__0>d, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<<RunFromSourcesAsync>b__0>d ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass11_0+<<RunFromSourcesAsync>b__0>d, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<<RunFromSourcesAsync>b__0>d ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass11_0.<RunFromSourcesAsync>b__0(Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.TestRunCancellationToken)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0+<<RunUnderApartmentAsync>g__DoRunTestsAsync|5>d.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0+<<RunUnderApartmentAsync>g__DoRunTestsAsync|5>d, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<<RunUnderApartmentAsync>g__DoRunTestsAsync|5>d ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0+<<RunUnderApartmentAsync>g__DoRunTestsAsync|5>d, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<<RunUnderApartmentAsync>g__DoRunTestsAsync|5>d ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0.<RunUnderApartmentAsync>g__DoRunTestsAsync|5()
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0+<<RunUnderApartmentAsync>b__0>d.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0+<<RunUnderApartmentAsync>b__0>d, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<<RunUnderApartmentAsync>b__0>d ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0+<<RunUnderApartmentAsync>b__0>d, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<<RunUnderApartmentAsync>b__0>d ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<>c__DisplayClass15_0.<RunUnderApartmentAsync>b__0()
+   at Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Helpers.StaThreadHelper+<RunOnApartmentThreadIfNeededAsync>d__0`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Helpers.StaThreadHelper+<RunOnApartmentThreadIfNeededAsync>d__0`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunOnApartmentThreadIfNeededAsync>d__0`1<Int32> ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Helpers.StaThreadHelper+<RunOnApartmentThreadIfNeededAsync>d__0`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], MSTestAdapter.PlatformServices, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunOnApartmentThreadIfNeededAsync>d__0`1<Int32> ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Helpers.StaThreadHelper.RunOnApartmentThreadIfNeededAsync[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]](System.Nullable`1<System.Threading.ApartmentState>, System.String, System.Func`1<System.Threading.Tasks.Task`1<Int32>>, System.Func`1<Int32>, System.Func`2<System.Threading.Thread,System.Threading.Tasks.Task>, System.Func`3<System.Threading.Thread,System.Exception,Int32>, System.Action)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<RunUnderApartmentAsync>d__15.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<RunUnderApartmentAsync>d__15, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunUnderApartmentAsync>d__15 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<RunUnderApartmentAsync>d__15, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunUnderApartmentAsync>d__15 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine.RunUnderApartmentAsync(Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger, System.Func`2<Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.TestRunCancellationToken,System.Threading.Tasks.Task>)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<RunFromSourcesAsync>d__11.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<RunFromSourcesAsync>d__11, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunFromSourcesAsync>d__11 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine+<RunFromSourcesAsync>d__11, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunFromSourcesAsync>d__11 ByRef)
+   at Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestEngine.RunFromSourcesAsync(System.Collections.Generic.IEnumerable`1<System.String>, System.String, System.String, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IAdapterMessageLogger, System.Func`2<Microsoft.VisualStudio.TestPlatform.MSTest.TestAdapter.MSTestSettings,Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestResultRecorder>, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestElementFilterProvider, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.IConfiguration, Microsoft.VisualStudio.TestPlatform.MSTestAdapter.PlatformServices.Interface.ITestSourceHandler, Boolean)
+   at Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework+<RunTestsAsync>d__38.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework+<RunTestsAsync>d__38, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunTestsAsync>d__38 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework+<RunTestsAsync>d__38, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<RunTestsAsync>d__38 ByRef)
+   at Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework.RunTestsAsync(Microsoft.Testing.Platform.Requests.RunTestExecutionRequest, Microsoft.Testing.Platform.Extensions.TestFramework.ExecuteRequestContext)
+   at Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework+<ExecuteRequestAsync>d__36.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework+<ExecuteRequestAsync>d__36, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteRequestAsync>d__36 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework+<ExecuteRequestAsync>d__36, MSTest.TestAdapter, Version=4.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteRequestAsync>d__36 ByRef)
+   at Microsoft.VisualStudio.TestTools.UnitTesting.MSTestTestFramework.ExecuteRequestAsync(Microsoft.Testing.Platform.Extensions.TestFramework.ExecuteRequestContext)
+   at Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker+<ExecuteRequestAsync>d__17.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker+<ExecuteRequestAsync>d__17, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteRequestAsync>d__17 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker+<ExecuteRequestAsync>d__17, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteRequestAsync>d__17 ByRef)
+   at Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker.ExecuteRequestAsync(Microsoft.Testing.Platform.Extensions.TestFramework.ITestFramework, Microsoft.Testing.Platform.Requests.TestExecutionRequest, Microsoft.Testing.Platform.Messages.IMessageBus, System.Threading.CancellationToken)
+   at Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker+<ExecuteAsync>d__16.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker+<ExecuteAsync>d__16, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteAsync>d__16 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker+<ExecuteAsync>d__16, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]](<ExecuteAsync>d__16 ByRef)
+   at Microsoft.Testing.Platform.Requests.TestHostTestFrameworkInvoker.ExecuteAsync(Microsoft.Testing.Platform.Extensions.TestFramework.ITestFramework, Microsoft.Testing.Platform.TestHost.ClientInfo, System.Threading.CancellationToken)
+   at Microsoft.Testing.Platform.Hosts.CommonHost+<ExecuteRequestAsync>d__27.MoveNext()
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Hosts.CommonHost+<ExecuteRequestAsync>d__27, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].ExecutionContextCallback(System.Object)
+   at System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Hosts.CommonHost+<ExecuteRequestAsync>d__27, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext(System.Threading.Thread)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Hosts.CommonHost+<ExecuteRequestAsync>d__27, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext()
+   at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(System.Runtime.CompilerServices.IAsyncStateMachineBox, Boolean)
+   at System.Threading.Tasks.Task.RunContinuations(System.Object)
+   at System.Threading.Tasks.Task`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].TrySetResult(System.Threading.Tasks.VoidTaskResult)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].SetExistingTaskResult(System.Threading.Tasks.Task`1<System.Threading.Tasks.VoidTaskResult>, System.Threading.Tasks.VoidTaskResult)
+   at Microsoft.Testing.Platform.Hosts.CommonHost+<NotifyTestSessionStartAsync>d__32.MoveNext()
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Hosts.CommonHost+<NotifyTestSessionStartAsync>d__32, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].ExecutionContextCallback(System.Object)
+   at System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Hosts.CommonHost+<NotifyTestSessionStartAsync>d__32, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext(System.Threading.Thread)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Hosts.CommonHost+<NotifyTestSessionStartAsync>d__32, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext()
+   at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(System.Runtime.CompilerServices.IAsyncStateMachineBox, Boolean)
+   at System.Threading.Tasks.Task.RunContinuations(System.Object)
+   at System.Threading.Tasks.Task`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].TrySetResult(System.Threading.Tasks.VoidTaskResult)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].SetExistingTaskResult(System.Threading.Tasks.Task`1<System.Threading.Tasks.VoidTaskResult>, System.Threading.Tasks.VoidTaskResult)
+   at Microsoft.Testing.Platform.Messages.MessageBusProxy+<DrainDataAsync>d__8.MoveNext()
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.MessageBusProxy+<DrainDataAsync>d__8, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].ExecutionContextCallback(System.Object)
+   at System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.MessageBusProxy+<DrainDataAsync>d__8, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext(System.Threading.Thread)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.MessageBusProxy+<DrainDataAsync>d__8, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext()
+   at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(System.Runtime.CompilerServices.IAsyncStateMachineBox, Boolean)
+   at System.Threading.Tasks.Task.RunContinuations(System.Object)
+   at System.Threading.Tasks.Task`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].TrySetResult(System.Threading.Tasks.VoidTaskResult)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].SetExistingTaskResult(System.Threading.Tasks.Task`1<System.Threading.Tasks.VoidTaskResult>, System.Threading.Tasks.VoidTaskResult)
+   at Microsoft.Testing.Platform.Messages.AsynchronousMessageBus+<DrainDataAsync>d__31.MoveNext()
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.AsynchronousMessageBus+<DrainDataAsync>d__31, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].ExecutionContextCallback(System.Object)
+   at System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.AsynchronousMessageBus+<DrainDataAsync>d__31, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext(System.Threading.Thread)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.AsynchronousMessageBus+<DrainDataAsync>d__31, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext()
+   at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(System.Runtime.CompilerServices.IAsyncStateMachineBox, Boolean)
+   at System.Threading.Tasks.Task.RunContinuations(System.Object)
+   at System.Threading.Tasks.Task`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].TrySetResult(System.Threading.Tasks.VoidTaskResult)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].SetExistingTaskResult(System.Threading.Tasks.Task`1<System.Threading.Tasks.VoidTaskResult>, System.Threading.Tasks.VoidTaskResult)
+   at Microsoft.Testing.Platform.Messages.AsyncConsumerDataProcessor+<DrainDataAsync>d__18.MoveNext()
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.AsyncConsumerDataProcessor+<DrainDataAsync>d__18, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].ExecutionContextCallback(System.Object)
+   at System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.AsyncConsumerDataProcessor+<DrainDataAsync>d__18, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext(System.Threading.Thread)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[[System.Threading.Tasks.VoidTaskResult, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Microsoft.Testing.Platform.Messages.AsyncConsumerDataProcessor+<DrainDataAsync>d__18, Microsoft.Testing.Platform, Version=2.5.3.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a]].MoveNext()
+   at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(System.Runtime.CompilerServices.IAsyncStateMachineBox, Boolean)
+   at System.Threading.Tasks.Task.RunContinuations(System.Object)
+   at System.Threading.Tasks.Task`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].TrySetResult(System.__Canon)
+   at System.Threading.Tasks.Task+TwoTaskWhenAnyPromise`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Invoke(System.Threading.Tasks.Task)
+   at System.Threading.ThreadPoolWorkQueue.Dispatch()
+   at System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()
+   at System.Threading.Thread.StartCallback()
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed [+0/x0/?0] (182ms)
+Exit code: 134
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (150ms)
+Exit code: 8
+
+Test run summary: Failed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (97ms)
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed [+0/x0/?0] (182ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (150ms)
+
+  error: 1
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 587ms
+Test run completed with non-success exit code: 134. The exit code is not recognized. See: https://aka.ms/testingplatform/exitcodes
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 134] markers={'Beta@net10.0': 1}
+
+### reused + empty + Ctrl+C
+$ FIXTURE_BETA=hang dotnet test --solution Trio.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (123ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (161ms)
+Exit code: 8
+
+Canceling the test session...
+Press Ctrl+C again to force exit.
+
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed [+0/x0/?0] (20s 208ms)
+Exit code: 3
+
+Test run summary: Aborted
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (123ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (161ms)
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed [+0/x0/?0] (20s 208ms)
+
+  error: 1
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 20s 456ms
+Test run completed with non-success exit code: 3. The test session was aborted. See: https://aka.ms/testingplatform/exitcodes
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 3] markers={'Beta@net10.0': 1}
+
+### reused + engine unavailable at launch
+$ NOTARO_SPIKE_FAULT=begin dotnet test --solution WithEmpty.slnx
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (145ms)
+Exit code: 8
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (339ms)
+
+Test run summary: Passed!
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (145ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (339ms)
+
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 570ms
+Notaro: warning: Alpha [net10.0]: tests run without Notaro, no evidence is recorded (injected fault in 'begin')
+Notaro: warning: Empty [net10.0]: tests run without Notaro, no evidence is recorded (injected fault in 'begin')
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### reused + project without the integration
+$ dotnet test --solution Mixed.slnx
+Running tests from $WS/Plain/bin/Debug/net10.0/Plain.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Plain/bin/Debug/net10.0/Plain.dll (net10.0|x64) passed [+2/x0/?0] (354ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (389ms)
+
+Test run summary: Passed!
+  $WS/Plain/bin/Debug/net10.0/Plain.dll (net10.0|x64) passed [+2/x0/?0] (354ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (389ms)
+
+  total: 4
+  failed: 0
+  succeeded: 4
+  skipped: 0
+  duration: 615ms
+Notaro: existing attestations were not used and tests ran, because Plain does not use the integration.
+[exit 0] markers={'Alpha@net10.0': 2, 'Plain@net10.0': 2}
+
+### reused + empty, --no-build
+$ dotnet test --solution WithEmpty.slnx --no-build
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (151ms)
+Exit code: 8
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (330ms)
+
+Test run summary: Passed!
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (151ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (330ms)
+
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 550ms
+Notaro: existing attestations were not used and tests ran, because the modules of this run are not known in advance.
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### reused + empty, no root hook
+$ dotnet test --solution WithEmpty.slnx -p:NoRootHook=true
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (142ms)
+Exit code: 8
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (327ms)
+
+Test run summary: Passed!
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (142ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (327ms)
+
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 549ms
+Notaro: existing attestations were not used and tests ran, because the modules of this run are not known in advance.
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### user ignores 2 through the environment
+$ TESTINGPLATFORM_EXITCODE_IGNORE=2 dotnet test --solution WithEmpty.slnx
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (149ms)
+Exit code: 8
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (342ms)
+
+Test run summary: Passed!
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (149ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (342ms)
+
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 555ms
+Notaro: existing attestations were not used and tests ran, because TESTINGPLATFORM_EXITCODE_IGNORE is set.
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### user ignores 8 through the environment
+$ TESTINGPLATFORM_EXITCODE_IGNORE=8 dotnet test --solution WithEmpty.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (83ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) passed [+0/x0/?0] (144ms)
+
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (83ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) passed [+0/x0/?0] (144ms)
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 358ms
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### user ignores 8, empty only
+$ TESTINGPLATFORM_EXITCODE_IGNORE=8 dotnet test --solution EmptyOnly.slnx
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) passed [+0/x0/?0] (138ms)
+
+Test run summary: Passed!
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 346ms
+[exit 0] markers={}
+
+### project ignores 2: reused + empty
+$ dotnet test --solution WithEmpty.slnx -p:TestingPlatformCommandLineArguments=--ignore-exit-code 2
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (83ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (129ms)
+Exit code: 8
+
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (83ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (129ms)
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 341ms
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### project ignores 2: reused + fresh failure
+$ FIXTURE_BETA=fail dotnet test --solution Pair.slnx -p:TestingPlatformCommandLineArguments=--ignore-exit-code 2
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (89ms)
+failed One (15ms)
+  from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+  Test method BetaTests.One threw exception:
+  System.Exception: deliberate failure
+    at Fixture.Run(String test) in $WS/common/Fixture.cs:21
+    at BetaTests.One() in $WS/Beta/Tests.cs:3
+    at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+    at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+    
+failed Two (0ms)
+  from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+  Test method BetaTests.Two threw exception:
+  System.Exception: deliberate failure
+    at Fixture.Run(String test) in $WS/common/Fixture.cs:21
+    at BetaTests.Two() in $WS/Beta/Tests.cs:3
+    at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+    at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+    
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed with 2 error(s) [+0/x2/?0] (209ms)
+
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (89ms)
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed with 2 error(s) [+0/x2/?0] (209ms)
+
+  total: 2
+  failed: 2
+  succeeded: 0
+  skipped: 0
+  duration: 424ms
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 0] markers={'Beta@net10.0': 2}
+
+### reused + empty, MSBuild server on
+$ DOTNET_CLI_USE_MSBUILD_SERVER=1 dotnet test --solution WithEmpty.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (82ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (141ms)
+Exit code: 8
+
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (82ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (141ms)
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 339ms
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### reused + empty, MSBuild server off
+$ DOTNET_CLI_USE_MSBUILD_SERVER=0 dotnet test --solution WithEmpty.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (83ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (142ms)
+Exit code: 8
+
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (83ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (142ms)
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 443ms
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### two runs of the same command at once, 3 repetitions
+$ dotnet test --solution WithEmpty.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (109ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (178ms)
+Exit code: 8
+
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (109ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (178ms)
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 421ms
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### after a failed build left its plan behind
+$ dotnet test --solution WithEmpty.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (81ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (134ms)
+Exit code: 8
+
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (81ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (134ms)
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 343ms
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### wrapped: reused + empty
+$ notaro-spike run -- dotnet test --solution WithEmpty.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (75ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (136ms)
+Exit code: 8
+
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (75ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (136ms)
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 337ms
+[exit 0] markers={}
+
+### wrapped: reused + empty, --no-build
+$ notaro-spike run -- dotnet test --solution WithEmpty.slnx --no-build
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (135ms)
+Exit code: 8
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (340ms)
+
+Test run summary: Passed!
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (135ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (340ms)
+
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 568ms
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### wrapped: reused + empty, no root hook
+$ notaro-spike run -- dotnet test --solution WithEmpty.slnx -p:NoRootHook=true
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (150ms)
+Exit code: 8
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (351ms)
+
+Test run summary: Passed!
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (150ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (351ms)
+
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 597ms
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### wrapped: reused + project without the integration
+$ notaro-spike run -- dotnet test --solution Mixed.slnx
+Running tests from $WS/Plain/bin/Debug/net10.0/Plain.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Plain/bin/Debug/net10.0/Plain.dll (net10.0|x64) passed [+2/x0/?0] (406ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (436ms)
+
+Test run summary: Passed!
+  $WS/Plain/bin/Debug/net10.0/Plain.dll (net10.0|x64) passed [+2/x0/?0] (406ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (436ms)
+
+  total: 4
+  failed: 0
+  succeeded: 4
+  skipped: 0
+  duration: 718ms
+[exit 0] markers={'Alpha@net10.0': 2, 'Plain@net10.0': 2}

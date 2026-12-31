@@ -31,8 +31,8 @@
    "Alpha@net10.0": 2
   },
   "parts": {
-   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
-   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
   },
   "composition": {
    "registered": false,

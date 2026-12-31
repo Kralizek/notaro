@@ -157,8 +157,8 @@
   "asExpected": true,
   "markers": {},
   "parts": {
-   "Beta@net10.0": "miss incomplete none total=None failed=None exit=None",
-   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "miss incomplete none total=None failed=None exit=None"
   },
   "composition": {
    "registered": false,
@@ -302,9 +302,9 @@
   }
  },
  {
-  "experiment": "the same with warnings as errors (limitation)",
+  "experiment": "the same with warnings as errors",
   "command": "NOTARO_SPIKE_FAULT=begin dotnet test Alpha/Alpha.csproj -warnaserror",
-  "exit": 1,
+  "exit": 0,
   "asExpected": true,
   "markers": {
    "Alpha@net10.0": 2
@@ -316,7 +316,8 @@
   },
   "checks": {
    "tests executed": true,
-   "the warning fails the command": true,
+   "exit 0": true,
+   "warning shown": true,
    "evidence untouched": true
   }
  },

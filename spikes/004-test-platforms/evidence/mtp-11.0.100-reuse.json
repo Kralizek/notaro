@@ -344,14 +344,19 @@
   "asExpected": true,
   "markers": {
    "OptOut@net10.0": 2,
-   "Beta@net10.0": 2
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net11.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Delta@net10.0": 2
   },
   "parts": {
-   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
-   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
-   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
-   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
-   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net11.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
+   "Alpha@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
+   "Gamma@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
+   "Multi@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
+   "Delta@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
    "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
    "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
   },
@@ -361,7 +366,7 @@
   },
   "checks": {
    "composition unavailable": true,
-   "Alpha reused": true
+   "SDK 11: Alpha not reused, modules unknown in advance": true
   }
  },
  {

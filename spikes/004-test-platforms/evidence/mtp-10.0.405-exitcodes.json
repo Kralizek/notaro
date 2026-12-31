@@ -1,0 +1,640 @@
+[
+ {
+  "experiment": "every part reused",
+  "command": "dotnet test --solution Pair.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (0)": true,
+   "reused: Alpha@net10.0, Beta@net10.0": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "reused + empty",
+  "command": "dotnet test --solution WithEmpty.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "empty listed first + reused",
+  "command": "dotnet test --solution EmptyFirst.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "reused + fresh success + empty",
+  "command": "dotnet test --solution Trio.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true,
+   "Beta executed": true
+  }
+ },
+ {
+  "experiment": "reused + fresh failure",
+  "command": "FIXTURE_BETA=fail dotnet test --solution Pair.slnx",
+  "exit": 2,
+  "asExpected": true,
+  "markers": {
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Beta@net10.0": "miss failed none total=2 failed=2 exit=2",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (2)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true,
+   "Beta definitively failed": true,
+   "failure visible": true
+  }
+ },
+ {
+  "experiment": "reused + fresh failure + empty",
+  "command": "FIXTURE_BETA=fail dotnet test --solution Trio.slnx",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8",
+   "Beta@net10.0": "miss failed none total=2 failed=2 exit=2",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (1)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true,
+   "Beta definitively failed": true
+  }
+ },
+ {
+  "experiment": "empty project only",
+  "command": "dotnet test --project Empty/Empty.csproj",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: nothing": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "solution with only an empty project",
+  "command": "dotnet test --solution EmptyOnly.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: nothing": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "opted-out + empty",
+  "command": "dotnet test --solution OptEmpty.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: nothing": true,
+   "no evidence for empty projects": true,
+   "opted-out executed": true
+  }
+ },
+ {
+  "experiment": "reused + opted-out + empty",
+  "command": "dotnet test --solution OptTrio.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true,
+   "opted-out executed": true
+  }
+ },
+ {
+  "experiment": "reused + crash",
+  "command": "FIXTURE_BETA=crash dotnet test --solution Pair.slnx",
+  "exit": 134,
+  "asExpected": true,
+  "markers": {
+   "Beta@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "miss incomplete none total=None failed=None exit=134"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (134)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true,
+   "nothing recorded": true
+  }
+ },
+ {
+  "experiment": "reused + empty + crash",
+  "command": "FIXTURE_BETA=crash dotnet test --solution Trio.slnx",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Beta@net10.0": 1
+  },
+  "parts": {
+   "Beta@net10.0": "miss incomplete none total=None failed=None exit=134",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (1)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true,
+   "nothing recorded": true
+  }
+ },
+ {
+  "experiment": "reused + empty + Ctrl+C",
+  "command": "FIXTURE_BETA=hang dotnet test --solution Trio.slnx",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Beta@net10.0": 1
+  },
+  "parts": {
+   "Beta@net10.0": "miss incomplete none total=None failed=None exit=3",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (1)": true,
+   "no evidence for empty projects": true,
+   "nothing recorded": true
+  }
+ },
+ {
+  "experiment": "reused + engine unavailable at launch",
+  "command": "NOTARO_SPIKE_FAULT=begin dotnet test --solution WithEmpty.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: nothing": true,
+   "no evidence for empty projects": true,
+   "executed after all": true
+  }
+ },
+ {
+  "experiment": "reused + project without the integration",
+  "command": "dotnet test --solution Mixed.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Plain@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (0)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "reused + empty, --no-build",
+  "command": "dotnet test --solution WithEmpty.slnx --no-build",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "reused + empty, no root hook",
+  "command": "dotnet test --solution WithEmpty.slnx -p:NoRootHook=true",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "user ignores 2 through the environment",
+  "command": "TESTINGPLATFORM_EXITCODE_IGNORE=2 dotnet test --solution WithEmpty.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "user ignores 8 through the environment",
+  "command": "TESTINGPLATFORM_EXITCODE_IGNORE=8 dotnet test --solution WithEmpty.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Empty@net10.0": "miss no-tests none total=0 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (0)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "user ignores 8, empty only",
+  "command": "TESTINGPLATFORM_EXITCODE_IGNORE=8 dotnet test --solution EmptyOnly.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss no-tests none total=0 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (0)": true,
+   "reused: nothing": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "project ignores 2: reused + empty",
+  "command": "dotnet test --solution WithEmpty.slnx -p:TestingPlatformCommandLineArguments=--ignore-exit-code 2",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "project ignores 2: reused + fresh failure",
+  "command": "FIXTURE_BETA=fail dotnet test --solution Pair.slnx -p:TestingPlatformCommandLineArguments=--ignore-exit-code 2",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "miss failed none total=2 failed=2 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (0)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true,
+   "command succeeds as the user asked": true,
+   "still a failure for Notaro": true
+  }
+ },
+ {
+  "experiment": "reused + empty, MSBuild server on",
+  "command": "DOTNET_CLI_USE_MSBUILD_SERVER=1 dotnet test --solution WithEmpty.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "reused + empty, MSBuild server off",
+  "command": "DOTNET_CLI_USE_MSBUILD_SERVER=0 dotnet test --solution WithEmpty.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "two runs of the same command at once, 3 repetitions",
+  "command": "dotnet test --solution WithEmpty.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "both keep the exit code 8": true
+  }
+ },
+ {
+  "experiment": "after a failed build left its plan behind",
+  "command": "dotnet test --solution WithEmpty.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "reused: Alpha@net10.0": true,
+   "no evidence for empty projects": true
+  }
+ },
+ {
+  "experiment": "wrapped: reused + empty",
+  "command": "notaro-spike run -- dotnet test --solution WithEmpty.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Empty@net10.0": "started"
+   }
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "Alpha reused": true
+  }
+ },
+ {
+  "experiment": "wrapped: reused + empty, --no-build",
+  "command": "notaro-spike run -- dotnet test --solution WithEmpty.slnx --no-build",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no scope declared"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "Alpha reused": true
+  }
+ },
+ {
+  "experiment": "wrapped: reused + empty, no root hook",
+  "command": "notaro-spike run -- dotnet test --solution WithEmpty.slnx -p:NoRootHook=true",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no scope declared"
+  },
+  "checks": {
+   "same exit code as without Notaro (8)": true,
+   "Alpha reused": true
+  }
+ },
+ {
+  "experiment": "wrapped: reused + project without the integration",
+  "command": "notaro-spike run -- dotnet test --solution Mixed.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Plain@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Plain@net10.0": "NEVER STARTED, uninstrumented"
+   }
+  },
+  "checks": {
+   "same exit code as without Notaro (0)": true,
+   "Alpha reused": true
+  }
+ }
+]

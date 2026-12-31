@@ -182,7 +182,8 @@
    }
   },
   "checks": {
-   "without Notaro: exit 0; with reuse: exit 0": true,
+   "same exit code as without Notaro (0)": true,
+   "Alpha reused": true,
    "no evidence for the empty project": true
   }
  },

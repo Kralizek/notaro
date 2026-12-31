@@ -39,13 +39,13 @@
    "Delta@net10.0": 2
   },
   "parts": {
-   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
-   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
-   "Multi@net11.0": "miss succeeded recorded total=2 failed=0 exit=0",
    "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
-   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
    "Delta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
-   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Multi@net11.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0"
   },
   "composition": {
    "registered": false,
@@ -70,13 +70,13 @@
    "OptOut@net10.0": 2
   },
   "parts": {
-   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
-   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
-   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
-   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
-   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
    "Multi@net10.0": "hit reused none total=None failed=None exit=None",
-   "Multi@net11.0": "hit reused none total=None failed=None exit=None"
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
   },
   "composition": {
    "registered": false,
@@ -123,12 +123,12 @@
   },
   "parts": {
    "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
-   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
-   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
    "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
    "Delta@net10.0": "hit reused none total=None failed=None exit=None",
    "Multi@net10.0": "hit reused none total=None failed=None exit=None",
-   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0"
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
   },
   "composition": {
    "registered": false,
@@ -293,13 +293,13 @@
    "OptOut@net10.0": 2
   },
   "parts": {
-   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
    "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
    "Multi@net10.0": "hit reused none total=None failed=None exit=None",
    "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
-   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
-   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
-   "Multi@net11.0": "hit reused none total=None failed=None exit=None"
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None"
   },
   "composition": {
    "registered": false,
@@ -375,22 +375,22 @@
   "exit": 0,
   "asExpected": true,
   "markers": {
-   "OptOut@net10.0": 2,
+   "OptOut@net10.0": 4,
    "Alpha@net10.0": 4,
    "Beta@net10.0": 4,
    "Multi@net11.0": 4,
    "Multi@net10.0": 4,
-   "Gamma@net10.0": 2,
-   "Delta@net10.0": 2
+   "Gamma@net10.0": 4,
+   "Delta@net10.0": 4
   },
   "parts": {
    "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
-   "Delta@net10.0": "miss begun none total=None failed=None exit=None",
+   "Multi@net11.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
+   "Delta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
    "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
-   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
-   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
-   "OptOut@net10.0": "opted-out begun none total=None failed=None exit=None",
-   "Multi@net11.0": "miss succeeded recorded total=2 failed=0 exit=0"
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
   },
   "composition": {
    "registered": false,
@@ -406,16 +406,22 @@
   "exit": 0,
   "asExpected": true,
   "markers": {
-   "OptOut@net10.0": 2
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net11.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Delta@net10.0": 2
   },
   "parts": {
-   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
-   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
-   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net11.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
+   "Alpha@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
    "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
-   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
-   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
-   "Multi@net10.0": "hit reused none total=None failed=None exit=None"
+   "Delta@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
+   "Gamma@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
+   "Multi@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
+   "Beta@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0"
   },
   "composition": {
    "registered": false,
@@ -423,7 +429,7 @@
   },
   "checks": {
    "exit 0": true,
-   "only the opted-out project executed": true,
+   "SDK 11: everything executed, and the output says why": true,
    "solution scope not observable": true
   }
  },
@@ -436,13 +442,13 @@
    "OptOut@net10.0": 2
   },
   "parts": {
-   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
    "Delta@net10.0": "hit reused none total=None failed=None exit=None",
    "Beta@net10.0": "hit reused none total=None failed=None exit=None",
-   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
-   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
    "Multi@net10.0": "hit reused none total=None failed=None exit=None",
-   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0"
+   "Multi@net11.0": "hit reused none total=None failed=None exit=None"
   },
   "composition": {
    "registered": false,
@@ -450,7 +456,7 @@
   },
   "checks": {
    "observed scope equals what the command covers": true,
-   "command line observed exactly": true,
+   "SDK 11: command line not visible in the MSBuild server": true,
    "no composition recorded": true,
    "start directory observed": true
   }
@@ -460,9 +466,11 @@
   "command": "dotnet test --solution Filter.slnf",
   "exit": 0,
   "asExpected": true,
-  "markers": {},
+  "markers": {
+   "Alpha@net10.0": 2
+  },
   "parts": {
-   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+   "Alpha@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0"
   },
   "composition": {
    "registered": false,
@@ -470,7 +478,7 @@
   },
   "checks": {
    "observed scope equals what the command covers": true,
-   "command line observed exactly": true,
+   "SDK 11: command line not visible in the MSBuild server": true,
    "no composition recorded": true
   }
  },
@@ -490,7 +498,7 @@
   },
   "checks": {
    "observed scope equals what the command covers": true,
-   "command line observed exactly": true,
+   "SDK 11: command line not visible in the MSBuild server": true,
    "no composition recorded": true
   }
  },
@@ -509,7 +517,7 @@
   },
   "checks": {
    "observed scope equals what the command covers": true,
-   "command line observed exactly": true,
+   "SDK 11: command line not visible in the MSBuild server": true,
    "no composition recorded": true,
    "start directory needed to interpret it": true
   }
@@ -519,17 +527,20 @@
   "command": "dotnet test --solution Pair.slnx -p:NoRootHook=true",
   "exit": 0,
   "asExpected": true,
-  "markers": {},
+  "markers": {
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2
+  },
   "parts": {
-   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
-   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+   "Beta@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0",
+   "Alpha@net10.0": "the modules of this run are not known in advance succeeded recorded total=2 failed=0 exit=0"
   },
   "composition": {
    "registered": false,
    "reason": "no summary"
   },
   "checks": {
-   "parts still reused": true,
+   "SDK 11: both executed": true,
    "no scope observed": true
   }
  },
@@ -540,15 +551,15 @@
   "asExpected": true,
   "markers": {},
   "parts": {
-   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
-   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
   },
   "composition": {
    "registered": false,
    "reason": "no summary"
   },
   "checks": {
-   "only the inner command is visible": true,
+   "SDK 11: command line not visible in the MSBuild server": true,
    "no composition recorded": true
   }
  }

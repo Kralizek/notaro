@@ -89,7 +89,7 @@ A total of 1 test files matched the specified pattern.
 ### zero tests
 $ notaro-spike run -- dotnet test Empty/Empty.csproj
 Determining projects to restore...
-  Restored $WS/Empty/Empty.csproj (in 153 ms).
+  Restored $WS/Empty/Empty.csproj (in 134 ms).
   Empty -> $WS/Empty/bin/Debug/net10.0/Empty.dll
 Test run for $WS/Empty/bin/Debug/net10.0/Empty.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
@@ -143,7 +143,7 @@ VSTest version 18.12.0 (x64)
 Starting test execution, please wait...
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 22 ms - Alpha.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 12 ms - Alpha.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 [exit 0] markers={'Alpha@net10.0': 2}
 
@@ -155,7 +155,7 @@ Determining projects to restore...
 Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 29 ms - Alpha.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 40 ms - Alpha.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 [exit 0] markers={'Alpha@net10.0': 2}
 
@@ -167,7 +167,7 @@ Determining projects to restore...
 Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 32 ms - Alpha.dll (net10.0)
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 16 ms - Alpha.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 [exit 0] markers={'Alpha@net10.0': 1}
 
@@ -178,9 +178,9 @@ Determining projects to restore...
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
 Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
-Results File: $WS/Alpha/TestResults/_vm_2026-12-31_05_31_42_net10.0.trx
+Results File: $WS/Alpha/TestResults/_vm_2026-12-31_06_41_04_net10.0.trx
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 39 ms - Alpha.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 24 ms - Alpha.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 [exit 0] markers={'Alpha@net10.0': 2}
 
@@ -197,24 +197,24 @@ $ notaro-spike run -- dotnet test Alpha/Alpha.csproj --tl:on -p:VsTestUseMSBuild
 ]9;4;3;\Restore complete (0.5s)
   Alpha [36;1mnet10.0[m [32;1msucceeded[m (0.2s) → ]8;;file://$WS/Alpha/bin/Debug/net10.0\Alpha/bin/Debug/net10.0/Alpha.dll]8;;\
 [xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
-[xUnit.net 00:00:00.11]   Discovering: Alpha
-[xUnit.net 00:00:00.18]   Discovered:  Alpha
-[xUnit.net 00:00:00.22]   Starting:    Alpha
-[xUnit.net 00:00:00.35]   Finished:    Alpha
+[xUnit.net 00:00:00.12]   Discovering: Alpha
+[xUnit.net 00:00:00.22]   Discovered:  Alpha
+[xUnit.net 00:00:00.28]   Starting:    Alpha
+[xUnit.net 00:00:00.37]   Finished:    Alpha
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
   Alpha test [36;1mnet10.0[m [32;1msucceeded[m (1.3s)
 
-Test summary: total: 2, failed: 0, [32;1msucceeded: 2[m, skipped: 0, duration: 1.3s
-Build [32;1msucceeded[m in 2.3s
+Test summary: total: 2, failed: 0, [32;1msucceeded: 2[m, skipped: 0, duration: 1.2s
+Build [32;1msucceeded[m in 2.5s
 ]9;4;0;\
 [exit 0] markers={'Alpha@net10.0': 2}
 
 ### VSTestTask2 path (terminal logger): reuse
 $ notaro-spike run -- dotnet test Alpha/Alpha.csproj --tl:on -p:VsTestUseMSBuildOutput=true
-]9;4;3;\Restore complete (0.4s)
+]9;4;3;\Restore complete (0.2s)
   Alpha [36;1mnet10.0[m [32;1msucceeded[m (0.2s) → ]8;;file://$WS/Alpha/bin/Debug/net10.0\Alpha/bin/Debug/net10.0/Alpha.dll]8;;\
 
-Build [32;1msucceeded[m in 0.9s
+Build [32;1msucceeded[m in 0.8s
 ]9;4;0;\
 [exit 0] markers={}
 
@@ -224,7 +224,7 @@ Determining projects to restore...
   All projects are up-to-date for restore.
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
 Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
-PROBE-CONSOLE --framework:.NETCoreApp,Version=v10.0 $WS/Alpha/bin/Debug/net10.0/Alpha.dll --logger:Console;Verbosity=minimal --nologo --artifactsProcessingMode-collect --testSessionCorrelationId:16844_41cafbec-dcc7-48f2-8c64-0b5f880ebf4e
+PROBE-CONSOLE --framework:.NETCoreApp,Version=v10.0 $WS/Alpha/bin/Debug/net10.0/Alpha.dll --logger:Console;Verbosity=minimal --nologo --artifactsProcessingMode-collect --testSessionCorrelationId:1619_0afb5f6e-0cf4-46f1-bb28-e0e808a1d3b6
 [exit 0] markers={}
 
 ### candidate C: VSTestTaskAssemblyFile
@@ -237,11 +237,11 @@ Determining projects to restore...
 
 ### candidate C under the terminal logger
 $ dotnet test Alpha/Alpha.csproj --tl:on -p:VsTestUseMSBuildOutput=true -p:VSTestTaskAssemblyFile=$SPIKE/src/Probes/TaskStub/bin/Release/net10.0/TaskStub.dll
-]9;4;3;\Restore complete (0.5s)
+]9;4;3;\Restore complete (0.2s)
   Alpha [36;1mnet10.0[m [32;1msucceeded[m (0.2s) → ]8;;file://$WS/Alpha/bin/Debug/net10.0\Alpha/bin/Debug/net10.0/Alpha.dll]8;;\
   Alpha test [36;1mnet10.0[m [32;1msucceeded[m (0.0s)
 
-Build [32;1msucceeded[m in 1.0s
+Build [32;1msucceeded[m in 0.6s
 ]9;4;0;\
 [exit 0] markers={}
 
@@ -253,6 +253,6 @@ Determining projects to restore...
 Test run for $WS/Alpha/bin/Release/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 27 ms - Alpha.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 39 ms - Alpha.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 [exit 0] markers={'Alpha@net10.0': 2}

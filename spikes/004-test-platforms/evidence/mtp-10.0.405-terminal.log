@@ -1,0 +1,315 @@
+### baseline: integration not enabled
+$ [interactive terminal] dotnet test --solution All.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64)
+Running tests from $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64)
+Running tests from $WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64)
+$WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (851ms)
+$WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (1s 599ms)
+Running tests from $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64)
+$WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64) passed (2s 283ms)
+Running tests from $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (3s 319ms)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (1s 124ms)
+$WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (2s 060ms)
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (632ms)
+
+  In process file artifacts produced:
+    - $WS/TestResults/Delta-linux-net10.0-report.html
+
+Test run summary: Passed!
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (632ms)
+  $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (2s 060ms)
+  $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (851ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (3s 319ms)
+  $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (1s 124ms)
+  $WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64) passed (2s 283ms)
+  $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (1s 599ms)
+
+  total: 14
+  failed: 0
+  succeeded: 14
+  skipped: 0
+  duration: 5s 134ms
+[exit 0] markers={'OptOut@net10.0': 2, 'Alpha@net10.0': 2, 'Beta@net10.0': 2, 'Multi@net10.0': 2, 'Gamma@net10.0': 2, 'Multi@net9.0': 2, 'Delta@net10.0': 2}
+
+### cold
+$ [interactive terminal] dotnet test --solution All.slnx
+Running tests from $WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64)
+Running tests from $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64)
+Running tests from $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64)
+Running tests from $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64)
+$WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (906ms)
+$WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (720ms)
+$WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (937ms)
+$WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64) passed (1s 333ms)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (856ms)
+$WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (1s 139ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (1s 340ms)
+
+  In process file artifacts produced:
+    - $WS/TestResults/Delta-linux-net10.0-report.html
+
+Test run summary: Passed!
+  $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (1s 139ms)
+  $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (720ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (1s 340ms)
+  $WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64) passed (1s 333ms)
+  $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (937ms)
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (856ms)
+  $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (906ms)
+
+  total: 14
+  failed: 0
+  succeeded: 14
+  skipped: 0
+  duration: 4s 438ms
+[exit 0] markers={'OptOut@net10.0': 2, 'Alpha@net10.0': 2, 'Beta@net10.0': 2, 'Multi@net10.0': 2, 'Gamma@net10.0': 2, 'Multi@net9.0': 2, 'Delta@net10.0': 2}
+
+### warm
+$ [interactive terminal] dotnet test --solution All.slnx
+Running tests from $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64)
+Running tests from $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64)
+$WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (382ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (383ms)
+$WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (606ms)
+$WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (428ms)
+Running tests from $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+Running tests from $WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64)
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (228ms)
+$WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64) passed (291ms)
+$WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (1s 215ms)
+
+Test run summary: Passed!
+  $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (606ms)
+  $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (428ms)
+  $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (382ms)
+  $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (1s 215ms)
+  $WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64) passed (291ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (383ms)
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (228ms)
+
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 3s 126ms
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0], Delta [net10.0], Gamma [net10.0], Multi [net10.0], Multi [net9.0]; tests were not executed.
+[exit 0] markers={'OptOut@net10.0': 2}
+
+### warm, second time
+$ [interactive terminal] dotnet test --solution All.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64)
+Running tests from $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64)
+$WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (265ms)
+Running tests from $WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (467ms)
+$WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (511ms)
+$WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64) passed (376ms)
+Running tests from $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (99ms)
+Running tests from $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64)
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (234ms)
+$WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (916ms)
+
+Test run summary: Passed!
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (234ms)
+  $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (916ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (467ms)
+  $WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64) passed (376ms)
+  $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (99ms)
+  $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (265ms)
+  $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (511ms)
+
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 2s 653ms
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0], Delta [net10.0], Gamma [net10.0], Multi [net10.0], Multi [net9.0]; tests were not executed.
+[exit 0] markers={'OptOut@net10.0': 2}
+
+### mixed
+$ [interactive terminal] dotnet test --solution All.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (285ms)
+Running tests from $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64)
+Running tests from $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64)
+$WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (276ms)
+$WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (268ms)
+Running tests from $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64)
+Running tests from $WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64)
+Running tests from $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64)
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (1s 587ms)
+$WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (207ms)
+$WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64) passed (351ms)
+$WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (777ms)
+
+Test run summary: Passed!
+  $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (777ms)
+  $WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64) passed (351ms)
+  $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (268ms)
+  $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (207ms)
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (1s 587ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (285ms)
+  $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (276ms)
+
+  total: 4
+  failed: 0
+  succeeded: 4
+  skipped: 0
+  duration: 3s 005ms
+Notaro: reused attestation for Alpha [net10.0], Delta [net10.0], Gamma [net10.0], Multi [net10.0], Multi [net9.0]; tests were not executed.
+[exit 0] markers={'OptOut@net10.0': 2, 'Beta@net10.0': 2}
+
+### every part reused
+$ [interactive terminal] dotnet test --solution Pair.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (110ms)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (146ms)
+
+Test run summary: Zero tests ran
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (146ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (110ms)
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 1s 024ms
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### only opted-out
+$ [interactive terminal] dotnet test --project OptOut/OptOut.csproj
+Running tests from $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64)
+$WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (587ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 901ms
+[exit 0] markers={'OptOut@net10.0': 2}
+
+### fresh failure beside reuse
+$ [interactive terminal] FIXTURE_BETA=fail dotnet test --solution Pair.slnx
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (265ms)
+failed One (37ms)
+  from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+  Test method BetaTests.One threw exception:
+  System.Exception: deliberate failure
+    at Fixture.Run(String test) in $WS/common/Fixture.cs:21
+    at BetaTests.One() in $WS/Beta/Tests.cs:3
+    at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+    at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+failed Two (0ms)
+  from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+  Test method BetaTests.Two threw exception:
+  System.Exception: deliberate failure
+    at Fixture.Run(String test) in $WS/common/Fixture.cs:21
+    at BetaTests.Two() in $WS/Beta/Tests.cs:3
+    at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+    at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed with 2 error(s) (584ms)
+Exit code: 2
+
+Test run summary: Failed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (265ms)
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) failed with 2 error(s) (584ms)
+
+  total: 2
+  failed: 2
+  succeeded: 0
+  skipped: 0
+  duration: 1s 296ms
+Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exitcodes)
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 2] markers={'Beta@net10.0': 2}
+
+### baseline
+$ [interactive terminal] dotnet test --project Alpha/Alpha.csproj
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (405ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 692ms
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### engine unavailable before the decision
+$ [interactive terminal] NOTARO_SPIKE_FAULT=begin dotnet test --project Alpha/Alpha.csproj
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (481ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 886ms
+Notaro: warning: Alpha [net10.0]: tests run without Notaro, no evidence is recorded (injected fault in 'begin')
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### engine fails after the tests
+$ [interactive terminal] NOTARO_SPIKE_FAULT=complete dotnet test --project Alpha/Alpha.csproj
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (498ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 867ms
+Notaro: warning: Alpha [net10.0]: the outcome could not be recorded (injected fault in 'complete')
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### engine unavailable and tests fail
+$ [interactive terminal] NOTARO_SPIKE_FAULT=begin FIXTURE_ALPHA=fail dotnet test --project Alpha/Alpha.csproj
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+failed AlphaTests.Two (12ms)
+  from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+  Xunit.MicrosoftTestingPlatform.XunitException: System.Exception : deliberate failure
+    at Fixture.Run(String test) in $WS/common/Fixture.cs:21
+    at AlphaTests.Two() in $WS/Alpha/Tests.cs:2
+    at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+    at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+failed AlphaTests.One (0ms)
+  from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+  Xunit.MicrosoftTestingPlatform.XunitException: System.Exception : deliberate failure
+    at Fixture.Run(String test) in $WS/common/Fixture.cs:21
+    at AlphaTests.One() in $WS/Alpha/Tests.cs:2
+    at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+    at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) failed with 2 error(s) (431ms)
+Exit code: 2
+
+Test run summary: Failed!
+  total: 2
+  failed: 2
+  succeeded: 0
+  skipped: 0
+  duration: 823ms
+Test run completed with non-success exit code: 2 (see: https://aka.ms/testingplatform/exitcodes)
+Notaro: warning: Alpha [net10.0]: tests run without Notaro, no evidence is recorded (injected fault in 'begin')
+[exit 2] markers={'Alpha@net10.0': 2}

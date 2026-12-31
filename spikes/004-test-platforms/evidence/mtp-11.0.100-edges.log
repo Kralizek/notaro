@@ -1,19 +1,19 @@
 ### every part reused
 $ notaro-spike run -- dotnet test --solution Pair.slnx
-Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
-$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed [+0/x0/?0] (167ms)
 Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
-$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (145ms)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed [+0/x0/?0] (211ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (272ms)
 
 Test run summary: Passed!
-  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed [+0/x0/?0] (167ms)
-  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (145ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (272ms)
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed [+0/x0/?0] (211ms)
 
   total: 0
   failed: 0
   succeeded: 0
   skipped: 0
-  duration: 853ms
+  duration: 1s 198ms
 [exit 0] markers={}
 
 ### crash during a test
@@ -222,7 +222,7 @@ deliberate crash
    at System.Threading.ThreadPoolWorkQueue.Dispatch()
    at System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()
    at System.Threading.Thread.StartCallback()
-$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) failed [+0/x0/?0] (477ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) failed [+0/x0/?0] (591ms)
 Exit code: 134
 
 Test run summary: Failed!
@@ -232,15 +232,15 @@ Test run summary: Failed!
   failed: 0
   succeeded: 0
   skipped: 0
-  duration: 855ms
+  duration: 1s 249ms
 Test run completed with non-success exit code: 134. The exit code is not recognized. See: https://aka.ms/testingplatform/exitcodes
 [exit 134] markers={'Alpha@net10.0': 1}
 
 ### exit0 during a test
 $ FIXTURE_ALPHA=exit0 notaro-spike run --force -- dotnet test --project Alpha/Alpha.csproj
 Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
-$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (572ms)
-The following exception occurred when running the test module with RunCommand '/usr/share/dotnet/dotnet' and RunArguments 'exec "~/.nuget/packages/notaro.spike.mtp/0.0.1-spike/build/../tools/launcher/Notaro.Spike.Launcher.dll" eyJwYXJ0Ijp7InByb2plY3QiOiIvaG9tZS91c2VyL25vdGFyby9zcGlrZXMvMDA0LXRlc3QtcGxhdGZvcm1zLy53b3JrL210cC0xMS4wLjEwMC1lZGdlcy9BbHBoYS9BbHBoYS5jc3Byb2oiLCJ0Zm0iOiJuZXQxMC4wIiwiY29uZmlndXJhdGlvbiI6IkRlYnVnIiwicGxhdGZvcm0iOiJBbnlDUFUiLCJydW5uZXIiOiJtdHAiLCJhdHRlc3QiOnRydWUsImluc3RydW1lbnRlZCI6dHJ1ZSwic2V0dGluZ3MiOnsicHJvamVjdEFyZ3VtZW50cyI6IiIsImFyZ3VtZW50cyI6IiJ9LCJzZXR0aW5nc1BlbmRpbmciOnRydWV9LCJjbGlQYXJ0aWFsIjpudWxsLCJwbGFudGVkIjpmYWxzZSwiZm9yY2UiOmZhbHNlLCJyb3V0ZSI6IiIsIm5vdGVzIjpudWxsfQ== "$WS/Alpha/bin/Debug/net10.0/Alpha"  --notaro-end ':
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (749ms)
+The following exception occurred when running the test module with RunCommand '/usr/share/dotnet/dotnet' and RunArguments 'exec "~/.nuget/packages/notaro.spike.mtp/0.0.1-spike/build/../tools/launcher/Notaro.Spike.Launcher.dll" eyJwYXJ0Ijp7InByb2plY3QiOiIvaG9tZS91c2VyL25vdGFyby9zcGlrZXMvMDA0LXRlc3QtcGxhdGZvcm1zLy53b3JrL210cC0xMS4wLjEwMC1lZGdlcy9BbHBoYS9BbHBoYS5jc3Byb2oiLCJ0Zm0iOiJuZXQxMC4wIiwiY29uZmlndXJhdGlvbiI6IkRlYnVnIiwicGxhdGZvcm0iOiJBbnlDUFUiLCJydW5uZXIiOiJtdHAiLCJhdHRlc3QiOnRydWUsImluc3RydW1lbnRlZCI6dHJ1ZSwic2V0dGluZ3MiOnsicHJvamVjdEFyZ3VtZW50cyI6IiIsImFyZ3VtZW50cyI6IiJ9LCJzZXR0aW5nc1BlbmRpbmciOnRydWV9LCJjbGlQYXJ0aWFsIjpudWxsLCJtYXlSZXVzZSI6ZmFsc2UsIm9ic3RhY2xlIjpudWxsLCJmb3JjZSI6ZmFsc2UsInJvdXRlIjoiIiwibm90ZXMiOm51bGx9 "$WS/Alpha/bin/Debug/net10.0/Alpha"  --notaro-end':
 
 System.InvalidOperationException: A test session start event was received without a corresponding test session end.
    at Microsoft.DotNet.Cli.Commands.Test.TestApplication.RunAsync(CtrlCCancellationManager ctrlC)
@@ -252,7 +252,7 @@ Test run summary: Failed!
   failed: 0
   succeeded: 0
   skipped: 0
-  duration: 1s 109ms
+  duration: 1s 690ms
 Test run completed with non-success exit code: 1. An unexpected error occurred. See: https://aka.ms/testingplatform/exitcodes
 [exit 1] markers={'Alpha@net10.0': 1}
 
@@ -263,7 +263,7 @@ Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
 Canceling the test session...
 Press Ctrl+C again to force exit.
 
-$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) failed [+0/x0/?0] (20s 648ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) failed [+0/x0/?0] (20s 763ms)
 Exit code: 3
 
 Test run summary: Aborted
@@ -273,14 +273,14 @@ Test run summary: Aborted
   failed: 0
   succeeded: 0
   skipped: 0
-  duration: 21s 124ms
+  duration: 21s 470ms
 Test run completed with non-success exit code: 3. The test session was aborted. See: https://aka.ms/testingplatform/exitcodes
 [exit 3] markers={'Alpha@net10.0': 1}
 
 ### zero tests
 $ notaro-spike run -- dotnet test --project Empty/Empty.csproj
 Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
-$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (314ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (235ms)
 Exit code: 8
 
 Test run summary: Zero tests ran
@@ -288,27 +288,27 @@ Test run summary: Zero tests ran
   failed: 0
   succeeded: 0
   skipped: 0
-  duration: 701ms
+  duration: 570ms
 Test run completed with non-success exit code: 8. No tests ran. See: https://aka.ms/testingplatform/exitcodes
 [exit 8] markers={}
 
 ### filter bypasses existing evidence
 $ notaro-spike run -- dotnet test --project Alpha/Alpha.csproj --filter-method *One
 Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
-$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+1/x0/?0] (843ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+1/x0/?0] (663ms)
 
 Test run summary: Passed!
   total: 1
   failed: 0
   succeeded: 1
   skipped: 0
-  duration: 1s 346ms
+  duration: 1s 162ms
 [exit 0] markers={'Alpha@net10.0': 1}
 
 ### filter matching nothing, evidence present
 $ notaro-spike run -- dotnet test --project Alpha/Alpha.csproj --filter-method *None
 Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
-$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (309ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (547ms)
 Exit code: 8
 
 Test run summary: Zero tests ran
@@ -316,7 +316,7 @@ Test run summary: Zero tests ran
   failed: 0
   succeeded: 0
   skipped: 0
-  duration: 721ms
+  duration: 1s 121ms
 Test run completed with non-success exit code: 8. No tests ran. See: https://aka.ms/testingplatform/exitcodes
 [exit 8] markers={}
 
@@ -324,27 +324,26 @@ Test run completed with non-success exit code: 8. No tests ran. See: https://aka
 $ notaro-spike run -- dotnet test --solution WithEmpty.slnx
 Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
 Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
-$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (186ms)
-$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (171ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (240ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (241ms)
 Exit code: 8
 
-Test run summary: Zero tests ran
-  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (186ms)
-  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (171ms)
+Test run summary: Passed!
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+0/x0/?0] (240ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran [+0/x0/?0] (241ms)
 
   total: 0
   failed: 0
   succeeded: 0
   skipped: 0
-  duration: 802ms
-Test run completed with non-success exit code: 8. No tests ran. See: https://aka.ms/testingplatform/exitcodes
-[exit 8] markers={}
+  duration: 883ms
+[exit 0] markers={}
 
 ### artifact on execution
 $ notaro-spike run -- dotnet test --project Delta/Delta.csproj
 Running tests from $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64)
 HTML test report written to: $WS/TestResults/Delta-linux-net10.0-report.html
-$WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed [+2/x0/?0] (350ms)
+$WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed [+2/x0/?0] (567ms)
 
   In process file artifacts produced:
     - $WS/TestResults/Delta-linux-net10.0-report.html
@@ -354,33 +353,33 @@ Test run summary: Passed!
   failed: 0
   succeeded: 2
   skipped: 0
-  duration: 1s 131ms
+  duration: 1s 452ms
 [exit 0] markers={'Delta@net10.0': 2}
 
 ### artifact on reuse (limitation)
 $ notaro-spike run -- dotnet test --project Delta/Delta.csproj
 Running tests from $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64)
-$WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed [+0/x0/?0] (365ms)
+$WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed [+0/x0/?0] (115ms)
 
 Test run summary: Passed!
   total: 0
   failed: 0
   succeeded: 0
   skipped: 0
-  duration: 664ms
+  duration: 489ms
 [exit 0] markers={}
 
 ### --minimum-expected-tests disables reuse
 $ notaro-spike run -- dotnet test --project Alpha/Alpha.csproj --minimum-expected-tests 1
 Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
-$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (723ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (533ms)
 
 Test run summary: Passed!
   total: 2
   failed: 0
   succeeded: 2
   skipped: 0
-  duration: 1s 121ms
+  duration: 955ms
 [exit 0] markers={'Alpha@net10.0': 2}
 
 ### candidate: exit 0 inside the module
@@ -395,7 +394,7 @@ Test run summary: Failed!
   failed: 0
   succeeded: 0
   skipped: 0
-  duration: 210ms
+  duration: 187ms
 Test run completed with non-success exit code: 1. An unexpected error occurred. See: https://aka.ms/testingplatform/exitcodes
 
 Handshake failures:
@@ -406,14 +405,14 @@ Exit code: 0
 ### response file bypasses reuse
 $ notaro-spike run -- dotnet test --project Alpha/Alpha.csproj @one.rsp
 Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
-$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+1/x0/?0] (651ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+1/x0/?0] (743ms)
 
 Test run summary: Passed!
   total: 1
   failed: 0
   succeeded: 1
   skipped: 0
-  duration: 1s 177ms
+  duration: 1s 305ms
 [exit 0] markers={'Alpha@net10.0': 1}
 
 ### direct executable, xUnit v3
@@ -424,7 +423,7 @@ xUnit.net v3 In-Process Runner v4.0.4+bc682a7565 (64-bit .NET 10.0.16)
 [0m[37m  Starting:    Alpha
 [0m[37m  Finished:    Alpha (ID = 'a766016cebb9c0ba161d4c83878edc62ebf4730a1b0bb90626d129d6ea874841')
 [0m[37m=== TEST EXECUTION SUMMARY ===
-[0m[37m   Alpha  Total: 2, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 0.177s
+[0m[37m   Alpha  Total: 2, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 0.195s
 [0m[0m
 [exit 0] markers={'Alpha@net10.0': 2}
 
@@ -435,20 +434,20 @@ Test run summary: Passed! - $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
   failed: 0
   succeeded: 2
   skipped: 0
-  duration: 335ms
+  duration: 289ms
 [exit 0] markers={'Beta@net10.0': 2}
 
 ### --test-modules
 $ notaro-spike run -- dotnet test --test-modules **/bin/Debug/net10.0/Alpha.dll
 Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
-$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (538ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (528ms)
 
 Test run summary: Passed!
   total: 2
   failed: 0
   succeeded: 2
   skipped: 0
-  duration: 882ms
+  duration: 913ms
 [exit 0] markers={'Alpha@net10.0': 2}
 
 ### dotnet run on a test project
@@ -458,18 +457,18 @@ Test run summary: Zero tests ran - ~/.nuget/packages/notaro.spike.mtp/0.0.1-spik
   failed: 0
   succeeded: 0
   skipped: 0
-  duration: 46ms
+  duration: 77ms
 [exit 0] markers={}
 
 ### configuration is part of identity
 $ notaro-spike run -- dotnet test --project Alpha/Alpha.csproj -c Release
 Running tests from $WS/Alpha/bin/Release/net10.0/Alpha.dll (net10.0|x64)
-$WS/Alpha/bin/Release/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (595ms)
+$WS/Alpha/bin/Release/net10.0/Alpha.dll (net10.0|x64) passed [+2/x0/?0] (802ms)
 
 Test run summary: Passed!
   total: 2
   failed: 0
   succeeded: 2
   skipped: 0
-  duration: 1s 102ms
+  duration: 1s 267ms
 [exit 0] markers={'Alpha@net10.0': 2}

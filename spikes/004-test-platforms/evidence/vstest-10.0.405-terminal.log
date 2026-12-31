@@ -1,0 +1,442 @@
+### baseline: integration not enabled
+$ [interactive terminal] dotnet test All.slnx
+Restore complete (3.7s)
+  Beta net10.0 succeeded (1.1s) → Beta/bin/Debug/net10.0/Beta.dll
+  Alpha net10.0 succeeded (2.1s) → Alpha/bin/Debug/net10.0/Alpha.dll
+  Multi net9.0 succeeded (1.9s) → Multi/bin/Debug/net9.0/Multi.dll
+  Gamma net10.0 succeeded (3.3s) → Gamma/bin/Debug/net10.0/Gamma.dll
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Beta test net10.0 succeeded (2.1s)
+  Multi net10.0 succeeded (1.3s) → Multi/bin/Debug/net10.0/Multi.dll
+  OptOut net10.0 succeeded (1.0s) → OptOut/bin/Debug/net10.0/OptOut.dll
+[xUnit.net 00:00:00.01] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.47]   Discovering: Alpha
+[xUnit.net 00:00:00.81]   Discovered:  Alpha
+[xUnit.net 00:00:00.98]   Starting:    Alpha
+[xUnit.net 00:00:01.17]   Finished:    Alpha
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Alpha test net10.0 succeeded (6.3s)
+[xUnit.net 00:00:00.06] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.46]   Discovering: OptOut
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Gamma test net10.0 succeeded (5.7s)
+[xUnit.net 00:00:00.66]   Discovered:  OptOut
+[xUnit.net 00:00:00.76]   Starting:    OptOut
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Multi test net9.0 succeeded (5.2s)
+[xUnit.net 00:00:01.06]   Finished:    OptOut
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  OptOut test net10.0 succeeded (5.1s)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Multi test net10.0 succeeded (2.7s)
+
+Test summary: total: 12, failed: 0, succeeded: 12, skipped: 0, duration: 9.9s
+Build succeeded in 15.9s
+[exit 0] markers={'OptOut@net10.0': 2, 'Alpha@net10.0': 2, 'Beta@net10.0': 2, 'Multi@net10.0': 2, 'Gamma@net10.0': 2, 'Multi@net9.0': 2}
+
+### cold
+$ [interactive terminal] dotnet test All.slnx
+Restore complete (2.4s)
+  Beta net10.0 succeeded (0.7s) → Beta/bin/Debug/net10.0/Beta.dll
+  Multi net9.0 succeeded (0.7s) → Multi/bin/Debug/net9.0/Multi.dll
+  Gamma net10.0 succeeded (0.8s) → Gamma/bin/Debug/net10.0/Gamma.dll
+  Alpha net10.0 succeeded (0.9s) → Alpha/bin/Debug/net10.0/Alpha.dll
+  Multi net10.0 succeeded (0.2s) → Multi/bin/Debug/net10.0/Multi.dll
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Beta test net10.0 succeeded (2.1s)
+[xUnit.net 00:00:00.04] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.72]   Discovering: Alpha
+[xUnit.net 00:00:00.91]   Discovered:  Alpha
+[xUnit.net 00:00:01.08]   Starting:    Alpha
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Gamma test net10.0 succeeded (3.3s)
+[xUnit.net 00:00:01.40]   Finished:    Alpha
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Multi test net9.0 succeeded (3.3s)
+  OptOut net10.0 succeeded (0.4s) → OptOut/bin/Debug/net10.0/OptOut.dll
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Alpha test net10.0 succeeded (3.8s)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Multi test net10.0 succeeded (2.7s)
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.14]   Discovering: OptOut
+[xUnit.net 00:00:00.25]   Discovered:  OptOut
+[xUnit.net 00:00:00.30]   Starting:    OptOut
+[xUnit.net 00:00:00.46]   Finished:    OptOut
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  OptOut test net10.0 succeeded (1.8s)
+
+Test summary: total: 12, failed: 0, succeeded: 12, skipped: 0, duration: 5.8s
+Build succeeded in 10.0s
+[exit 0] markers={'OptOut@net10.0': 2, 'Alpha@net10.0': 2, 'Beta@net10.0': 2, 'Multi@net10.0': 2, 'Gamma@net10.0': 2, 'Multi@net9.0': 2}
+
+### reproduced: ordinary message, default terminal
+$ [interactive terminal] dotnet test Pair.slnx -p:NotaroSpikeReporting=message
+Restore complete (1.3s)
+  Alpha net10.0 succeeded (0.3s) → Alpha/bin/Debug/net10.0/Alpha.dll
+  Beta net10.0 succeeded (0.4s) → Beta/bin/Debug/net10.0/Beta.dll
+
+Build succeeded in 2.3s
+[exit 0] markers={}
+
+### reproduced: ordinary message, --tl:off
+$ [interactive terminal] dotnet test Pair.slnx -p:NotaroSpikeReporting=message --tl:off
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+  Notaro: reused attestation for Alpha (net10.0); tests were not executed.
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
+  Notaro: reused attestation for Beta (net10.0); tests were not executed.
+[exit 0] markers={}
+
+### warm
+$ [interactive terminal] dotnet test All.slnx
+Restore complete (2.1s)
+  Alpha net10.0 succeeded (0.5s) → Alpha/bin/Debug/net10.0/Alpha.dll
+  Beta net10.0 succeeded (0.6s) → Beta/bin/Debug/net10.0/Beta.dll
+  Multi net9.0 succeeded (0.5s) → Multi/bin/Debug/net9.0/Multi.dll
+  Gamma net10.0 succeeded (0.7s) → Gamma/bin/Debug/net10.0/Gamma.dll
+  Multi net10.0 succeeded (0.2s) → Multi/bin/Debug/net10.0/Multi.dll
+  OptOut net10.0 succeeded (0.2s) → OptOut/bin/Debug/net10.0/OptOut.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.26]   Discovering: OptOut
+[xUnit.net 00:00:00.47]   Discovered:  OptOut
+[xUnit.net 00:00:00.59]   Starting:    OptOut
+[xUnit.net 00:00:00.82]   Finished:    OptOut
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  OptOut test net10.0 succeeded (2.9s)
+
+Test summary: total: 2, failed: 0, succeeded: 2, skipped: 0, duration: 2.9s
+Build succeeded in 7.0s
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0], Gamma [net10.0], Multi [net10.0], Multi [net9.0]; tests were not executed.
+[exit 0] markers={'OptOut@net10.0': 2}
+
+### warm, second time
+$ [interactive terminal] dotnet test All.slnx
+Restore complete (2.1s)
+  Gamma net10.0 succeeded (0.7s) → Gamma/bin/Debug/net10.0/Gamma.dll
+  Beta net10.0 succeeded (0.6s) → Beta/bin/Debug/net10.0/Beta.dll
+  Multi net9.0 succeeded (0.6s) → Multi/bin/Debug/net9.0/Multi.dll
+  Alpha net10.0 succeeded (0.9s) → Alpha/bin/Debug/net10.0/Alpha.dll
+  OptOut net10.0 succeeded (0.2s) → OptOut/bin/Debug/net10.0/OptOut.dll
+  Multi net10.0 succeeded (0.4s) → Multi/bin/Debug/net10.0/Multi.dll
+[xUnit.net 00:00:00.01] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.32]   Discovering: OptOut
+[xUnit.net 00:00:00.43]   Discovered:  OptOut
+[xUnit.net 00:00:00.48]   Starting:    OptOut
+[xUnit.net 00:00:00.64]   Finished:    OptOut
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  OptOut test net10.0 succeeded (2.5s)
+
+Test summary: total: 2, failed: 0, succeeded: 2, skipped: 0, duration: 2.4s
+Build succeeded in 6.6s
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0], Gamma [net10.0], Multi [net10.0], Multi [net9.0]; tests were not executed.
+[exit 0] markers={'OptOut@net10.0': 2}
+
+### mixed
+$ [interactive terminal] dotnet test All.slnx
+Restore complete (2.8s)
+  Beta net10.0 succeeded (0.9s) → Beta/bin/Debug/net10.0/Beta.dll
+  Multi net9.0 succeeded (0.4s) → Multi/bin/Debug/net9.0/Multi.dll
+  Gamma net10.0 succeeded (1.5s) → Gamma/bin/Debug/net10.0/Gamma.dll
+  Alpha net10.0 succeeded (1.5s) → Alpha/bin/Debug/net10.0/Alpha.dll
+  Multi net10.0 succeeded (0.3s) → Multi/bin/Debug/net10.0/Multi.dll
+  OptOut net10.0 succeeded (0.2s) → OptOut/bin/Debug/net10.0/OptOut.dll
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Beta test net10.0 succeeded (2.3s)
+[xUnit.net 00:00:00.02] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.13]   Discovering: OptOut
+[xUnit.net 00:00:00.17]   Discovered:  OptOut
+[xUnit.net 00:00:00.19]   Starting:    OptOut
+[xUnit.net 00:00:00.29]   Finished:    OptOut
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  OptOut test net10.0 succeeded (2.0s)
+
+Test summary: total: 4, failed: 0, succeeded: 4, skipped: 0, duration: 2.9s
+Build succeeded in 8.1s
+Notaro: reused attestation for Alpha [net10.0], Gamma [net10.0], Multi [net10.0], Multi [net9.0]; tests were not executed.
+[exit 0] markers={'OptOut@net10.0': 2, 'Beta@net10.0': 2}
+
+### every part reused
+$ [interactive terminal] dotnet test Pair.slnx
+Restore complete (1.3s)
+  Alpha net10.0 succeeded (0.2s) → Alpha/bin/Debug/net10.0/Alpha.dll
+  Beta net10.0 succeeded (0.4s) → Beta/bin/Debug/net10.0/Beta.dll
+
+Build succeeded in 2.2s
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### only opted-out
+$ [interactive terminal] dotnet test OptOut/OptOut.csproj
+Restore complete (0.4s)
+  OptOut net10.0 succeeded (0.2s) → OptOut/bin/Debug/net10.0/OptOut.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.13]   Discovering: OptOut
+[xUnit.net 00:00:00.19]   Discovered:  OptOut
+[xUnit.net 00:00:00.24]   Starting:    OptOut
+[xUnit.net 00:00:00.30]   Finished:    OptOut
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  OptOut test net10.0 succeeded (1.0s)
+
+Test summary: total: 2, failed: 0, succeeded: 2, skipped: 0, duration: 1.0s
+Build succeeded in 1.9s
+[exit 0] markers={'OptOut@net10.0': 2}
+
+### fresh failure beside reuse
+$ [interactive terminal] FIXTURE_BETA=fail dotnet test Pair.slnx
+Restore complete (1.2s)
+  Alpha net10.0 succeeded (0.3s) → Alpha/bin/Debug/net10.0/Alpha.dll
+  Beta net10.0 succeeded (0.3s) → Beta/bin/Debug/net10.0/Beta.dll
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Beta test net10.0 failed with 2 error(s) (0.8s)
+    $WS/common/Fixture.cs(21): error TESTERROR:
+      One (13ms): Error Message: Test method BetaTests.One threw exception:
+      System.Exception: deliberate failure
+      Stack Trace:
+         at Fixture.Run(String test) in $WS/common/Fixture.cs:line 21
+         at BetaTests.One() in $WS/Beta/Tests.cs:line 3
+         at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+         at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+    $WS/common/Fixture.cs(21): error TESTERROR:
+      Two (1ms): Error Message: Test method BetaTests.Two threw exception:
+      System.Exception: deliberate failure
+      Stack Trace:
+         at Fixture.Run(String test) in $WS/common/Fixture.cs:line 21
+         at BetaTests.Two() in $WS/Beta/Tests.cs:line 3
+         at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+         at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Test summary: total: 2, failed: 2, succeeded: 0, skipped: 0, duration: 0.8s
+Build failed with 2 error(s) in 2.8s
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
+[exit 1] markers={'Beta@net10.0': 2}
+
+### every part reused, --tl:on
+$ [interactive terminal] dotnet test Pair.slnx --tl:on
+Restore complete (1.0s)
+  Alpha net10.0 succeeded (0.2s) → Alpha/bin/Debug/net10.0/Alpha.dll
+  Beta net10.0 succeeded (0.2s) → Beta/bin/Debug/net10.0/Beta.dll
+
+Build succeeded in 1.7s
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### every part reused, --tl:off
+$ [interactive terminal] dotnet test Pair.slnx --tl:off
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### every part reused, redirected output
+$ dotnet test Pair.slnx
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### every part reused, redirected output, --tl:on
+$ dotnet test Pair.slnx --tl:on
+]9;4;3;\Restore complete (1.4s)
+  Beta [36;1mnet10.0[m [32;1msucceeded[m (0.3s) → ]8;;file://$WS/Beta/bin/Debug/net10.0\Beta/bin/Debug/net10.0/Beta.dll]8;;\
+  Alpha [36;1mnet10.0[m [32;1msucceeded[m (0.4s) → ]8;;file://$WS/Alpha/bin/Debug/net10.0\Alpha/bin/Debug/net10.0/Alpha.dll]8;;\
+
+Build [32;1msucceeded[m in 2.4s
+]9;4;0;\Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### every part reused, quiet verbosity
+$ [interactive terminal] dotnet test Pair.slnx -v:q
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### baseline, -warnaserror
+$ [interactive terminal] dotnet test Alpha/Alpha.csproj -warnaserror
+Restore complete (0.5s)
+  Alpha net10.0 succeeded (0.2s) → Alpha/bin/Debug/net10.0/Alpha.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.13]   Discovering: Alpha
+[xUnit.net 00:00:00.17]   Discovered:  Alpha
+[xUnit.net 00:00:00.20]   Starting:    Alpha
+[xUnit.net 00:00:00.31]   Finished:    Alpha
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Alpha test net10.0 succeeded (1.1s)
+
+Test summary: total: 2, failed: 0, succeeded: 2, skipped: 0, duration: 1.1s
+Build succeeded in 2.4s
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### engine unavailable before the decision, -warnaserror
+$ [interactive terminal] NOTARO_SPIKE_FAULT=begin dotnet test Alpha/Alpha.csproj -warnaserror
+Restore complete (0.5s)
+  Alpha net10.0 succeeded (0.3s) → Alpha/bin/Debug/net10.0/Alpha.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.08]   Discovering: Alpha
+[xUnit.net 00:00:00.13]   Discovered:  Alpha
+[xUnit.net 00:00:00.16]   Starting:    Alpha
+[xUnit.net 00:00:00.24]   Finished:    Alpha
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Alpha test net10.0 succeeded (1.2s)
+
+Test summary: total: 2, failed: 0, succeeded: 2, skipped: 0, duration: 1.1s
+Build succeeded in 2.3s
+Notaro: warning: Alpha [net10.0]: tests run without Notaro, no evidence is recorded (injected fault in 'begin')
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### engine fails after the tests, -warnaserror
+$ [interactive terminal] NOTARO_SPIKE_FAULT=complete dotnet test Alpha/Alpha.csproj -warnaserror
+Restore complete (0.4s)
+  Alpha net10.0 succeeded (0.2s) → Alpha/bin/Debug/net10.0/Alpha.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.09]   Discovering: Alpha
+[xUnit.net 00:00:00.12]   Discovered:  Alpha
+[xUnit.net 00:00:00.14]   Starting:    Alpha
+[xUnit.net 00:00:00.21]   Finished:    Alpha
+Notaro: warning: the outcome could not be recorded (injected fault in 'complete')
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Alpha test net10.0 succeeded (0.9s)
+
+Test summary: total: 2, failed: 0, succeeded: 2, skipped: 0, duration: 0.9s
+Build succeeded in 2.0s
+Notaro: warning: Alpha [net10.0]: the outcome could not be recorded (injected fault in 'complete')
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### engine unavailable and tests fail, -warnaserror
+$ [interactive terminal] NOTARO_SPIKE_FAULT=begin FIXTURE_ALPHA=fail dotnet test Alpha/Alpha.csproj -warnaserror
+Restore complete (0.5s)
+  Alpha net10.0 succeeded (0.2s) → Alpha/bin/Debug/net10.0/Alpha.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.08]   Discovering: Alpha
+[xUnit.net 00:00:00.12]   Discovered:  Alpha
+[xUnit.net 00:00:00.17]   Starting:    Alpha
+[xUnit.net 00:00:00.22]     AlphaTests.One [FAIL]
+[xUnit.net 00:00:00.22]       System.Exception : deliberate failure
+[xUnit.net 00:00:00.23]       Stack Trace:
+[xUnit.net 00:00:00.23]         $WS/common/Fixture.cs(21,0): at Fixture.Run(String test)
+[xUnit.net 00:00:00.23]         $WS/Alpha/Tests.cs(2,0): at AlphaTests.One()
+[xUnit.net 00:00:00.23]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:00.23]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:00.25]     AlphaTests.Two [FAIL]
+[xUnit.net 00:00:00.25]       System.Exception : deliberate failure
+[xUnit.net 00:00:00.25]       Stack Trace:
+[xUnit.net 00:00:00.25]         $WS/common/Fixture.cs(21,0): at Fixture.Run(String test)
+[xUnit.net 00:00:00.25]         $WS/Alpha/Tests.cs(2,0): at AlphaTests.Two()
+[xUnit.net 00:00:00.25]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:00.25]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:00.25]   Finished:    Alpha
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Alpha test net10.0 failed with 2 error(s) (0.9s)
+    $WS/common/Fixture.cs(21): error TESTERROR:
+      AlphaTests.One (2ms): Error Message: System.Exception : deliberate failure
+      Stack Trace:
+         at Fixture.Run(String test) in $WS/common/Fixture.cs:line 21
+         at AlphaTests.One() in $WS/Alpha/Tests.cs:line 2
+         at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+         at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+    $WS/common/Fixture.cs(21): error TESTERROR:
+      AlphaTests.Two (< 1ms): Error Message: System.Exception : deliberate failure
+      Stack Trace:
+         at Fixture.Run(String test) in $WS/common/Fixture.cs:line 21
+         at AlphaTests.Two() in $WS/Alpha/Tests.cs:line 2
+         at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+         at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Test summary: total: 2, failed: 2, succeeded: 0, skipped: 0, duration: 0.9s
+Build failed with 2 error(s) in 2.0s
+Notaro: warning: Alpha [net10.0]: tests run without Notaro, no evidence is recorded (injected fault in 'begin')
+[exit 1] markers={'Alpha@net10.0': 2}
+
+### no root hook, so nobody can print: default terminal
+$ [interactive terminal] dotnet test Pair.slnx -p:NoRootHook=true
+Restore complete (0.8s)
+  Beta net10.0 succeeded (0.1s) → Beta/bin/Debug/net10.0/Beta.dll
+  Alpha net10.0 succeeded (0.2s) → Alpha/bin/Debug/net10.0/Alpha.dll
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Beta test net10.0 succeeded (1.2s)
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.09]   Discovering: Alpha
+[xUnit.net 00:00:00.16]   Discovered:  Alpha
+[xUnit.net 00:00:00.20]   Starting:    Alpha
+[xUnit.net 00:00:00.35]   Finished:    Alpha
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Alpha test net10.0 succeeded (1.6s)
+
+Test summary: total: 4, failed: 0, succeeded: 4, skipped: 0, duration: 1.8s
+Build succeeded in 3.1s
+[exit 0] markers={'Alpha@net10.0': 2, 'Beta@net10.0': 2}
+
+### no root hook: redirected output
+$ dotnet test Pair.slnx -p:NoRootHook=true
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
+  Notaro: reused attestation for Alpha (net10.0); tests were not executed.
+  Notaro: reused attestation for Beta (net10.0); tests were not executed.
+[exit 0] markers={}
+
+### MSBuild server on
+$ [interactive terminal] DOTNET_CLI_USE_MSBUILD_SERVER=1 dotnet test Pair.slnx
+Restore complete (1.4s)
+  Alpha net10.0 succeeded (0.2s) → Alpha/bin/Debug/net10.0/Alpha.dll
+  Beta net10.0 succeeded (0.3s) → Beta/bin/Debug/net10.0/Beta.dll
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
+
+Build succeeded in 2.3s
+[exit 0] markers={}
+
+### MSBuild server off
+$ [interactive terminal] DOTNET_CLI_USE_MSBUILD_SERVER=0 dotnet test Pair.slnx
+Restore complete (0.7s)
+  Beta net10.0 succeeded (0.1s) → Beta/bin/Debug/net10.0/Beta.dll
+  Alpha net10.0 succeeded (0.2s) → Alpha/bin/Debug/net10.0/Alpha.dll
+
+Build succeeded in 1.3s
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### reuse line on screen, 15 repetitions
+$ [interactive terminal] DOTNET_CLI_USE_MSBUILD_SERVER=0 dotnet test Pair.slnx
+Restore complete (0.7s)
+  Beta net10.0 succeeded (0.1s) → Beta/bin/Debug/net10.0/Beta.dll
+  Alpha net10.0 succeeded (0.2s) → Alpha/bin/Debug/net10.0/Alpha.dll
+
+Build succeeded in 1.3s
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
+[exit 0] markers={}
+
+### candidate: TLTESTOUTPUT message
+$ [interactive terminal] dotnet test Pair.slnx -p:NotaroSpikeReporting=extended
+Restore complete (0.7s)
+  Beta net10.0 succeeded (0.1s) → Beta/bin/Debug/net10.0/Beta.dll
+Notaro: reused attestation for Beta (net10.0); tests were not executed.
+  Beta test net10.0 succeeded (0.0s)
+  Alpha net10.0 succeeded (0.2s) → Alpha/bin/Debug/net10.0/Alpha.dll
+Notaro: reused attestation for Alpha (net10.0); tests were not executed.
+  Alpha test net10.0 succeeded (0.0s)
+
+Build succeeded in 1.3s
+[exit 0] markers={}
+
+### candidate: logger in Directory.Build.rsp
+$ [interactive terminal] dotnet test Pair.slnx -p:NotaroSpikeReporting=message
+Restore complete (0.6s)
+  Beta net10.0 succeeded (0.0s) → Beta/bin/Debug/net10.0/Beta.dll
+  Alpha net10.0 succeeded (0.2s) → Alpha/bin/Debug/net10.0/Alpha.dll
+
+Build succeeded in 1.3s
+[logger] Notaro: reused attestation for Alpha (net10.0); tests were not executed.
+[logger] Notaro: reused attestation for Beta (net10.0); tests were not executed.
+[exit 0] markers={}
+
+### candidate: the same logger, file missing
+$ dotnet build Lib/Lib.csproj
+MSBUILD : error MSB1021: Cannot create an instance of the logger BuildLogger. Could not load file or assembly 'missing/BuildLogger.dll'. The system cannot find the file specified.
+
+Switch: BuildLogger,missing/BuildLogger.dll
+[exit 1] markers={}

@@ -13,11 +13,11 @@
    "Multi@net9.0": 2
   },
   "parts": {
-   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
    "Multi@net9.0": "miss succeeded recorded total=2 failed=0 exit=None",
-   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
-   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
    "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
    "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None"
   },
   "composition": {
@@ -42,12 +42,12 @@
    "OptOut@net10.0": 2
   },
   "parts": {
-   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
    "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
    "Multi@net10.0": "hit reused none total=None failed=None exit=None",
-   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
    "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
-   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None"
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
   },
   "composition": {
    "registered": false,
@@ -68,12 +68,12 @@
    "OptOut@net10.0": 2
   },
   "parts": {
-   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
    "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
    "Multi@net10.0": "hit reused none total=None failed=None exit=None",
-   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
    "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
-   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None"
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
   },
   "composition": {
    "registered": false,
@@ -93,12 +93,12 @@
    "Beta@net10.0": 2
   },
   "parts": {
-   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
    "Multi@net9.0": "hit reused none total=None failed=None exit=None",
    "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
    "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
-   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
-   "Multi@net10.0": "hit reused none total=None failed=None exit=None"
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None"
   },
   "composition": {
    "registered": false,

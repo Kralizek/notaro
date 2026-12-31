@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Runs the spike's experiment matrix for one platform/SDK/group and records observations.
 
-    experiments.py vstest|mtp SDK_VERSION reuse|edges|topology|standalone|failures|local
+    experiments.py vstest|mtp SDK_VERSION reuse|edges|topology|standalone|failures|local|terminal|exitcodes
 
 A check passes when the observation matches what the report claims, including claimed limitations.
 Execution is judged by marker files the tests write, never by exit status alone.
 """
-import json, os, re, shutil, signal, subprocess, sys, time
+import json, os, re, shlex, shutil, signal, subprocess, sys, time
 from pathlib import Path
 
 PLATFORM, SDK, GROUP = sys.argv[1:4]
@@ -19,6 +19,9 @@ MAJOR = int(SDK.split(".")[0])
 OLD, NEW, TFM = f"net{MAJOR-1}.0", f"net{MAJOR}.0", "net10.0"
 ALL = {f"Alpha@{TFM}", f"Beta@{TFM}", f"Gamma@{TFM}", f"OptOut@{TFM}", f"Multi@{OLD}", f"Multi@{NEW}"} | ({f"Delta@{TFM}"} if MTP else set())
 OPT = {f"OptOut@{TFM}"}
+# SDK 11 needs the complete module list before it can reuse anything on MTP; the hook cannot provide it everywhere.
+REUSE_BLIND = not (MTP and MAJOR >= 11)
+SALT = os.environ["MSBUILDNODEHANDSHAKESALT"] = f"{PLATFORM}-{SDK}-{GROUP}"
 results, log = [], []
 
 
@@ -29,16 +32,41 @@ def proj(name, p=None): return (["--project"] if MTP else []) + [f"{name}/{p or 
 def clean(text): return text.replace(str(WS), "$WS").replace(str(HERE), "$SPIKE").replace(str(Path.home()), "~")
 
 
+def in_terminal(command, env, cwd):
+    """Runs in a real terminal (tmux) and returns what is on screen and in the scrollback at the end, not the raw bytes."""
+    script, status, name = WS / "terminal.sh", WS / "terminal.exit", f"notaro-spike-{os.getpid()}-{time.monotonic_ns()}"
+    status.unlink(missing_ok=True)
+    exports = "".join(f"export {k}={shlex.quote(v)}\n" for k, v in env.items() if k not in ("TERM", "TMUX") and re.fullmatch(r"\w+", k))
+    script.write_text(f"{exports}cd {shlex.quote(str(cwd))}\n{shlex.join(command)}\necho $? > {status}.tmp; mv {status}.tmp {status}; sleep 60\n")
+    tmux = lambda *a: subprocess.run(["tmux", "-L", name, "-f", "/dev/null", *a], capture_output=True, text=True)
+    started = tmux("set-option", "-g", "default-terminal", "xterm-256color", ";", "new-session", "-d", "-x", "200", "-y", "60", f"bash {script}")
+    if started.returncode or tmux("has-session").returncode: raise RuntimeError(f"terminal did not start: {started.stderr}")
+    deadline = time.time() + 100
+    while not status.exists() and time.time() < deadline: time.sleep(.2)
+    time.sleep(.3)
+    screen = "\n".join(l.rstrip() for l in tmux("capture-pane", "-p", "-J", "-S", "-").stdout.splitlines()).rstrip()
+    if not status.exists(): screen += "\n[runner: timed out]\n" + subprocess.run(["ps", "-eo", "pid,ppid,etimes,args"], capture_output=True, text=True).stdout
+    tmux("kill-server")
+    script.unlink()  # holds a copy of the environment
+    return (int(status.read_text()) if status.exists() else -1), screen
+
+
 class Run:
-    def __init__(self, cmd, state=None, force=False, env=None, standalone=False, cancel_on=None, reuse_nodes=False, on_marker=lambda p: os.killpg(p.pid, signal.SIGINT), cwd=None):
+    def __init__(self, cmd, state=None, force=False, env=None, standalone=False, cancel_on=None, on_marker=lambda p: os.killpg(p.pid, signal.SIGINT), cwd=None, tty=False):
         shutil.rmtree(MARKERS, ignore_errors=True); MARKERS.mkdir()
         for d in ("journal", "observed"): shutil.rmtree(STATE / d, ignore_errors=True)
         summary = WS / "summary.json"; summary.unlink(missing_ok=True)
         e = {**{k: v for k, v in os.environ.items() if k != "NOTARO_SPIKE_ENDPOINT"}, "FIXTURE_MARKERS": str(MARKERS), **(env or {})}
-        if not reuse_nodes: e["MSBUILDDISABLENODEREUSE"] = "1"
+        # Real SDK defaults: nodes are reused, and SDK 11 builds in the MSBuild server. The salt gives each group its own nodes.
+        e["MSBUILDNODEHANDSHAKESALT"] = SALT
         full = cmd if standalone else TOOL + ["run", "--state", str(state or STATE), "--summary", str(summary)] + (["--force"] if force else []) + ["--"] + cmd
-        self.cmd = (f"cd {cwd} && " if cwd else "") + clean(" ".join([*(f"{k}={v}" for k, v in (env or {}).items()), *(["notaro-spike run" + (" --force" if force else "") + " --"] if not standalone else []), *cmd]))
-        p = subprocess.Popen(full, cwd=WS / (cwd or ""), env=e, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        self.cmd = ("[interactive terminal] " if tty else "") + (f"cd {cwd} && " if cwd else "") + clean(" ".join([*(f"{k}={v}" for k, v in (env or {}).items()), *(["notaro-spike run" + (" --force" if force else "") + " --"] if not standalone else []), *cmd]))
+        if tty: self.exit, self.out = in_terminal(full, e, WS / (cwd or ""))
+        else: self.execute(full, e, WS / (cwd or ""), cancel_on, on_marker)
+        self.collect(summary, standalone)
+
+    def execute(self, full, e, cwd, cancel_on, on_marker):
+        p = subprocess.Popen(full, cwd=cwd, env=e, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
         if cancel_on:
             deadline = time.time() + 90
             while not (MARKERS / cancel_on).exists() and time.time() < deadline and p.poll() is None: time.sleep(.2)
@@ -47,6 +75,8 @@ class Run:
         except subprocess.TimeoutExpired:
             os.killpg(p.pid, signal.SIGKILL); self.out, _ = p.communicate(); self.out += "\n[runner: timed out]"
         self.exit = p.returncode
+
+    def collect(self, summary, standalone):
         self.markers = {m.name: len(list(m.iterdir())) for m in MARKERS.iterdir()}
         s = json.loads(summary.read_text()) if summary.exists() else {"parts": [], "composition": {"registered": False, "reason": "no summary"}, "events": []}
         self.summary = s
@@ -143,7 +173,7 @@ def edges():
     control = Run(T + proj("Alpha") + none, standalone=True)
     record("filter matching nothing, evidence present", r := Run(T + proj("Alpha") + none), ("same exit code as without Notaro", r.exit == control.exit), ("no evidence", r.of("evidence") == {f"Alpha@{TFM}": "none"}))
     control = Run(T + sln("WithEmpty.slnx"), standalone=True)
-    record("reused part next to a genuinely empty project", r := Run(T + sln("WithEmpty.slnx")), (f"without Notaro: exit {control.exit}; with reuse: exit {r.exit}", r.exit == (8 if MTP else 0)), ("no evidence for the empty project", r.of("evidence").get(f"Empty@{TFM}") == "none"))
+    record("reused part next to a genuinely empty project", r := Run(T + sln("WithEmpty.slnx")), (f"same exit code as without Notaro ({control.exit})", r.exit == control.exit), ("Alpha reused", f"Alpha@{TFM}" not in r.ran), ("no evidence for the empty project", r.of("evidence").get(f"Empty@{TFM}") == "none"))
     if not MTP:
         (WS / "plain.runsettings").write_text("<RunSettings><RunConfiguration><MaxCpuCount>1</MaxCpuCount></RunConfiguration></RunSettings>")
         (WS / "filter.runsettings").write_text("<RunSettings><RunConfiguration><TestCaseFilter>FullyQualifiedName~One</TestCaseFilter></RunConfiguration></RunSettings>")
@@ -179,10 +209,10 @@ def edges():
 
 
 def repeat_and_modes(T, ids):
-    record("--no-build, reuse", r := Run(T + sln("All.slnx") + ["--no-build"]), ("composition " + ("unavailable" if MTP else "complete"), (not r.comp["registered"]) if MTP else set(r.declared) == ALL), ("Alpha reused", r.of("outcome").get(f"Alpha@{TFM}") == "reused"))
+    record("--no-build, reuse", r := Run(T + sln("All.slnx") + ["--no-build"]), ("composition " + ("unavailable" if MTP else "complete"), (not r.comp["registered"]) if MTP else set(r.declared) == ALL), ("Alpha reused" if REUSE_BLIND else "SDK 11: Alpha not reused, modules unknown in advance", (r.of("outcome").get(f"Alpha@{TFM}") == "reused") == REUSE_BLIND))
     record("--no-restore, reuse", r := Run(T + sln("All.slnx") + ["--no-restore"]), ("composition complete", set(r.declared) == ALL), ("Alpha reused", r.of("outcome").get(f"Alpha@{TFM}") == "reused"))
-    record("persistent MSBuild nodes", r := Run(T + sln("All.slnx"), reuse_nodes=True), ("asked again through the new endpoint", set(r.parts) == ALL))
-    record("persistent MSBuild nodes, second invocation", r := Run(T + sln("All.slnx"), reuse_nodes=True), ("asked again through the new endpoint", set(r.parts) == ALL), ("only opted-out executed", r.ran == OPT))
+    record("persistent MSBuild nodes", r := Run(T + sln("All.slnx")), ("asked again through the new endpoint", set(r.parts) == ALL))
+    record("persistent MSBuild nodes, second invocation", r := Run(T + sln("All.slnx")), ("asked again through the new endpoint", set(r.parts) == ALL), ("only opted-out executed", r.ran == OPT))
     record("standalone (no parent)", r := Run(T + sln("All.slnx"), standalone=True), ("exit 0", r.exit == 0), ("everything executed", r.markers == dict.fromkeys(ALL, 2)), ("no Notaro output", "Notaro:" not in r.out))
     anomalies = []
     for i in range(5):
@@ -231,10 +261,11 @@ def topology():
     csproj.write_text(original)
 
 
-from standalone import standalone, failures, local  # noqa: E402  (uses the helpers above)
+from standalone import standalone, failures, local  # noqa: E402  (these use the helpers above)
+from reporting import terminal, exitcodes  # noqa: E402
 
 print(f"== {PLATFORM} {SDK} {GROUP}", flush=True)
-{"reuse": reuse, "edges": edges, "topology": topology, "standalone": standalone, "failures": failures, "local": local}[GROUP]()
+{"reuse": reuse, "edges": edges, "topology": topology, "standalone": standalone, "failures": failures, "local": local, "terminal": terminal, "exitcodes": exitcodes}[GROUP]()
 subprocess.run(["dotnet", "build-server", "shutdown", "--msbuild"], cwd=WS, capture_output=True)
 out = HERE / "evidence"; out.mkdir(exist_ok=True)
 (out / f"{PLATFORM}-{SDK}-{GROUP}.json").write_text(json.dumps(results, indent=1) + "\n")

@@ -4,12 +4,24 @@
   <UsingTask TaskName="Notaro.Spike.Tasks.BeginVSTest" AssemblyFile="$(NotaroSpikeTasks)" />
   <UsingTask TaskName="Notaro.Spike.Tasks.CompleteVSTest" AssemblyFile="$(NotaroSpikeTasks)" />
 
+  <UsingTask TaskName="Notaro.Spike.Tasks.LogTestOutput" AssemblyFile="$(NotaroSpikeTasks)" />
+
+  <PropertyGroup>
+    <!-- "message" and "extended" exist only to compare alternatives. -->
+    <NotaroSpikeReporting Condition="'$(NotaroSpikeReporting)' == ''">exit</NotaroSpikeReporting>
+    <!-- The same property the SDK's VSTest targets use to recognise the terminal logger. -->
+    <_NotaroMessagesVisible>true</_NotaroMessagesVisible>
+    <_NotaroMessagesVisible Condition="'$(_MSBUILDTLENABLED)' == '1' or $(VSTestVerbosity.StartsWith('q'))">false</_NotaroMessagesVisible>
+  </PropertyGroup>
+
   <Target Name="_NotaroBeforeVSTest" BeforeTargets="VSTest" DependsOnTargets="_NotaroDescribe"
           Condition="'$(_NotaroActive)' == 'true' and '$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true'">
-    <Notaro.Spike.Tasks.BeginVSTest Part="@(_NotaroDescribed)" Route="$(_NotaroRoute)" Force="$([MSBuild]::ValueOrDefault('$(NotaroSpikeForce)', 'false'))">
+    <Notaro.Spike.Tasks.BeginVSTest Part="@(_NotaroDescribed)" Route="$(_NotaroRoute)" Session="$(VSTestSessionCorrelationId)"
+                                    MessagesVisible="$(_NotaroMessagesVisible)" Reporting="$(NotaroSpikeReporting)" Force="$([MSBuild]::ValueOrDefault('$(NotaroSpikeForce)', 'false'))">
       <Output TaskParameter="PartId" PropertyName="_NotaroPartId" />
       <Output TaskParameter="Decision" PropertyName="_NotaroDecision" />
       <Output TaskParameter="EncodedRoute" PropertyName="_NotaroEncodedRoute" />
+      <Output TaskParameter="ReportByMessage" PropertyName="_NotaroReportByMessage" />
     </Notaro.Spike.Tasks.BeginVSTest>
 
     <!-- Execute: leave VSTest alone, only add an observing logger. -->
@@ -25,12 +37,17 @@
     <PropertyGroup Condition="'$(_NotaroDecision)' == 'reuse'">
       <IsTestProject>false</IsTestProject>
     </PropertyGroup>
-    <Message Importance="High" Condition="'$(_NotaroDecision)' == 'reuse'"
-             Text="Notaro: reused attestation for $(MSBuildProjectName) ($(TargetFramework)); tests were not executed." />
+    <PropertyGroup>
+      <_NotaroReuseText>Notaro: reused attestation for $(MSBuildProjectName) ($(TargetFramework)); tests were not executed.</_NotaroReuseText>
+    </PropertyGroup>
+    <Message Importance="High" Text="$(_NotaroReuseText)"
+             Condition="'$(_NotaroDecision)' == 'reuse' and '$(_NotaroReportByMessage)' == 'true' and '$(NotaroSpikeReporting)' != 'extended'" />
+    <CallTarget Targets="_TestRunStart" Condition="'$(_NotaroDecision)' == 'reuse' and '$(NotaroSpikeReporting)' == 'extended'" />
+    <Notaro.Spike.Tasks.LogTestOutput Text="$(_NotaroReuseText)" Condition="'$(_NotaroDecision)' == 'reuse' and '$(NotaroSpikeReporting)' == 'extended'" />
   </Target>
 
   <!-- Runs only when VSTest succeeded; its absence is the "process failed" signal. -->
   <Target Name="_NotaroAfterVSTest" AfterTargets="VSTest" Condition="'$(_NotaroPartId)' != '' and '$(_NotaroDecision)' != 'reuse'">
-    <Notaro.Spike.Tasks.CompleteVSTest PartId="$(_NotaroPartId)" Route="$(_NotaroRoute)" />
+    <Notaro.Spike.Tasks.CompleteVSTest PartId="$(_NotaroPartId)" Name="$(MSBuildProjectName) [$(TargetFramework)]" Session="$(VSTestSessionCorrelationId)" Route="$(_NotaroRoute)" />
   </Target>
 </Project>

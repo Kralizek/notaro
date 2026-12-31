@@ -43,7 +43,7 @@ def standalone():
     record("mixed", r := plain(T + sln("All.slnx")), ("exit 0", r.exit == 0), ("only miss and opted-out executed", r.ran == OPT | {B}), ("evidence complete again", set(stored()) == ALL - OPT), ("Beta not reported as reused", reported(r) == names(ALL - OPT - {B})))
     record("every part reused", r := plain(T + sln("Pair.slnx")), ("nothing executed", not r.ran), ("exit 0", r.exit == 0), ("output names both", reported(r) == names({A, B})))
     if not MTP:
-        record("reuse message under the terminal logger", r := plain(T + proj("Alpha") + ["--tl:on"]), ("reused", not r.ran and r.exit == 0), (LIMIT_TL, (reported(r) == set()) == TL_SILENT))
+        record("reuse message under the terminal logger", r := plain(T + proj("Alpha") + ["--tl:on"]), ("reused", not r.ran and r.exit == 0), ("output names the reused part", reported(r) == {("Alpha", TFM)}))
     record("started from a subdirectory", r := plain(T, cwd="Alpha"), ("same identity, reused", not r.ran and ids(r) == {A: ids(cold)[A]}), ("exit 0", r.exit == 0))
     record("one TFM of a multi-targeted project", r := plain(T + proj("Multi") + ["-f", NEW]), ("only that part consulted, reused", not r.ran and set(r.parts) == {f"Multi@{NEW}"}), ("exit 0", r.exit == 0))
 
@@ -63,7 +63,7 @@ def standalone():
     for i in range(4):  # the same MSBuild nodes serve standalone and wrapped runs in turn
         if i == 2: drop("Beta", "Multi")
         expected = OPT | ({B, f"Multi@{OLD}", f"Multi@{NEW}"} if i == 2 else set())
-        r = Run(T + sln("All.slnx"), standalone=i % 2 == 0, reuse_nodes=True)
+        r = Run(T + sln("All.slnx"), standalone=i % 2 == 0)
         if r.exit or r.ran != expected or set(r.parts) != ALL or bool(r.journal) != (i % 2 == 0) or set(stored()) != ALL - OPT: lost.append((i, r.exit, sorted(r.ran), sorted(r.parts)))
     (STATE / "composition.json").unlink(missing_ok=True)
     record("persistent nodes, standalone and wrapped alternating", r, (f"each run used its own route and current evidence {lost or ''}".strip(), not lost))
@@ -72,7 +72,7 @@ def standalone():
     for i in range(3):
         shutil.rmtree(STATE / "evidence")
         other = []
-        second = lambda: other.append(subprocess.run(T + sln("All.slnx") + ["--no-build"], cwd=WS, capture_output=True, text=True, env={**os.environ, "FIXTURE_MARKERS": str(MARKERS), "MSBUILDDISABLENODEREUSE": "1"}))
+        second = lambda: other.append(subprocess.run(T + sln("All.slnx") + ["--no-build"], cwd=WS, capture_output=True, text=True, env={**os.environ, "FIXTURE_MARKERS": str(MARKERS)}))
         t = threading.Timer(.3, second); t.start()
         r = plain(T + sln("All.slnx") + ["--no-build"]); t.join()
         entries = [json.loads(f.read_text()) for f in (STATE / "journal").glob("*.json")]
@@ -80,13 +80,13 @@ def standalone():
         if r.exit or other[0].returncode or len(entries) != 2 * len(ALL) or set(stored()) != ALL - OPT or pending() or {e["outcome"] for e in entries} - {"succeeded", "reused"}:
             lost.append((i, r.exit, other[0].returncode, len(entries), sorted(stored()), [e["outcome"] for e in entries]))
     record("two standalone runs at the same time, 3 repetitions", r, (f"no lost part, no damaged evidence {lost or ''}".strip(), not lost))
-    record("--no-build", r := plain(T + sln("All.slnx") + ["--no-build"]), ("exit 0", r.exit == 0), ("only the opted-out project executed", r.ran == OPT),
+    record("--no-build", r := plain(T + sln("All.slnx") + ["--no-build"]), ("exit 0", r.exit == 0), ("only the opted-out project executed" if REUSE_BLIND else "SDK 11: everything executed, and the output says why", r.ran == OPT if REUSE_BLIND else r.ran == ALL and "were not used" in r.out),
         ("solution scope " + ("not observable" if MTP else "observed"), bool(r.observed) != MTP))
     scopes()
 
 
-TL_SILENT = True
-LIMIT_TL = "limitation: the terminal logger does not show the reuse message"
+# In the MSBuild server the build hook sees the server's command line. VSTest uses the server only with the terminal logger.
+COMMAND_VISIBLE = not (MTP and MAJOR >= 11)
 
 
 def scopes():
@@ -95,14 +95,14 @@ def scopes():
         o = max(r.observed, key=lambda o: len(o["parts"]), default=None)
         if o is None: return [("a scope was observed", False)]
         parts = {f"{Path(p['project']).stem}@{p['tfm']}" for p in o["parts"]}
-        return [("observed scope equals what the command covers", parts == expected and o["complete"]), ("command line observed exactly", o["commandLine"] == command[1:]), no_composition()]
+        return [("observed scope equals what the command covers", parts == expected and o["complete"]), ("command line observed exactly" if COMMAND_VISIBLE else "SDK 11: command line not visible in the MSBuild server", (o["commandLine"] == command[1:]) == COMMAND_VISIBLE), no_composition()]
     record("scope: solution", r := plain(c := T + sln("All.slnx")), *seen(r, ALL, c), ("start directory observed", {o["startupDirectory"].rstrip("/") for o in r.observed} == {str(WS)}))
     record("scope: solution filter", r := plain(c := T + sln("Filter.slnf")), *seen(r, {A}, c))
     record("scope: project", r := plain(c := T + proj("Multi")), *seen(r, {f"Multi@{OLD}", f"Multi@{NEW}"}, c))
     record("scope: no argument, subdirectory", r := plain(T, cwd="Alpha"), *seen(r, {A}, T), ("start directory needed to interpret it", r.observed[0]["startupDirectory"].rstrip("/") == str(WS / "Alpha")))
-    record("scope: solution without root hook", r := plain(T + sln("Pair.slnx") + ["-p:NoRootHook=true"]), ("parts still reused", reused(r) == {A, B}), ("no scope observed", not r.observed))
+    record("scope: solution without root hook", r := plain(T + sln("Pair.slnx") + ["-p:NoRootHook=true"]), ("parts still reused" if REUSE_BLIND else "SDK 11: both executed", (reused(r) if REUSE_BLIND else r.ran) == {A, B}), ("no scope observed", not r.observed))
     (WS / "test.sh").write_text(f"echo before; {' '.join(T + sln('Pair.slnx'))}; echo after\n")
-    record("scope: inside a script", r := plain(["bash", "test.sh"]), ("only the inner command is visible", [o["commandLine"] for o in r.observed] == [T[1:] + sln("Pair.slnx")]), no_composition())
+    record("scope: inside a script", r := plain(["bash", "test.sh"]), ("only the inner command is visible" if COMMAND_VISIBLE else "SDK 11: command line not visible in the MSBuild server", ([o["commandLine"] for o in r.observed] == [T[1:] + sln("Pair.slnx")]) == COMMAND_VISIBLE), no_composition())
     if MTP: return
     record("scope: MSBuild target instead of dotnet test", r := plain(["dotnet", "msbuild", "Alpha/Alpha.csproj", "-t:VSTest", "-nologo"]), ("reuse also applies", not r.ran and r.exit == 0), ("command is not dotnet test", all("test" not in o["commandLine"] for o in r.observed) and bool(r.observed)))
     record("HAZARD: scope of an unhooked traversal", r := plain(T + ["custom-name.proj"]), ("Plain executed", f"Plain@{TFM}" in r.ran), ("a complete scope without Plain was observed", bool(r.observed) and all(o["complete"] and "Plain" not in json.dumps(o["parts"]) for o in r.observed)), no_composition())
@@ -136,7 +136,7 @@ def failures():
     fault = lambda where: {"NOTARO_SPIKE_FAULT": where}
     record("engine fails when asked for a decision", r := plain(T + proj("Alpha"), env=fault("begin")), ("executed despite evidence", r.markers == {A: 2}), ("exit 0", r.exit == 0), warned(r), same())
     if not MTP:
-        record("the same with warnings as errors (limitation)", r := plain(T + proj("Alpha") + ["-warnaserror"], env=fault("begin")), ("tests executed", r.markers == {A: 2}), ("the warning fails the command", r.exit != 0), same())
+        record("the same with warnings as errors", r := plain(T + proj("Alpha") + ["-warnaserror"], env=fault("begin")), ("tests executed", r.markers == {A: 2}), ("exit 0", r.exit == 0), warned(r), same())
     drop("Alpha"); before = stored()
     record("engine fails when the outcome is reported", r := plain(T + proj("Alpha"), env=fault("complete")), ("executed", r.markers == {A: 2}), ("exit 0", r.exit == 0), warned(r), ("nothing recorded", stored() == before))
     plain(T + proj("Alpha")); before = stored()
@@ -147,7 +147,7 @@ def failures():
         if "Alpha" in f.read_text(): f.write_text("{")
     record("damaged evidence", r := plain(T + proj("Alpha")), ("treated as a miss", r.markers == {A: 2} and r.exit == 0), ("replaced", ids_of(stored()) == ids_of(before)))
     if not MTP: return
-    record("evidence appears between planning and launch", r := plain(T + proj("Alpha"), env=fault("peek")), ("executed rather than reported empty", r.markers == {A: 2}), ("exit 0", r.exit == 0), ("reason recorded", r.of("reason") == {A: "evidence appeared after planning"}))
+    record("evidence appears between planning and launch", r := plain(T + proj("Alpha"), env=fault("peek")), ("executed rather than reported empty", r.markers == {A: 2}), ("exit 0", r.exit == 0), ("reason recorded", r.of("reason") == {A: "evidence appeared after planning" if REUSE_BLIND else "the plan could not be made (injected fault in 'peek')"}))
     record("dotnet run on a test project", r := plain(["dotnet", "run", "--project", "Alpha/Alpha.csproj"]), ("not intercepted", r.markers == {A: 2}), ("nothing recorded", not r.journal))
     record("direct executable", r := plain([f"Beta/bin/Debug/{TFM}/Beta"]), ("executed", r.markers == {B: 2}), ("nothing recorded", not r.journal))
 

@@ -150,7 +150,7 @@ internal sealed class LocalEngine(string root, string state, string host, Dictio
         if ((bool?)m["force"] == true) return ("execute", "force");
         if (!_evidence.Contains((string)part["id"]!)) return ("execute", "miss");
         // MTP must know about reuse before launch; evidence that appeared since then comes too late for this run.
-        return (bool?)m["mayReuse"] == false ? ("execute", "evidence appeared after planning") : ("reuse", "hit");
+        return (bool?)m["mayReuse"] == false ? ("execute", (string?)m["obstacle"] ?? "evidence appeared after planning") : ("reuse", "hit");
     }
 
     private JsonObject? Load(string handle) =>

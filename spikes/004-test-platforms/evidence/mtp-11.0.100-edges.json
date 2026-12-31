@@ -166,7 +166,7 @@
  {
   "experiment": "reused part next to a genuinely empty project",
   "command": "notaro-spike run -- dotnet test --solution WithEmpty.slnx",
-  "exit": 8,
+  "exit": 0,
   "asExpected": true,
   "markers": {},
   "parts": {
@@ -183,7 +183,8 @@
    }
   },
   "checks": {
-   "without Notaro: exit 0; with reuse: exit 8": true,
+   "same exit code as without Notaro (0)": true,
+   "Alpha reused": true,
    "no evidence for the empty project": true
   }
  },

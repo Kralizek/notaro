@@ -13,14 +13,15 @@
   <!-- ComputeRunArguments is the SDK's documented placeholder for overriding RunCommand/RunArguments. -->
   <Target Name="_NotaroWrapModule" AfterTargets="ComputeRunArguments" DependsOnTargets="_NotaroDescribe"
           Condition="'$(_NotaroActive)' == 'true' and '$(IsTestingPlatformApplication)' == 'true'">
-    <Notaro.Spike.Tasks.EncodeMtpPart Part="@(_NotaroDescribed)" Route="$(_NotaroRoute)" Force="$([MSBuild]::ValueOrDefault('$(NotaroSpikeForce)', 'false'))">
+    <Notaro.Spike.Tasks.EncodeMtpPart Part="@(_NotaroDescribed)" Route="$(_NotaroRoute)" StartupDirectory="$(MSBuildStartupDirectory)"
+                                      WholeRunVerdict="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0.0'))" Force="$([MSBuild]::ValueOrDefault('$(NotaroSpikeForce)', 'false'))">
       <Output TaskParameter="Encoded" PropertyName="_NotaroEncodedPart" />
-      <Output TaskParameter="WillReuse" PropertyName="_NotaroWillReuse" />
+      <Output TaskParameter="IgnoredExitCodes" PropertyName="_NotaroIgnoredExitCodes" />
       <Output TaskParameter="Wrap" PropertyName="_NotaroWrap" />
     </Notaro.Spike.Tasks.EncodeMtpPart>
     <PropertyGroup Condition="'$(_NotaroWrap)' == 'true'">
-      <_NotaroZeroTests Condition="'$(_NotaroWillReuse)' == 'true'">--ignore-exit-code 8</_NotaroZeroTests>
-      <RunArguments>exec "$(MSBuildThisFileDirectory)../tools/launcher/Notaro.Spike.Launcher.dll" $(_NotaroEncodedPart) "$(RunCommand)" $(RunArguments) --notaro-end $(_NotaroZeroTests)</RunArguments>
+      <_NotaroZeroTests Condition="'$(_NotaroIgnoredExitCodes)' != ''">--ignore-exit-code "$(_NotaroIgnoredExitCodes)" </_NotaroZeroTests>
+      <RunArguments>exec "$(MSBuildThisFileDirectory)../tools/launcher/Notaro.Spike.Launcher.dll" $(_NotaroZeroTests)$(_NotaroEncodedPart) "$(RunCommand)" $(RunArguments) --notaro-end</RunArguments>
       <RunCommand>$(NetCoreRoot)dotnet</RunCommand>
     </PropertyGroup>
   </Target>

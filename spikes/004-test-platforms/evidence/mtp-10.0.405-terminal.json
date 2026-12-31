@@ -1,0 +1,289 @@
+[
+ {
+  "experiment": "baseline: integration not enabled",
+  "command": "[interactive terminal] dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Multi@net9.0": 2,
+   "Delta@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "everything executed": true,
+   "no Notaro output": true,
+   "SDK summary on screen": true
+  }
+ },
+ {
+  "experiment": "cold",
+  "command": "[interactive terminal] dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Multi@net9.0": 2,
+   "Delta@net10.0": 2
+  },
+  "parts": {
+   "Delta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Multi@net9.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "everything executed": true,
+   "no reuse claimed": true,
+   "evidence recorded": true
+  }
+ },
+ {
+  "experiment": "warm",
+  "command": "[interactive terminal] dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "screen names exactly the reused parts, once": true,
+   "reused parts left no marker": true,
+   "only the opted-out project executed": true,
+   "SDK summary counts only its tests": true
+  }
+ },
+ {
+  "experiment": "warm, second time",
+  "command": "[interactive terminal] dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "screen names exactly the reused parts, once": true,
+   "reused parts left no marker": true
+  }
+ },
+ {
+  "experiment": "mixed",
+  "command": "[interactive terminal] dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "screen names exactly the reused parts, once": true,
+   "reused parts left no marker": true,
+   "only miss and opted-out executed": true
+  }
+ },
+ {
+  "experiment": "every part reused",
+  "command": "[interactive terminal] dotnet test --solution Pair.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "screen names exactly the reused parts, once": true,
+   "reused parts left no marker": true,
+   "nothing executed": true
+  }
+ },
+ {
+  "experiment": "only opted-out",
+  "command": "[interactive terminal] dotnet test --project OptOut/OptOut.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "executed": true,
+   "no reuse claimed": true
+  }
+ },
+ {
+  "experiment": "fresh failure beside reuse",
+  "command": "[interactive terminal] FIXTURE_BETA=fail dotnet test --solution Pair.slnx",
+  "exit": 2,
+  "asExpected": true,
+  "markers": {
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Beta@net10.0": "miss failed none total=2 failed=2 exit=2",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "outer command failed": true,
+   "Alpha named as reused": true,
+   "failure on screen": true
+  }
+ },
+ {
+  "experiment": "baseline",
+  "command": "[interactive terminal] dotnet test --project Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true
+  }
+ },
+ {
+  "experiment": "engine unavailable before the decision",
+  "command": "[interactive terminal] NOTARO_SPIKE_FAULT=begin dotnet test --project Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "executed despite evidence": true,
+   "exit 0": true,
+   "warning shown": true,
+   "evidence untouched": true
+  }
+ },
+ {
+  "experiment": "engine fails after the tests",
+  "command": "[interactive terminal] NOTARO_SPIKE_FAULT=complete dotnet test --project Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss begun none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "executed": true,
+   "exit 0": true,
+   "warning shown": true,
+   "nothing recorded": true
+  }
+ },
+ {
+  "experiment": "engine unavailable and tests fail",
+  "command": "[interactive terminal] NOTARO_SPIKE_FAULT=begin FIXTURE_ALPHA=fail dotnet test --project Alpha/Alpha.csproj",
+  "exit": 2,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "outer command failed": true,
+   "failure on screen": true,
+   "warning shown": true
+  }
+ }
+]

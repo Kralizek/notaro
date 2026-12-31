@@ -1,5 +1,5 @@
 // Runs where the SDK would have started the test module (RunCommand override).
-//   launcher <base64 envelope> <original RunCommand> <original RunArguments...> --notaro-end <arguments appended by dotnet test...>
+//   launcher [--ignore-exit-code N] <base64 envelope> <original RunCommand> <original RunArguments...> --notaro-end <arguments appended by dotnet test...>
 // Miss: starts the original module untouched. Hit: answers the SDK as an MTP application with an empty session,
 // built only on MTP's public API, so the user's assembly is never loaded.
 using System.Diagnostics;
@@ -10,6 +10,8 @@ using Microsoft.Testing.Platform.Capabilities.TestFramework;
 using Microsoft.Testing.Platform.Extensions.TestFramework;
 using Notaro.Spike;
 
+// An option addressed to the SDK only. It reads the first occurrence, hence the position; the module never sees it.
+if (args[0] == "--ignore-exit-code") args = args[2..];
 int end = Array.IndexOf(args, "--notaro-end");
 JsonObject envelope = JsonNode.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(args[0])))!.AsObject();
 JsonObject part = envelope["part"]!.DeepClone().AsObject();
@@ -27,8 +29,7 @@ var neutral = new Dictionary<string, int>
     ["--no-banner"] = 0, ["--no-ansi"] = 0, ["--no-progress"] = 0, ["--output"] = 1,
 };
 string? partial = (string?)envelope["cliPartial"] is { } foreign ? "command line option " + foreign : null;
-bool planted = (bool)envelope["planted"]!;
-if (planted) appended = appended[2..]; // our own --ignore-exit-code 8, addressed to the SDK only
+bool mayReuse = (bool)envelope["mayReuse"]!;
 var identity = new List<string>();
 for (int i = 0; i < appended.Length; i++)
 {
@@ -41,7 +42,7 @@ part.Remove("settingsPending");
 
 JsonObject? reply = route.Send(new JsonObject
 {
-    ["type"] = "begin", ["part"] = part, ["partial"] = partial, ["mayReuse"] = planted, ["force"] = (bool)envelope["force"]!,
+    ["type"] = "begin", ["part"] = part, ["partial"] = partial, ["mayReuse"] = mayReuse, ["obstacle"] = (string?)envelope["obstacle"], ["force"] = (bool)envelope["force"]!,
 });
 string? id = (string?)reply?["id"];
 string name = $"{Path.GetFileNameWithoutExtension((string)envelope["part"]!["project"]!)} [{envelope["part"]!["tfm"]}]";
@@ -71,8 +72,9 @@ if (id is not null)
     JsonObject? concluded = route.Send(new JsonObject { ["type"] = "complete", ["id"] = id, ["processExitCode"] = module.ExitCode, ["processSucceeded"] = module.ExitCode == 0 });
     if (concluded is null) Note("warning", $"{name}: the outcome could not be recorded ({route.Error})");
 }
-// Never let the option planted for the SDK turn a genuinely empty execution into success.
-return planted && module.ExitCode == 8 ? 1 : module.ExitCode;
+// The run was planned on the evidence that this part executes tests. If it was run after all and is empty, that is an error,
+// not something the ignored exit code may hide. Any other empty module keeps its own exit code.
+return mayReuse && module.ExitCode == 8 ? 1 : module.ExitCode;
 
 // The SDK swallows a successful module's output, so notes go to the CLI process, which prints them when it exits.
 void Note(string kind, string text)

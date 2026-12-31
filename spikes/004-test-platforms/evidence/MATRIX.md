@@ -12,7 +12,7 @@ checks that assert a limitation. `-` means the experiment does not apply to that
 | reuse | force | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; everything executed; identities unchanged |
 | reuse | fresh failure | as claimed (1) | as claimed (1) | as claimed (2) | as claimed (2) | outer command failed; Gamma definitively failed, no evidence; others still reused; composition registered despite failure |
 | reuse | forced failure invalidates only its own evidence | as claimed (1) | as claimed (1) | as claimed (2) | as claimed (2) | outer command failed; only Beta invalidated |
-| reuse | --no-build, reuse | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | composition complete; Alpha reused; composition unavailable |
+| reuse | --no-build, reuse | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | composition complete; Alpha reused; composition unavailable; SDK 11: Alpha not reused, modules unknown in advance |
 | reuse | --no-restore, reuse | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | composition complete; Alpha reused |
 | reuse | persistent MSBuild nodes | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | asked again through the new endpoint |
 | reuse | persistent MSBuild nodes, second invocation | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | asked again through the new endpoint; only opted-out executed |
@@ -26,7 +26,7 @@ checks that assert a limitation. `-` means the experiment does not apply to that
 | edges | zero tests | as claimed (0) | as claimed (0) | as claimed (8) | as claimed (8) | no evidence; exit 0; exit 8 |
 | edges | filter bypasses existing evidence | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; one test executed; treated as partial, no evidence; no composition |
 | edges | filter matching nothing, evidence present | as claimed (0) | as claimed (0) | as claimed (8) | as claimed (8) | same exit code as without Notaro; no evidence |
-| edges | reused part next to a genuinely empty project | as claimed (0) | as claimed (0) | as claimed (8) | as claimed (8) | without Notaro: exit 0; with reuse: exit 0; no evidence for the empty project; without Notaro: exit 8; with reuse: exit 8; without Notaro: exit 0; with reuse: exit 8 |
+| edges | reused part next to a genuinely empty project | as claimed (0) | as claimed (0) | as claimed (8) | as claimed (0) | same exit code as without Notaro (0); Alpha reused; no evidence for the empty project; same exit code as without Notaro (8) |
 | edges | test assembly passed directly | as claimed (0) | as claimed (0) | - | - | executed despite evidence; no participation |
 | edges | runsettings changes identity | as claimed (0) | as claimed (0) | - | - | miss, executed; different identity |
 | edges | runsettings filter is partial | as claimed (0) | as claimed (0) | - | - | one test executed; no evidence |
@@ -70,7 +70,7 @@ checks that assert a limitation. `-` means the experiment does not apply to that
 | standalone | opted-out part with planted evidence | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | executed anyway; outcome still reported; planted evidence neither used nor rewritten |
 | standalone | mixed | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; only miss and opted-out executed; evidence complete again; Beta not reported as reused |
 | standalone | every part reused | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | nothing executed; exit 0; output names both |
-| standalone | reuse message under the terminal logger | as claimed (0) | as claimed (0) | - | - | reused; limitation: the terminal logger does not show the reuse message |
+| standalone | reuse message under the terminal logger | as claimed (0) | as claimed (0) | - | - | reused; output names the reused part |
 | standalone | started from a subdirectory | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | same identity, reused; exit 0 |
 | standalone | one TFM of a multi-targeted project | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | only that part consulted, reused; exit 0 |
 | standalone | standalone evidence used by a wrapped run | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; only the opted-out project executed; same identities; standalone engine never ran; evidence written by the standalone engine; parent recorded the composition |
@@ -79,13 +79,13 @@ checks that assert a limitation. `-` means the experiment does not apply to that
 | standalone | parent endpoint set but unreachable | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | executed; exit 0; no fallback to a second engine; warning shown |
 | standalone | persistent nodes, standalone and wrapped alternating | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | each run used its own route and current evidence |
 | standalone | two standalone runs at the same time, 3 repetitions | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | no lost part, no damaged evidence |
-| standalone | --no-build | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; only the opted-out project executed; solution scope observed; solution scope not observable |
-| standalone | scope: solution | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | observed scope equals what the command covers; command line observed exactly; no composition recorded; start directory observed |
-| standalone | scope: solution filter | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | observed scope equals what the command covers; command line observed exactly; no composition recorded |
-| standalone | scope: project | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | observed scope equals what the command covers; command line observed exactly; no composition recorded |
-| standalone | scope: no argument, subdirectory | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | observed scope equals what the command covers; command line observed exactly; no composition recorded; start directory needed to interpret it |
-| standalone | scope: solution without root hook | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | parts still reused; no scope observed |
-| standalone | scope: inside a script | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | only the inner command is visible; no composition recorded |
+| standalone | --no-build | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; only the opted-out project executed; solution scope observed; solution scope not observable; SDK 11: everything executed, and the output says why |
+| standalone | scope: solution | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | observed scope equals what the command covers; command line observed exactly; no composition recorded; start directory observed; SDK 11: command line not visible in the MSBuild server |
+| standalone | scope: solution filter | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | observed scope equals what the command covers; command line observed exactly; no composition recorded; SDK 11: command line not visible in the MSBuild server |
+| standalone | scope: project | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | observed scope equals what the command covers; command line observed exactly; no composition recorded; SDK 11: command line not visible in the MSBuild server |
+| standalone | scope: no argument, subdirectory | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | observed scope equals what the command covers; command line observed exactly; no composition recorded; start directory needed to interpret it; SDK 11: command line not visible in the MSBuild server |
+| standalone | scope: solution without root hook | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | parts still reused; no scope observed; SDK 11: both executed |
+| standalone | scope: inside a script | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | only the inner command is visible; no composition recorded; SDK 11: command line not visible in the MSBuild server |
 | standalone | scope: MSBuild target instead of dotnet test | as claimed (0) | as claimed (0) | - | - | reuse also applies; command is not dotnet test |
 | standalone | HAZARD: scope of an unhooked traversal | as claimed (0) | as claimed (0) | - | - | Plain executed; a complete scope without Plain was observed; no composition recorded |
 | failures | fresh failure | as claimed (1) | as claimed (1) | as claimed (2) | as claimed (2) | outer command failed; Alpha definitively failed; evidence only for Beta |
@@ -102,7 +102,7 @@ checks that assert a limitation. `-` means the experiment does not apply to that
 | failures | all processes killed | as claimed (-9) | as claimed (-9) | as claimed (-9) | as claimed (-9) | test had started; evidence untouched; the unfinished part is left behind |
 | failures | run after a kill | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; leftovers dropped, not concluded; evidence for both, unchanged identities |
 | failures | engine fails when asked for a decision | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | executed despite evidence; exit 0; warning shown; evidence untouched |
-| failures | the same with warnings as errors (limitation) | as claimed (1) | as claimed (1) | - | - | tests executed; the warning fails the command; evidence untouched |
+| failures | the same with warnings as errors | as claimed (0) | as claimed (0) | - | - | tests executed; exit 0; warning shown; evidence untouched |
 | failures | engine fails when the outcome is reported | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | executed; exit 0; warning shown; nothing recorded |
 | failures | evidence location unusable | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | both executed; exit 0; warning shown |
 | failures | damaged evidence | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | treated as a miss; replaced |
@@ -119,3 +119,64 @@ checks that assert a limitation. `-` means the experiment does not apply to that
 | local | coordinator killed during the tests | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | tests finished; exit 0; warning shown; nothing recorded |
 | local | Ctrl+C | as claimed (1) | as claimed (1) | as claimed (3) | as claimed (3) | outer command failed; nothing recorded; coordinator gone once idle |
 | local | coordinator cannot be started | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | executed despite evidence; exit 0; warning shown; evidence untouched |
+| terminal | baseline: integration not enabled | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; everything executed; no Notaro output; SDK summary on screen |
+| terminal | cold | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; everything executed; no reuse claimed; evidence recorded |
+| terminal | reproduced: ordinary message, default terminal | as claimed (0) | as claimed (0) | - | - | nothing executed; screen says only that the build succeeded |
+| terminal | reproduced: ordinary message, --tl:off | as claimed (0) | as claimed (0) | - | - | nothing executed; message shown |
+| terminal | warm | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; screen names exactly the reused parts, once; reused parts left no marker; only the opted-out project executed; SDK summary counts only its tests |
+| terminal | warm, second time | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; screen names exactly the reused parts, once; reused parts left no marker |
+| terminal | mixed | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; screen names exactly the reused parts, once; reused parts left no marker; only miss and opted-out executed |
+| terminal | every part reused | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; screen names exactly the reused parts, once; reused parts left no marker; nothing executed |
+| terminal | only opted-out | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; executed; no reuse claimed |
+| terminal | fresh failure beside reuse | as claimed (1) | as claimed (1) | as claimed (2) | as claimed (2) | outer command failed; Alpha named as reused; failure on screen |
+| terminal | every part reused, --tl:on | as claimed (0) | as claimed (0) | - | - | exit 0; screen names exactly the reused parts, once; reused parts left no marker |
+| terminal | every part reused, --tl:off | as claimed (0) | as claimed (0) | - | - | exit 0; screen names exactly the reused parts, once; reused parts left no marker |
+| terminal | every part reused, redirected output | as claimed (0) | as claimed (0) | - | - | exit 0; screen names exactly the reused parts, once; reused parts left no marker |
+| terminal | every part reused, redirected output, --tl:on | as claimed (0) | as claimed (0) | - | - | exit 0; screen names exactly the reused parts, once; reused parts left no marker |
+| terminal | every part reused, quiet verbosity | as claimed (0) | as claimed (0) | - | - | exit 0; screen names exactly the reused parts, once; reused parts left no marker |
+| terminal | baseline, -warnaserror | as claimed (0) | as claimed (0) | - | - | exit 0 |
+| terminal | engine unavailable before the decision, -warnaserror | as claimed (0) | as claimed (0) | - | - | executed despite evidence; exit 0; warning shown; evidence untouched |
+| terminal | engine fails after the tests, -warnaserror | as claimed (0) | as claimed (0) | - | - | executed; exit 0; warning shown; nothing recorded |
+| terminal | engine unavailable and tests fail, -warnaserror | as claimed (1) | as claimed (1) | - | - | outer command failed; failure on screen; warning shown |
+| terminal | no root hook, so nobody can print: default terminal | as claimed (0) | as claimed (0) | - | - | executed instead of reused silently; reason recorded; exit 0 |
+| terminal | no root hook: redirected output | as claimed (0) | as claimed (0) | - | - | reused; message shown per project |
+| terminal | MSBuild server on | as claimed (0) | as claimed (0) | - | - | exit 0; screen names exactly the reused parts, once; reused parts left no marker; original command line not visible to the build |
+| terminal | MSBuild server off | as claimed (0) | as claimed (0) | - | - | exit 0; screen names exactly the reused parts, once; reused parts left no marker; original command line visible to the build |
+| terminal | reuse line on screen, 15 repetitions | as claimed (0) | as claimed (0) | - | - | never lost or overwritten |
+| terminal | candidate: TLTESTOUTPUT message | as claimed (0) | as claimed (0) | - | - | nothing executed; message shown; but the logger also reports a test phase that never ran |
+| terminal | candidate: logger in Directory.Build.rsp | as claimed (0) | as claimed (0) | - | - | nothing executed; shown after the terminal logger's summary |
+| terminal | candidate: the same logger, file missing | as claimed (1) | as claimed (1) | - | - | every build in the repository fails |
+| terminal | baseline | - | - | as claimed (0) | as claimed (0) | exit 0 |
+| terminal | engine unavailable before the decision | - | - | as claimed (0) | as claimed (0) | executed despite evidence; exit 0; warning shown; evidence untouched |
+| terminal | engine fails after the tests | - | - | as claimed (0) | as claimed (0) | executed; exit 0; warning shown; nothing recorded |
+| terminal | engine unavailable and tests fail | - | - | as claimed (2) | as claimed (2) | outer command failed; failure on screen; warning shown |
+| exitcodes | every part reused | - | - | as claimed (0) | as claimed (0) | same exit code as without Notaro (0); reused: Alpha@net10.0, Beta@net10.0; no evidence for empty projects |
+| exitcodes | reused + empty | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: Alpha@net10.0; no evidence for empty projects; same exit code as without Notaro (0) |
+| exitcodes | empty listed first + reused | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: Alpha@net10.0; no evidence for empty projects; same exit code as without Notaro (0) |
+| exitcodes | reused + fresh success + empty | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: Alpha@net10.0; no evidence for empty projects; Beta executed; same exit code as without Notaro (0) |
+| exitcodes | reused + fresh failure | - | - | as claimed (2) | as claimed (2) | same exit code as without Notaro (2); reused: Alpha@net10.0; no evidence for empty projects; Beta definitively failed; failure visible |
+| exitcodes | reused + fresh failure + empty | - | - | as claimed (1) | as claimed (2) | same exit code as without Notaro (1); reused: Alpha@net10.0; no evidence for empty projects; Beta definitively failed; same exit code as without Notaro (2) |
+| exitcodes | empty project only | - | - | as claimed (8) | as claimed (8) | same exit code as without Notaro (8); reused: nothing; no evidence for empty projects |
+| exitcodes | solution with only an empty project | - | - | as claimed (8) | as claimed (8) | same exit code as without Notaro (8); reused: nothing; no evidence for empty projects |
+| exitcodes | opted-out + empty | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: nothing; no evidence for empty projects; opted-out executed; same exit code as without Notaro (0) |
+| exitcodes | reused + opted-out + empty | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: Alpha@net10.0; no evidence for empty projects; opted-out executed; same exit code as without Notaro (0) |
+| exitcodes | reused + crash | - | - | as claimed (134) | as claimed (134) | same exit code as without Notaro (134); reused: Alpha@net10.0; no evidence for empty projects; nothing recorded |
+| exitcodes | reused + empty + crash | - | - | as claimed (1) | as claimed (134) | same exit code as without Notaro (1); reused: Alpha@net10.0; no evidence for empty projects; nothing recorded; same exit code as without Notaro (134) |
+| exitcodes | reused + empty + Ctrl+C | - | - | as claimed (1) | as claimed (3) | same exit code as without Notaro (1); no evidence for empty projects; nothing recorded; same exit code as without Notaro (3) |
+| exitcodes | reused + engine unavailable at launch | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: nothing; no evidence for empty projects; executed after all; same exit code as without Notaro (0) |
+| exitcodes | reused + project without the integration | - | - | as claimed (0) | as claimed (0) | same exit code as without Notaro (0); reused: Alpha@net10.0; no evidence for empty projects; reused: nothing; output says why |
+| exitcodes | reused + empty, --no-build | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: Alpha@net10.0; no evidence for empty projects; same exit code as without Notaro (0); reused: nothing; output says why |
+| exitcodes | reused + empty, no root hook | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: Alpha@net10.0; no evidence for empty projects; same exit code as without Notaro (0); reused: nothing; output says why |
+| exitcodes | user ignores 2 through the environment | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: Alpha@net10.0; no evidence for empty projects; same exit code as without Notaro (0); reused: nothing; output says why |
+| exitcodes | user ignores 8 through the environment | - | - | as claimed (0) | as claimed (0) | same exit code as without Notaro (0); reused: Alpha@net10.0; no evidence for empty projects |
+| exitcodes | user ignores 8, empty only | - | - | as claimed (0) | as claimed (0) | same exit code as without Notaro (0); reused: nothing; no evidence for empty projects |
+| exitcodes | project ignores 2: reused + empty | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: Alpha@net10.0; no evidence for empty projects; same exit code as without Notaro (0) |
+| exitcodes | project ignores 2: reused + fresh failure | - | - | as claimed (0) | as claimed (0) | same exit code as without Notaro (0); reused: Alpha@net10.0; no evidence for empty projects; command succeeds as the user asked; still a failure for Notaro |
+| exitcodes | reused + empty, MSBuild server on | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: Alpha@net10.0; no evidence for empty projects; same exit code as without Notaro (0) |
+| exitcodes | reused + empty, MSBuild server off | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: Alpha@net10.0; no evidence for empty projects; same exit code as without Notaro (0) |
+| exitcodes | two runs of the same command at once, 3 repetitions | - | - | as claimed (8) | as claimed (0) | both keep the exit code 8; both keep the exit code 0 |
+| exitcodes | after a failed build left its plan behind | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); reused: Alpha@net10.0; no evidence for empty projects; same exit code as without Notaro (0) |
+| exitcodes | wrapped: reused + empty | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); Alpha reused; same exit code as without Notaro (0) |
+| exitcodes | wrapped: reused + empty, --no-build | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); Alpha reused; same exit code as without Notaro (0); Alpha executed |
+| exitcodes | wrapped: reused + empty, no root hook | - | - | as claimed (8) | as claimed (0) | same exit code as without Notaro (8); Alpha reused; same exit code as without Notaro (0); Alpha executed |
+| exitcodes | wrapped: reused + project without the integration | - | - | as claimed (0) | as claimed (0) | same exit code as without Notaro (0); Alpha reused; Alpha executed |

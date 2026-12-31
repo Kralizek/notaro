@@ -11,6 +11,7 @@
   <Target Name="_NotaroDeclareProject" BeforeTargets="VSTest;_MTPBuild" DependsOnTargets="_NotaroDescribe"
           Condition="'$(_NotaroActive)' == 'true' and '$(BuildingSolutionFile)' != 'true'">
     <Notaro.Spike.Tasks.DeclareScope Kind="project" Path="$(MSBuildProjectFullPath)" Described="@(_NotaroDescribed)"
-                                     Route="$(_NotaroRoute)" StartupDirectory="$(MSBuildStartupDirectory)" />
+                                     Route="$(_NotaroRoute)" StartupDirectory="$(MSBuildStartupDirectory)"
+                                     Session="$(VSTestSessionCorrelationId)" Force="$([MSBuild]::ValueOrDefault('$(NotaroSpikeForce)', 'false'))" />
   </Target>
 </Project>

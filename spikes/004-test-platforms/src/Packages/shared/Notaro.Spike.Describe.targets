@@ -18,6 +18,7 @@
         <Platform>$(Platform)</Platform>
         <Rid>$(RuntimeIdentifier)</Rid>
         <Runner>$(_NotaroRunner)</Runner>
+        <SdkVersion>$(NETCoreSdkVersion)</SdkVersion>
         <Attest>$(NotaroAttestationEnabled)</Attest>
         <Instrumented>$(NotaroSpikeInstrumented)</Instrumented>
         <Filter>$(VSTestTestCaseFilter)</Filter>

@@ -1,44 +1,44 @@
 ### control: standalone not enabled
 $ dotnet test All.slnx
 Determining projects to restore...
-  Restored $WS/Lib/Lib.csproj (in 275 ms).
-  Restored $WS/Gamma/Gamma.csproj (in 347 ms).
-  Restored $WS/Multi/Multi.csproj (in 34 ms).
-  Restored $WS/Alpha/Alpha.csproj (in 347 ms).
-  Restored $WS/OptOut/OptOut.csproj (in 347 ms).
-  Restored $WS/Beta/Beta.csproj (in 1 ms).
-  Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
+  Restored $WS/Lib/Lib.csproj (in 286 ms).
+  Restored $WS/OptOut/OptOut.csproj (in 373 ms).
+  Restored $WS/Beta/Beta.csproj (in 373 ms).
+  Restored $WS/Alpha/Alpha.csproj (in 364 ms).
+  Restored $WS/Multi/Multi.csproj (in 29 ms).
+  Restored $WS/Gamma/Gamma.csproj (in 19 ms).
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
-  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
-Test run for $WS/Gamma/bin/Debug/net10.0/Gamma.dll (.NETCoreApp,Version=v10.0)
 Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+  Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
+Test run for $WS/Gamma/bin/Debug/net10.0/Gamma.dll (.NETCoreApp,Version=v10.0)
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
 Test run for $WS/Beta/bin/Debug/net10.0/Beta.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
   Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
-A total of 1 test files matched the specified pattern.
-A total of 1 test files matched the specified pattern.
 A total of 1 test files matched the specified pattern.
   Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
 Test run for $WS/Multi/bin/Debug/net10.0/Multi.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 40 ms - Gamma.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 74 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 125 ms - Beta.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 Test run for $WS/Multi/bin/Debug/net11.0/Multi.dll (.NETCoreApp,Version=v11.0)
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 185 ms - Beta.dll (net10.0)
-VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
-
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 37 ms - Alpha.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 12 ms - Gamma.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 126 ms - Multi.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
   OptOut -> $WS/OptOut/bin/Debug/net10.0/OptOut.dll
 Test run for $WS/OptOut/bin/Debug/net10.0/OptOut.dll (.NETCoreApp,Version=v10.0)
-
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 206 ms - Multi.dll (net10.0)
-VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 149 ms - Multi.dll (net11.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 154 ms - Multi.dll (net11.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 
 Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 86 ms - OptOut.dll (net10.0)
@@ -49,41 +49,41 @@ VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a
 $ dotnet test All.slnx
 Determining projects to restore...
   All projects are up-to-date for restore.
-  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
-Test run for $WS/Beta/bin/Debug/net10.0/Beta.dll (.NETCoreApp,Version=v10.0)
   Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
 Test run for $WS/Gamma/bin/Debug/net10.0/Gamma.dll (.NETCoreApp,Version=v10.0)
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
+Test run for $WS/Beta/bin/Debug/net10.0/Beta.dll (.NETCoreApp,Version=v10.0)
+  Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
 Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
-  Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
+A total of 1 test files matched the specified pattern.
 A total of 1 test files matched the specified pattern.
   Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
-A total of 1 test files matched the specified pattern.
 Test run for $WS/Multi/bin/Debug/net10.0/Multi.dll (.NETCoreApp,Version=v10.0)
-
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 103 ms - Beta.dll (net10.0)
-VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
-
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 18 ms - Gamma.dll (net10.0)
-VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 204 ms - Beta.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 41 ms - Gamma.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 Test run for $WS/Multi/bin/Debug/net11.0/Multi.dll (.NETCoreApp,Version=v11.0)
-A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 120 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
   OptOut -> $WS/OptOut/bin/Debug/net10.0/OptOut.dll
 Test run for $WS/OptOut/bin/Debug/net10.0/OptOut.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 11 ms - Alpha.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 416 ms - Multi.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 65 ms - Multi.dll (net11.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 216 ms - Multi.dll (net11.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 49 ms - Multi.dll (net10.0)
-VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
-
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 44 ms - OptOut.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 66 ms - OptOut.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 [exit 0] markers={'OptOut@net10.0': 2, 'Alpha@net10.0': 2, 'Beta@net10.0': 2, 'Multi@net11.0': 2, 'Multi@net10.0': 2, 'Gamma@net10.0': 2}
 
@@ -91,22 +91,18 @@ VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a
 $ dotnet test All.slnx
 Determining projects to restore...
   All projects are up-to-date for restore.
-  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
-  Notaro: reused attestation for Alpha (net10.0); tests were not executed.
-  Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
-  Notaro: reused attestation for Gamma (net10.0); tests were not executed.
-  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
   Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
-  Notaro: reused attestation for Beta (net10.0); tests were not executed.
+  Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
   Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
   OptOut -> $WS/OptOut/bin/Debug/net10.0/OptOut.dll
 Test run for $WS/OptOut/bin/Debug/net10.0/OptOut.dll (.NETCoreApp,Version=v10.0)
-  Notaro: reused attestation for Multi (net11.0); tests were not executed.
-  Notaro: reused attestation for Multi (net10.0); tests were not executed.
 A total of 1 test files matched the specified pattern.
 
 Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 58 ms - OptOut.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0], Gamma [net10.0], Multi [net10.0], Multi [net11.0]; tests were not executed.
 [exit 0] markers={'OptOut@net10.0': 2}
 
 ### opted-out part with planted evidence
@@ -117,7 +113,7 @@ Determining projects to restore...
 Test run for $WS/OptOut/bin/Debug/net10.0/OptOut.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 25 ms - OptOut.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 19 ms - OptOut.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 [exit 0] markers={'OptOut@net10.0': 2}
 
@@ -125,26 +121,23 @@ VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a
 $ dotnet test All.slnx
 Determining projects to restore...
   All projects are up-to-date for restore.
+  Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
   Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
-  Notaro: reused attestation for Gamma (net10.0); tests were not executed.
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
   Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
-  Notaro: reused attestation for Alpha (net10.0); tests were not executed.
-  Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
 Test run for $WS/Beta/bin/Debug/net10.0/Beta.dll (.NETCoreApp,Version=v10.0)
-  Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
-A total of 1 test files matched the specified pattern.
-  Notaro: reused attestation for Multi (net11.0); tests were not executed.
-  Notaro: reused attestation for Multi (net10.0); tests were not executed.
   OptOut -> $WS/OptOut/bin/Debug/net10.0/OptOut.dll
 Test run for $WS/OptOut/bin/Debug/net10.0/OptOut.dll (.NETCoreApp,Version=v10.0)
+  Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
+A total of 1 test files matched the specified pattern.
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 217 ms - Beta.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 194 ms - Beta.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 64 ms - OptOut.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 68 ms - OptOut.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+Notaro: reused attestation for Alpha [net10.0], Gamma [net10.0], Multi [net10.0], Multi [net11.0]; tests were not executed.
 [exit 0] markers={'OptOut@net10.0': 2, 'Beta@net10.0': 2}
 
 ### every part reused
@@ -152,17 +145,17 @@ $ dotnet test Pair.slnx
 Determining projects to restore...
   All projects are up-to-date for restore.
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
-  Notaro: reused attestation for Alpha (net10.0); tests were not executed.
   Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
-  Notaro: reused attestation for Beta (net10.0); tests were not executed.
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
 [exit 0] markers={}
 
 ### reuse message under the terminal logger
 $ dotnet test Alpha/Alpha.csproj --tl:on
 ]9;4;3;\Restore complete (0.5s)
-  Alpha [36;1mnet10.0[m [32;1msucceeded[m (0.3s) → ]8;;file://$WS/Alpha/bin/Debug/net10.0\Alpha/bin/Debug/net10.0/Alpha.dll]8;;\
+  Alpha [36;1mnet10.0[m [32;1msucceeded[m (0.2s) → ]8;;file://$WS/Alpha/bin/Debug/net10.0\Alpha/bin/Debug/net10.0/Alpha.dll]8;;\
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
 
-Build [32;1msucceeded[m in 1.1s
+Build [32;1msucceeded[m in 1.0s
 ]9;4;0;\
 [exit 0] markers={}
 
@@ -171,7 +164,7 @@ $ cd Alpha && dotnet test
 Determining projects to restore...
   All projects are up-to-date for restore.
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
-  Notaro: reused attestation for Alpha (net10.0); tests were not executed.
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
 [exit 0] markers={}
 
 ### one TFM of a multi-targeted project
@@ -179,7 +172,7 @@ $ dotnet test Multi/Multi.csproj -f net11.0
 Determining projects to restore...
   All projects are up-to-date for restore.
   Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
-  Notaro: reused attestation for Multi (net11.0); tests were not executed.
+Notaro: reused attestation for Multi [net11.0]; tests were not executed.
 [exit 0] markers={}
 
 ### standalone evidence used by a wrapped run
@@ -193,15 +186,15 @@ Determining projects to restore...
   Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
   Notaro: reused attestation for Alpha (net10.0); tests were not executed.
   Notaro: reused attestation for Gamma (net10.0); tests were not executed.
-  Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
   OptOut -> $WS/OptOut/bin/Debug/net10.0/OptOut.dll
 Test run for $WS/OptOut/bin/Debug/net10.0/OptOut.dll (.NETCoreApp,Version=v10.0)
-  Notaro: reused attestation for Multi (net11.0); tests were not executed.
-  Notaro: reused attestation for Multi (net10.0); tests were not executed.
+  Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 51 ms - OptOut.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 95 ms - OptOut.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+  Notaro: reused attestation for Multi (net11.0); tests were not executed.
+  Notaro: reused attestation for Multi (net10.0); tests were not executed.
 [exit 0] markers={'OptOut@net10.0': 2}
 
 ### wrapped cold run delegates
@@ -209,40 +202,40 @@ $ notaro-spike run -- dotnet test All.slnx
 Determining projects to restore...
   All projects are up-to-date for restore.
   Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
-  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
-  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
-Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
 Test run for $WS/Gamma/bin/Debug/net10.0/Gamma.dll (.NETCoreApp,Version=v10.0)
-Test run for $WS/Beta/bin/Debug/net10.0/Beta.dll (.NETCoreApp,Version=v10.0)
-A total of 1 test files matched the specified pattern.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
   Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
 A total of 1 test files matched the specified pattern.
-A total of 1 test files matched the specified pattern.
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
+Test run for $WS/Beta/bin/Debug/net10.0/Beta.dll (.NETCoreApp,Version=v10.0)
   Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
 Test run for $WS/Multi/bin/Debug/net10.0/Multi.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 230 ms - Beta.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 36 ms - Gamma.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 48 ms - Alpha.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 330 ms - Beta.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 Test run for $WS/Multi/bin/Debug/net11.0/Multi.dll (.NETCoreApp,Version=v11.0)
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 145 ms - Multi.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 12 ms - Gamma.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 95 ms - Alpha.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 A total of 1 test files matched the specified pattern.
   OptOut -> $WS/OptOut/bin/Debug/net10.0/OptOut.dll
 Test run for $WS/OptOut/bin/Debug/net10.0/OptOut.dll (.NETCoreApp,Version=v10.0)
-
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 179 ms - Multi.dll (net10.0)
-VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 112 ms - Multi.dll (net11.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 162 ms - Multi.dll (net11.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 54 ms - OptOut.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 63 ms - OptOut.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 [exit 0] markers={'OptOut@net10.0': 2, 'Alpha@net10.0': 2, 'Beta@net10.0': 2, 'Multi@net11.0': 2, 'Multi@net10.0': 2, 'Gamma@net10.0': 2}
 
@@ -251,126 +244,114 @@ $ dotnet test All.slnx
 Determining projects to restore...
   All projects are up-to-date for restore.
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
-  Notaro: reused attestation for Alpha (net10.0); tests were not executed.
   Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
   Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
   Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
-  Notaro: reused attestation for Gamma (net10.0); tests were not executed.
-  Notaro: reused attestation for Beta (net10.0); tests were not executed.
-  Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
-  Notaro: reused attestation for Multi (net11.0); tests were not executed.
-  Notaro: reused attestation for Multi (net10.0); tests were not executed.
   OptOut -> $WS/OptOut/bin/Debug/net10.0/OptOut.dll
+  Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
 Test run for $WS/OptOut/bin/Debug/net10.0/OptOut.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 13 ms - OptOut.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 51 ms - OptOut.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0], Gamma [net10.0], Multi [net10.0], Multi [net11.0]; tests were not executed.
 [exit 0] markers={'OptOut@net10.0': 2}
 
 ### parent endpoint set but unreachable
 $ NOTARO_SPIKE_ENDPOINT=/nonexistent.sock dotnet test Alpha/Alpha.csproj
 Determining projects to restore...
   All projects are up-to-date for restore.
-$WS/Alpha/Alpha.csproj : warning NOTARO001: Tests run without Notaro, no evidence is recorded (the parent coordinator did not answer)
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
 Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 19 ms - Alpha.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 28 ms - Alpha.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+Notaro: warning: Alpha [net10.0]: tests run without Notaro, no evidence is recorded (the parent coordinator did not answer)
 [exit 0] markers={'Alpha@net10.0': 2}
 
 ### persistent nodes, standalone and wrapped alternating
 $ notaro-spike run -- dotnet test All.slnx
 Determining projects to restore...
   All projects are up-to-date for restore.
-  Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
-  Notaro: reused attestation for Gamma (net10.0); tests were not executed.
-  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
-  Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
-  Notaro: reused attestation for Beta (net10.0); tests were not executed.
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
   Notaro: reused attestation for Alpha (net10.0); tests were not executed.
-  OptOut -> $WS/OptOut/bin/Debug/net10.0/OptOut.dll
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
+  Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
+  Notaro: reused attestation for Beta (net10.0); tests were not executed.
+  Notaro: reused attestation for Gamma (net10.0); tests were not executed.
+  Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
   Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
+  Notaro: reused attestation for Multi (net11.0); tests were not executed.
+  Notaro: reused attestation for Multi (net10.0); tests were not executed.
+  OptOut -> $WS/OptOut/bin/Debug/net10.0/OptOut.dll
 Test run for $WS/OptOut/bin/Debug/net10.0/OptOut.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 44 ms - OptOut.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 60 ms - OptOut.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
-  Notaro: reused attestation for Multi (net11.0); tests were not executed.
-  Notaro: reused attestation for Multi (net10.0); tests were not executed.
 [exit 0] markers={'OptOut@net10.0': 2}
 
 ### two standalone runs at the same time, 3 repetitions
 $ dotnet test All.slnx --no-build
-Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
-Test run for $WS/Beta/bin/Debug/net10.0/Beta.dll (.NETCoreApp,Version=v10.0)
-Test run for $WS/Multi/bin/Debug/net10.0/Multi.dll (.NETCoreApp,Version=v10.0)
 Test run for $WS/Gamma/bin/Debug/net10.0/Gamma.dll (.NETCoreApp,Version=v10.0)
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+Test run for $WS/Multi/bin/Debug/net10.0/Multi.dll (.NETCoreApp,Version=v10.0)
+Test run for $WS/Beta/bin/Debug/net10.0/Beta.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
 A total of 1 test files matched the specified pattern.
 A total of 1 test files matched the specified pattern.
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 86 ms - Beta.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 231 ms - Beta.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 Test run for $WS/Multi/bin/Debug/net11.0/Multi.dll (.NETCoreApp,Version=v11.0)
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 123 ms - Multi.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 138 ms - Multi.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 38 ms - Alpha.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 55 ms - Alpha.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 Test run for $WS/OptOut/bin/Debug/net10.0/OptOut.dll (.NETCoreApp,Version=v10.0)
-
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 28 ms - Gamma.dll (net10.0)
-VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
-A total of 1 test files matched the specified pattern.
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 135 ms - Multi.dll (net11.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 19 ms - Gamma.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 128 ms - Multi.dll (net11.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 39 ms - OptOut.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 61 ms - OptOut.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
-[exit 0] markers={'OptOut@net10.0': 2, 'Alpha@net10.0': 4, 'Beta@net10.0': 4, 'Multi@net11.0': 2, 'Multi@net10.0': 4, 'Gamma@net10.0': 4}
+[exit 0] markers={'OptOut@net10.0': 2, 'Alpha@net10.0': 2, 'Beta@net10.0': 4, 'Multi@net11.0': 2, 'Multi@net10.0': 4, 'Gamma@net10.0': 4}
 
 ### --no-build
 $ dotnet test All.slnx --no-build
-Notaro: reused attestation for Alpha (net10.0); tests were not executed.
-  Notaro: reused attestation for Beta (net10.0); tests were not executed.
-  Notaro: reused attestation for Gamma (net10.0); tests were not executed.
 Test run for $WS/OptOut/bin/Debug/net10.0/OptOut.dll (.NETCoreApp,Version=v10.0)
-  Notaro: reused attestation for Multi (net11.0); tests were not executed.
-  Notaro: reused attestation for Multi (net10.0); tests were not executed.
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 21 ms - OptOut.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 28 ms - OptOut.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0], Gamma [net10.0], Multi [net10.0], Multi [net11.0]; tests were not executed.
 [exit 0] markers={'OptOut@net10.0': 2}
 
 ### scope: solution
 $ dotnet test All.slnx
 Determining projects to restore...
   All projects are up-to-date for restore.
-  Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
-  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
-  Notaro: reused attestation for Gamma (net10.0); tests were not executed.
-  Notaro: reused attestation for Beta (net10.0); tests were not executed.
+  Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
-  Notaro: reused attestation for Alpha (net10.0); tests were not executed.
+  Gamma -> $WS/Gamma/bin/Debug/net10.0/Gamma.dll
+  Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
   OptOut -> $WS/OptOut/bin/Debug/net10.0/OptOut.dll
 Test run for $WS/OptOut/bin/Debug/net10.0/OptOut.dll (.NETCoreApp,Version=v10.0)
-  Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
-  Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
-  Notaro: reused attestation for Multi (net11.0); tests were not executed.
-  Notaro: reused attestation for Multi (net10.0); tests were not executed.
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 37 ms - OptOut.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 30 ms - OptOut.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0], Gamma [net10.0], Multi [net10.0], Multi [net11.0]; tests were not executed.
 [exit 0] markers={'OptOut@net10.0': 2}
 
 ### scope: solution filter
@@ -378,17 +359,16 @@ $ dotnet test Filter.slnf
 Determining projects to restore...
   All projects are up-to-date for restore.
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
-  Notaro: reused attestation for Alpha (net10.0); tests were not executed.
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
 [exit 0] markers={}
 
 ### scope: project
 $ dotnet test Multi/Multi.csproj
 Determining projects to restore...
   All projects are up-to-date for restore.
-  Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
   Multi -> $WS/Multi/bin/Debug/net10.0/Multi.dll
-  Notaro: reused attestation for Multi (net11.0); tests were not executed.
-  Notaro: reused attestation for Multi (net10.0); tests were not executed.
+  Multi -> $WS/Multi/bin/Debug/net11.0/Multi.dll
+Notaro: reused attestation for Multi [net10.0], Multi [net11.0]; tests were not executed.
 [exit 0] markers={}
 
 ### scope: no argument, subdirectory
@@ -396,7 +376,7 @@ $ cd Alpha && dotnet test
 Determining projects to restore...
   All projects are up-to-date for restore.
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
-  Notaro: reused attestation for Alpha (net10.0); tests were not executed.
+Notaro: reused attestation for Alpha [net10.0]; tests were not executed.
 [exit 0] markers={}
 
 ### scope: solution without root hook
@@ -414,10 +394,9 @@ $ bash test.sh
 before
   Determining projects to restore...
   All projects are up-to-date for restore.
-  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
-  Notaro: reused attestation for Alpha (net10.0); tests were not executed.
   Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
-  Notaro: reused attestation for Beta (net10.0); tests were not executed.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Notaro: reused attestation for Alpha [net10.0], Beta [net10.0]; tests were not executed.
 after
 [exit 0] markers={}
 
@@ -430,8 +409,8 @@ Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
 ### HAZARD: scope of an unhooked traversal
 $ dotnet test custom-name.proj
 Determining projects to restore...
-  Restored $WS/custom-name.proj (in 246 ms).
-  Restored $WS/Plain/Plain.csproj (in 328 ms).
+  Restored $WS/custom-name.proj (in 166 ms).
+  Restored $WS/Plain/Plain.csproj (in 256 ms).
   1 of 3 projects are up-to-date for restore.
   Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
   Plain -> $WS/Plain/bin/Debug/net10.0/Plain.dll
@@ -439,6 +418,6 @@ Test run for $WS/Plain/bin/Debug/net10.0/Plain.dll (.NETCoreApp,Version=v10.0)
   Notaro: reused attestation for Alpha (net10.0); tests were not executed.
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 41 ms - Plain.dll (net10.0)
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 33 ms - Plain.dll (net10.0)
 VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
 [exit 0] markers={'Plain@net10.0': 2}

@@ -3,7 +3,7 @@
        selected to describe itself, before anything is built or tested. -->
   <UsingTask TaskName="Notaro.Spike.Tasks.DeclareScope" AssemblyFile="$(MSBuildThisFileDirectory)../tools/tasks/Notaro.Spike.Tasks.dll" />
   <PropertyGroup>
-    <_NotaroRoute Condition="'$(NotaroSpikeStandalone)' != ''">$(NotaroSpikeStandalone)|$(NotaroSpikeRoot)|$(NotaroSpikeState)|</_NotaroRoute>
+    <_NotaroRoute Condition="'$(NotaroSpikeStandalone)' != ''">$(NotaroSpikeStandalone)|$(NotaroSpikeRoot)|$(NotaroSpikeState)|$([MSBuild]::ValueOrDefault('$(NotaroSpikeCoordinator)', '$(MSBuildThisFileDirectory)../tools/coordinator/notaro-spike.dll'))</_NotaroRoute>
   </PropertyGroup>
   <Target Name="_NotaroDeclareSolution" BeforeTargets="VSTest;_MTPBuild" Condition="'$(NOTARO_SPIKE_ENDPOINT)' != '' or '$(_NotaroRoute)' != ''">
     <MSBuild Projects="@(ProjectReference)" Targets="_NotaroDescribe" BuildInParallel="true"
@@ -14,6 +14,7 @@
     <PropertyGroup><_NotaroQuerySucceeded>$(MSBuildLastTaskResult)</_NotaroQuerySucceeded></PropertyGroup>
     <Notaro.Spike.Tasks.DeclareScope Kind="solution" Path="$(SolutionPath)" QuerySucceeded="$(_NotaroQuerySucceeded)"
                                      Projects="@(ProjectReference)" Described="@(_NotaroSolutionPart)"
-                                     Route="$(_NotaroRoute)" StartupDirectory="$(MSBuildStartupDirectory)" />
+                                     Route="$(_NotaroRoute)" StartupDirectory="$(MSBuildStartupDirectory)"
+                                     Session="$(VSTestSessionCorrelationId)" Force="$([MSBuild]::ValueOrDefault('$(NotaroSpikeForce)', 'false'))" />
   </Target>
 </Project>
