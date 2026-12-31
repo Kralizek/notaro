@@ -40,7 +40,7 @@ Use the same version of all packages and of `notaro`. Without step 3, testing a 
 | Setting | Effect |
 | --- | --- |
 | `NotaroAttestationEnabled=false` (MSBuild) | The project always runs. Use it for tests that depend on things that are not inputs |
-| `NotaroAllowSkippedTests=true` (MSBuild) | A success counts although tests were skipped. Without it, one skipped test prevents evidence |
+| `NotaroAllowSkippedTests=true` (MSBuild) | A success counts although tests were skipped, if at least one test passed. Without it, one skipped test prevents evidence |
 | `NOTARO_FORCE=true` (environment) | Every project runs |
 
 ## Never evidence

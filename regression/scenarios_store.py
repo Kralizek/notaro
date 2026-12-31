@@ -141,8 +141,8 @@ def growth_and_damage(tools):
             w.notaro("run", "--force", child=child)
             sizes[i] = w.envelopes()[0].stat().st_size
         expect(len(w.envelopes()), 1, "one envelope")
-        per_failure = (sizes[59] - sizes[1]) / 29
-        expect(sizes[60] - sizes[2] == sizes[2 + 29 * 2] - sizes[2] and per_failure < 1000, True, f"linear growth {sizes}")
+        per_failure = (sizes[60] - sizes[2]) / 29
+        expect(abs((sizes[60] - sizes[30]) / 15 - (sizes[30] - sizes[2]) / 14) < 20 and per_failure < 1000, True, f"linear growth {sizes}")
 
         envelope = w.envelopes()[0]
         content = envelope.read_text()

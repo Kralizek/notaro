@@ -266,6 +266,36 @@ public sealed class InputTests : IDisposable
 
     private static readonly Validation s_validation = new(new ValidationIdentity("v"));
 
+    [Test]
+    [Platform("Linux")]
+    public void A_device_is_not_read_as_a_file()
+        => Assert.That(() => MaterializedTree.Read("/dev", "zero", static mode => mode == true), Unsupported);
+
+    /// <summary>The flag for this has different values on x64 and arm64.</summary>
+    [Test]
+    [Platform("Linux,MacOsX")]
+    public void A_link_that_appears_before_a_file_is_opened_is_not_followed()
+    {
+        string file = _sandbox.Path("file"), link = _sandbox.Path("link");
+        File.WriteAllText(file, "content");
+        File.CreateSymbolicLink(link, file);
+
+        Assert.That(() => MaterializedTree.Open(file).Dispose(), Throws.Nothing);
+        Assert.That(() => MaterializedTree.Open(link).Dispose(), Throws.InstanceOf<IOException>());
+    }
+
+    [Test]
+    public void A_shared_observation_reports_a_provider_failure_like_any_other()
+    {
+        var inputs = new InputSet([new NamedInput("broken", new BrokenInput(), DependsOnValidation: false)]);
+        Assert.That(async () => await inputs.ObserveSharedAsync(default), Throws.TypeOf<NotaroException>().With.Property("Code").EqualTo(DiagnosticCodes.InputFailed));
+    }
+
+    private sealed class BrokenInput : IInputProvider
+    {
+        public Task<FingerprintContribution> GetContributionAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken) => throw new IOException("broken");
+    }
+
     private static NUnit.Framework.Constraints.IResolveConstraint Unsupported
         => Throws.TypeOf<NotaroException>().With.Property("Code").EqualTo(DiagnosticCodes.InputUnsupported);
 

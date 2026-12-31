@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Notaro.MTP.Tests" />
     <PackageReference Include="Microsoft.Testing.Platform" />
     <ProjectReference Include="../Notaro.MTP.Launcher/Notaro.MTP.Launcher.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" PrivateAssets="all" />
     <ProjectReference Include="../Notaro.Build/Notaro.Build.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" PrivateAssets="all" />

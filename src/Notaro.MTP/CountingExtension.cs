@@ -52,12 +52,18 @@ internal sealed class CountingExtension(string path) : IDataConsumer, ITestSessi
         {
             lock (_final)
             {
-                _final[node.Uid.Value] = state;
+                // The rows of a data-driven test can share one ID, so a result never hides a worse one.
+                if (!_final.TryGetValue(node.Uid.Value, out TestNodeStateProperty? known) || Severity(state) > Severity(known))
+                {
+                    _final[node.Uid.Value] = state;
+                }
             }
         }
 
         return Task.CompletedTask;
     }
+
+    private static int Severity(TestNodeStateProperty state) => state switch { PassedTestNodeStateProperty => 0, SkippedTestNodeStateProperty => 1, _ => 2 };
 
     public Task OnTestSessionStartingAsync(ITestSessionContext context) => Task.CompletedTask;
 

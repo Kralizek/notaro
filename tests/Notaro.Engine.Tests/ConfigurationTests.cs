@@ -73,6 +73,8 @@ public class ConfigurationTests
     [TestCase("version: 1\ninputs: {a: {kind: git}}\nstore: {kind: git}")]
     [TestCase("version: 1\nroot: true\ninputs: {}\nstore: {kind: git}")]
     [TestCase("version: 1\nroot: true\ninputs: {a: {kind: git}}")]
+    [TestCase("version: 1\nroot: true\ninputs: {a: {kind: git, settings: null}}\nstore: {kind: git}")]
+    [TestCase("version: 1\nroot: true\ninputs: {a: {kind: git}}\nstore: {kind: git}\nintegration: null")]
     [TestCase("version: 1\nroot: true\ninputs: {a: {}}\nstore: {kind: git}")]
     [TestCase("version: 1\nroot: true\ninputs: {a: {kind: git}, a: {kind: git}}\nstore: {kind: git}")]
     [TestCase("version: 1\nroot: true\ninputs: {a: {kind: git}}\nstore: {kind: git}\ntypo: 1")]

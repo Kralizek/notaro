@@ -451,6 +451,14 @@ public sealed class GitStoreTests : IDisposable
         await Put(store, Key(1));
         Assert.That(Directory.Exists(_sandbox.Path("evidence", "records")), Is.True);
 
+        // Only a git input covers more than the workspace.
+        string nested = Directory.CreateDirectory(Path.Combine(repository, "nested")).FullName;
+        foreach ((string kind, bool allowed) in ((string, bool)[])[("filesystem", true), ("git", false)])
+        {
+            GitSandbox.Write(nested, "notaro.yaml", $"version: 1\nroot: true\ninputs:\n  source:\n    kind: {kind}\nstore:\n  kind: filesystem\n  settings:\n    path: ../beside\n");
+            Assert.That(async () => await StoreFactory.CreateAsync(ConfigurationResolver.Resolve(nested), scope, default), allowed ? Throws.Nothing : Fails(DiagnosticCodes.ConfigurationInvalid), kind);
+        }
+
         File.Delete(Path.Combine(repository, "notaro.yaml"));
         Assert.That(await StoreFactory.CreateAsync(ConfigurationResolver.Resolve(repository), scope, default), Is.TypeOf<GitStore>());
     }

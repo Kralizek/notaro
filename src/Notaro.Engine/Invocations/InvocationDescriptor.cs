@@ -39,7 +39,7 @@ internal sealed record InvocationDescriptor(string Endpoint, string Root, string
     {
         JsonElement json = CanonicalJson.Parse(Encoding.UTF8.GetBytes(text));
         json.RequireVersion(Version, Code);
-        return new InvocationDescriptor(json.RequiredString("endpoint", Code), json.RequiredString("root", Code), json.OptionalString("config", Code), json.RequiredString("workingDirectory", Code),
+        return new InvocationDescriptor(json.RequiredString("endpoint", Code), json.RequiredString("root", Code), json.NullableString("config", Code), json.RequiredString("workingDirectory", Code),
             [.. json.RequiredArray("arguments", Code).Select(static a => a.GetString()!)], json.RequiredBoolean("force", Code), json.RequiredString("attester", Code));
     }
 }

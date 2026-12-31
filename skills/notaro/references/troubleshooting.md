@@ -37,4 +37,4 @@ Line endings count as well, and `git status` does not show such a difference. `g
 
 ## It was reused, but should not have been
 
-Something relevant is not an input. Run with `--force` now, then declare it in `notaro.yaml` ([configuration](configuration.md)). A forced run that fails removes the wrong evidence; publish it if the evidence was shared.
+Something relevant is not an input. Run with `--force` now, then declare it in `notaro.yaml` ([configuration](configuration.md)). If the validator then fails (exit code 1), the wrong evidence is removed; publish it if the evidence was shared.

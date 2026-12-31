@@ -43,7 +43,7 @@ internal static class StoreFactory
             : PhysicalPath.Resolve(Path.GetFullPath(path, configuration.ConfigurationDirectory));
 
         // Evidence inside the fingerprinted files would change every fingerprint it is stored under.
-        string scope = ConfigurationResolver.FindGitRoot(configuration.Root) ?? configuration.Root;
+        string scope = (configuration.Inputs.Values.Any(static i => i.Kind == "git") ? ConfigurationResolver.FindGitRoot(configuration.Root) : null) ?? configuration.Root;
         return PhysicalPath.Contains(scope, directory)
             ? throw new NotaroException(Code, $"The store '{directory}' must be outside the fingerprinted folder '{scope}'. Set 'store.settings.path'.")
             : new LocalStore(directory, "filesystem:" + CanonicalJson.Digest(JsonValue.Create(directory)));

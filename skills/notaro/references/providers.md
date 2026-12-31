@@ -28,7 +28,7 @@ json.dump({"version": 1, "value": digest, "provenance": {"identity": "schema-ver
 ```
 
 - Print exactly one JSON document. Everything else goes to standard error.
-- Exit with another code than 0 if the value cannot be determined. Never invent one. `null` is a value like any other.
+- Exit with a code other than 0 if the value cannot be determined. Never invent one. `null` is a value like any other.
 - The value must depend on the situation only, not on time or order. The provenance is recorded, but does not count.
 - Numbers must be exact in IEEE 754 double precision. Use strings for large integers.
 - The default working directory is the folder of `notaro.yaml`.

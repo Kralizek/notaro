@@ -29,23 +29,24 @@ internal sealed class InputSet(ImmutableArray<NamedInput> inputs)
 
     /// <summary>One observation of the shared inputs, to be combined with validations that become known later.</summary>
     public async Task<SharedInputs> ObserveSharedAsync(CancellationToken cancellationToken)
-        => new(await Task.WhenAll(_shared.Values.Select(async s => KeyValuePair.Create(s.Name, await s.NextAsync(cancellationToken).ConfigureAwait(false)))).ConfigureAwait(false));
+        => new(await Task.WhenAll(_shared.Values.Select(async s => KeyValuePair.Create(s.Name, await GuardAsync(s.Name, () => s.NextAsync(cancellationToken)).ConfigureAwait(false)))).ConfigureAwait(false));
 
     private static InputObservation Combine(Validation validation, IReadOnlyCollection<KeyValuePair<string, FingerprintContribution>> contributions) => new(
         Fingerprinting.Compute(validation.Identity, contributions.Select(static c => KeyValuePair.Create<string, JsonElement>(c.Key, c.Value.Value))),
         contributions.ToImmutableSortedDictionary(static c => c.Key, static c => c.Value.Provenance, StringComparer.Ordinal));
 
-    private async Task<FingerprintContribution> GetAsync(NamedInput input, Validation validation, ValidationContext context, CancellationToken cancellationToken)
+    private Task<FingerprintContribution> GetAsync(NamedInput input, Validation validation, ValidationContext context, CancellationToken cancellationToken)
+        => GuardAsync(input.Name, () => input.DependsOnValidation ? input.Provider.GetContributionAsync(validation, context, cancellationToken) : _shared[input.Name].NextAsync(cancellationToken));
+
+    private static async Task<FingerprintContribution> GuardAsync(string name, Func<Task<FingerprintContribution>> observe)
     {
         try
         {
-            return input.DependsOnValidation
-                ? await input.Provider.GetContributionAsync(validation, context, cancellationToken).ConfigureAwait(false)
-                : await _shared[input.Name].NextAsync(cancellationToken).ConfigureAwait(false);
+            return await observe().ConfigureAwait(false);
         }
         catch (Exception e) when (e is not (NotaroException or OperationCanceledException))
         {
-            throw new NotaroException(DiagnosticCodes.InputFailed, $"Input '{input.Name}' failed: {e.Message}", e);
+            throw new NotaroException(DiagnosticCodes.InputFailed, $"Input '{name}' failed: {e.Message}", e);
         }
     }
 

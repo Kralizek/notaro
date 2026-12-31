@@ -3,7 +3,7 @@ name: Regression
 # Acceptance scenarios with the packed packages and the published executable. See regression/README.md.
 on:
   pull_request:
-    paths: ['src/**', 'regression/**', 'protocols/**', 'Directory.*', 'global.json', 'features/**', 'actions/**', '.github/workflows/regression.yml', '.github/workflows/scripts/**']
+    paths: ['src/**', 'regression/**', 'tests/**', 'protocols/**', 'Directory.*', 'global.json', 'features/**', 'actions/**', '.github/workflows/regression.yml', '.github/workflows/scripts/**']
   workflow_dispatch:
 
 permissions:
