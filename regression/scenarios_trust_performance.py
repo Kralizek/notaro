@@ -1,5 +1,5 @@
 """F01, F04, F05: limits of trust, and what a run costs. Measurements are reported and never compared with a threshold."""
-import hashlib, json, os, resource, statistics, time
+import hashlib, json, os, pathlib, resource, statistics, time
 
 from harness import Shell, Workspace
 from run import expect, generic, scenario
@@ -57,22 +57,64 @@ def developer_and_trusted_job_agree(tools):
 
 @scenario("F04")
 def cost_and_savings(tools, sdk, platform):
-    """Real builds of trivial tests: this shows the overhead. It says nothing about savings in a real repository."""
+    """Every route with real incremental builds of trivial tests: this shows the overhead, and nothing about savings in a real repository."""
     w, plain = Workspace(tools, sdk, platform), Workspace(tools, sdk, platform, hook=False)
+    settings = {"version": 1, "root": True, "inputs": {"source": {"kind": "git"}}, "store": {"kind": "git"}}
+    opted_in, forced, facts = w.base / "opted-in.yaml", {"NOTARO_FORCE": "true"}, {}
     try:
         for each, notaro in ((w, True), (plain, False)):
-            each.project("A", notaro=notaro).project("B", "mstest", notaro=notaro).solution("All", "A", "B").commit()
-            each.test("All.slnx", env={"NOTARO_FORCE": "true"})
-        facts = {}
-        for name, each, env, executed in (("without Notaro", plain, {}, 2), ("miss", w, {"NOTARO_FORCE": "true"}, 2), ("all reused", w, {}, 0)):
+            each.project("A", notaro=notaro).project("B", "mstest", notaro=notaro).solution("All", "A", "B")
+            each.write("notaro.yaml", json.dumps(settings))
+            each.commit()
+            each.test("All.slnx", env=forced)
+        opted_in.write_text(json.dumps(settings | {"compositionReuse": True}))
+        composite = ("--config", opted_in, "--root", w.root)
+        assembly = pathlib.Path("A/bin/Debug") / w.framework / "A.dll"
+
+        def fresh(each):
+            each.write("unrelated.txt", str(time.monotonic_ns()))
+
+        def one_failed():
+            fresh(w)
+            expect(len(w.test("All.slnx", env={"PROBE_B": "fail"}).executed), 2, "preparation of a mixed run")
+
+        routes = [
+            # Name, workspace, preparation, action, projects executed, whether the build produces its files.
+            ("baseline, without Notaro", plain, None, lambda: plain.test("All.slnx"), 2, True),
+            ("generic, cold", plain, lambda: fresh(plain), lambda: plain.wrapped("All.slnx"), 2, True),
+            ("generic, warm", plain, None, lambda: plain.wrapped("All.slnx"), 0, False),
+            ("native, none reusable", w, lambda: fresh(w), lambda: w.test("All.slnx"), 2, True),
+            ("native, all reusable", w, None, lambda: w.test("All.slnx"), 0, True),
+            ("native, forced", w, None, lambda: w.test("All.slnx", env=forced), 2, True),
+            ("native, mixed", w, one_failed, lambda: w.test("All.slnx"), 1, True),
+            ("native, no build", w, None, lambda: w.test("All.slnx", "--no-build"), 2, None),
+            ("wrapped native, cold", w, lambda: fresh(w), lambda: w.wrapped("All.slnx", notaro=composite), 2, True),
+            ("wrapped native, warm", w, None, lambda: w.wrapped("All.slnx"), 0, True),
+            ("wrapped native, warm, whole command reused", w, None, lambda: w.wrapped("All.slnx", notaro=composite), 0, False),
+        ]
+        for name, each, prepare, action, executed, builds in routes:
             samples = []
             for _ in range(3):
-                r, wall, processor = timed(lambda: each.test("All.slnx", env=env))
+                if prepare:
+                    prepare()
+                if builds is not None:
+                    (each.root / assembly).unlink(missing_ok=True)
+                evidence = len(w.leaves())
+                r, wall, processor = timed(action)
                 expect((r.exit_code, len(r.executed)), (0, executed), name, r)
-                samples.append((wall, processor))
-            facts[name] = {"wallSeconds": statistics.median(s[0] for s in samples), "childProcessorSeconds": statistics.median(s[1] for s in samples), "testProjectsExecuted": executed}
-        r, wall, _ = timed(lambda: w.wrapped("All.slnx"))
-        facts["all reused, wrapped"] = {"wallSeconds": wall, "reportedMilliseconds": r.report["durationMs"]}
+                if builds is not None:
+                    expect((each.root / assembly).exists(), builds, f"{name}: files of the build", r)
+                else:
+                    expect(len(w.leaves()), evidence, f"{name}: no evidence")
+                samples.append((wall, processor, (r.report or {}).get("durationMs")))
+                each.test("All.slnx", env=forced) if builds is False else None
+            facts[name] = {"wallSeconds": statistics.median(s[0] for s in samples), "childProcessorSeconds": statistics.median(s[1] for s in samples), "testProjectsExecuted": executed, "testProjectsSkipped": 2 - executed, "built": builds is not False and name != "native, no build"}
+            if samples[0][2] is not None:
+                facts[name]["reportedMilliseconds"] = statistics.median(s[2] for s in samples)
+        # What Notaro itself needs to observe the inputs and to look for evidence.
+        lookups = [w.notaro("verify", *composite, "--", *w.test_command("All.slnx")) for _ in range(3)]
+        expect([r.exit_code for r in lookups], [0] * 3, "verification only", lookups[0])
+        facts["inputs and lookup only"] = {"reportedMilliseconds": statistics.median(r.report["durationMs"] for r in lookups)}
         return facts
     finally:
         w.close(), plain.close()

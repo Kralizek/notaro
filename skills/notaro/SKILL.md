@@ -7,7 +7,7 @@ description: Avoid repeating validations (tests, lint, format checks, analyses) 
 
 Guidance for repositories that use Notaro 0.1, not for changing Notaro itself.
 
-A successful validation leaves an **attestation** for a **fingerprint**: a digest of its identity and all configured inputs. Equal fingerprint means reuse, anything else means a fresh run. If the validator later fails with the same fingerprint, the evidence is removed. A run that was cancelled or whose inputs changed, and errors of Notaro itself, prove nothing and leave it as it was.
+A successful validation leaves an **attestation** for a **fingerprint**: a digest of its identity and all configured inputs. Equal fingerprint means reuse, anything else means a fresh run. If the validator later fails with the same fingerprint, the evidence is removed. A validation that was cancelled or whose inputs changed proves nothing. This is decided for each .NET project on its own: one run can create, remove and keep evidence at the same time, whatever its exit code is.
 
 ## Commands
 
@@ -20,23 +20,25 @@ A successful validation leaves an **attestation** for a **fingerprint**: a diges
 
 `--` is required, and everything after it is the exact command. It is started directly, without a shell: for pipes or `&&`, wrap a script. Another argument or directory is another validation.
 
-Use `--format json` to decide something in a program; it is the only standard output then. Read `outcome`, `validation.execution` and `diagnostics[].code`, never the text. For a command with .NET tests, `validation.parts[]` has the same fields per project. `verification` is `verified`, `missing`, `disabled` (opted out), `notEvaluated` or `error`.
+Use `--format json` to decide something in a program; it is the only standard output then. Read `outcome`, `validation.execution` and `diagnostics[].code`, never the text. For a command with .NET tests, `validation.parts[]` has the same fields per project. `evidence` says what happened to the record: `created`, `invalidated`, `unchanged`, `superseded`, `inputsChanged`, `notEligible`, `notAttempted` or `error`. `invalidated` means that no earlier success for these inputs counts any more, whether or not there was one. `verification` is `verified`, `missing`, `disabled` (opted out), `notEvaluated` or `error`.
 
 | Exit code | Meaning | What to do |
 | --- | --- | --- |
 | 0 | Passed, executed or reused | Continue |
 | 1 | The validator failed, or `verify` found no evidence | See `childExitCode`. After `verify`, use `run`. If `verify` still misses, look at `validation.parts[]`: one `disabled` project means that the whole command is never verified |
-| 2 | Notaro could not do its job. This says nothing about the validated code | Read `diagnostics`; see [troubleshooting](references/troubleshooting.md) |
-| 3 | The command passed, but the inputs changed meanwhile | Run it once more. If it repeats, the command writes a file that counts: see `git status` |
+| 2 | Notaro could not do its job completely. This says nothing about the validated code, and evidence may have changed before the error | Read `diagnostics`; see [troubleshooting](references/troubleshooting.md) |
+| 3 | The command passed, but the inputs changed meanwhile. Parts that finished earlier may have new evidence | Run it once more. If it repeats, the command writes a file that counts: see `git status` |
 
 ## Adding Notaro to a repository
 
-1. Try `notaro run -- COMMAND` twice without any configuration. The second run must be reused.
-2. If it is not, the command changes files that count. Ignore generated files in `.gitignore`, including test reports such as `TestResults/`. Do not exclude sources to get more reuse.
+1. Try `notaro run --format json -- COMMAND` twice without any configuration, and read the second report:
+   - Without the .NET packages, `validation.execution` is `reused`: the command did not start.
+   - With them, the command starts again on purpose. Look at `validation.parts[]`: each project is `reused` or has a reason not to be. Skipping the whole command as well needs [`compositionReuse`](references/configuration.md).
+2. If something ran again, find out why before you change anything: [troubleshooting](references/troubleshooting.md). An opted-out project, skipped tests or a changing input are as likely as a generated file. Ignore in `.gitignore` only files that the command generates, such as `TestResults/`. A fresh run is correct whenever a source or relevant input changed, so never hide one to get a hit.
 3. Ask what else can change the result: the version of the SDK, interpreter or tool, environment variables, a database, a network service. Declare it as an input in `notaro.yaml`; see [configuration](references/configuration.md). If you cannot, do not use Notaro for that validation.
 4. If evidence is shared between machines, fix the line endings: `* text=auto eol=lf` in `.gitattributes`. Notaro compares the bytes on disk.
 5. For `dotnet test`, prefer the packages over wrapping alone: they reuse per project. See [.NET tests](references/dotnet.md).
-6. Prove it: change a relevant input and confirm a fresh run, then undo it and confirm reuse.
+6. Prove it: change a relevant input and confirm a fresh run, then undo it and confirm reuse, per project for .NET.
 
 ## Rules
 

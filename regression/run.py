@@ -2,6 +2,8 @@
 """Runs acceptance scenarios with the real packages and executable, and reports each by its ID.
 
 run.py [--jobs N] [--sdk VERSION]... [--tools FOLDER] [--output FILE] [SCENARIO-ID or prefix]...
+run.py --shard NAME        one part of a release gate: exactly the cases that coverage.txt requires of it
+run.py --write-coverage    after adding, renaming or removing a case on purpose
 """
 import argparse, concurrent.futures, importlib, json, os, pathlib, platform, re, shutil, sys, tempfile, time, traceback
 
@@ -9,6 +11,17 @@ import harness
 from harness import PLATFORMS, SDKS, Tools, run
 
 SCENARIOS, MEASUREMENTS = [], ("F04", "F05")
+COVERAGE = pathlib.Path(__file__).with_name("coverage.txt")
+KNOWN = [f"{group}{i:02}" for group, count in {"A": 8, "B": 13, "C": 10, "D": 7, "E": 10, "F": 6}.items() for i in range(1, count + 1)]
+DEFERRED = {"F06": "needs a separately authorized trial in another repository"}
+# What each job of a gate must run. Pull requests leave out the measurements, a release does not.
+NATIVE = lambda sdk: lambda c: c[0][0] in "BE" and c[2] == sdk
+SHARDS = {
+    "engine": lambda c: c[0][0] in "ABCD" and c[2] not in SDKS or c[0] in ("F01", "F02", "F03"),
+    "sdk10": NATIVE(SDKS[0]),
+    "sdk11": NATIVE(SDKS[1]),
+    "measurements": lambda c: c[0] in MEASUREMENTS,
+}
 
 
 class Failure(AssertionError):
@@ -37,12 +50,39 @@ def unit(identity, suite, *tests, frameworks=("net10.0", "net11.0")):
         for test in tests:
             expect(set(found.get(test, ["not executed"])), {"Passed"}, f"{suite}: {test}")
         return {"tests": list(tests)}
+    demonstrated_by_named_tests.__name__ += "_of_" + suite.replace(".", "_")
     scenario(identity, sdks=frameworks, platforms=(None,))(demonstrated_by_named_tests)
 
 
 def expect(actual, expected, context, detail=""):
     if actual != expected:
         raise Failure(f"{context}: expected {expected!r}, got {actual!r}\n{detail}")
+
+
+def describe(case):
+    identity, function, sdk, kind = case
+    return " ".join([identity, function.__name__, sdk or "-", kind or "-"])
+
+
+def coverage_problems(registered, required, shards=SHARDS):
+    """Why the registered cases are not what the reviewed list requires. A case that disappears must not look like a success."""
+    names, missing = [describe(c) for c in registered], sorted(set(required))
+    problems = [f"required, but not registered: {n}" for n in missing if n not in names]
+    problems += [f"registered, but not in {COVERAGE.name}: {n}" for n in sorted(set(names)) if n not in required]
+    problems += [f"registered twice: {n}" for n in sorted({n for n in names if names.count(n) > 1})]
+    covered = {n.split()[0] for n in required}
+    problems += [f"no case for {i}" for i in KNOWN if i not in covered and i not in DEFERRED]
+    for case in registered:
+        jobs = [name for name, selects in shards.items() if selects(case)]
+        if len(jobs) != 1:
+            problems.append(f"in {len(jobs)} shards instead of one: {describe(case)}")
+    return problems
+
+
+def unfinished(selected, results):
+    """Selected cases without a passing result."""
+    passed = {(r["scenario"], r["case"], r["sdk"], r["platform"]) for r in results if r["passed"]}
+    return [describe(c) for c in selected if (c[0], c[1].__name__, c[2], c[3]) not in passed]
 
 
 def execute(case, tools):
@@ -71,10 +111,21 @@ def main():
     options.add_argument("--tools", help="reuse this folder with packages and executable, or build them into it when it is empty")
     options.add_argument("--artifacts", help="test the files in this folder, which package.sh or a release made")
     options.add_argument("--output")
-    options = options.parse_args()
+    options.add_argument("--shard", action="append", choices=SHARDS, help="cannot be combined with another selection")
+    options.add_argument("--write-coverage", action="store_true")
+    parser, options = options, options.parse_args()
+    if options.write_coverage:
+        COVERAGE.write_text("".join(f"{line}\n" for line in sorted(map(describe, SCENARIOS))))
+        return 0
+    if options.shard and (options.ids or options.sdk or options.case):
+        parser.error("--shard selects all of its cases")
+    problems = coverage_problems(SCENARIOS, COVERAGE.read_text().splitlines())
+    if problems:
+        print("The registered cases differ from the required ones:\n  " + "\n  ".join(problems))
+        return 1
 
     selected = [c for c in SCENARIOS if (not options.ids or any(c[0].startswith(i) for i in options.ids)) and (not options.sdk or c[2] not in SDKS or c[2] in options.sdk)
-                and (not options.case or re.search(options.case, c[1].__name__))]
+                and (not options.case or re.search(options.case, c[1].__name__)) and (not options.shard or any(SHARDS[s](c) for s in options.shard))]
     folder = pathlib.Path(options.tools or tempfile.mkdtemp(prefix="notaro-tools-"))
     tools = Tools(folder, options.artifacts)
     if not tools.notaro.exists():
@@ -103,14 +154,16 @@ def main():
     results.sort(key=lambda r: (r["scenario"], r["case"], r["sdk"] or "", r["platform"] or ""))
     failed = [r for r in results if not r["passed"]]
     print(f"\n{len(results) - len(failed)} of {len(results)} cases passed, commit {environment['commit'][:12]}{' with changes' if environment['modified'] else ''}, {environment['os']}")
-    known = [f"{group}{i:02}" for group, count in {"A": 8, "B": 13, "C": 10, "D": 7, "E": 10, "F": 6}.items() for i in range(1, count + 1)]
-    untested = [i for i in known if i not in {r["scenario"] for r in results}]
+    untested = [i for i in KNOWN if i not in {r["scenario"] for r in results}]
     print(f"Not tested here: {' '.join(untested) or 'none'}")
     if options.output:
-        pathlib.Path(options.output).write_text(json.dumps({"environment": environment, "untested": untested, "results": results}, indent=1))
+        pathlib.Path(options.output).write_text(json.dumps({"environment": environment, "shards": options.shard or [], "untested": untested, "results": results}, indent=1))
     if not options.tools:
         shutil.rmtree(folder, ignore_errors=True)
-    return 1 if failed or not results else 0
+    missing = unfinished(selected, results)
+    if missing:
+        print("Without a passing result:\n  " + "\n  ".join(missing))
+    return 1 if missing or not results else 0
 
 
 if __name__ == "__main__":

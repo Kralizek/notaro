@@ -110,9 +110,9 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm]
         part:
-          - { name: engine and distribution, arguments: A C D F }
-          - { name: SDK 10, arguments: B E --sdk 10.0.405 }
-          - { name: SDK 11, arguments: B E --sdk 11.0.101 }
+          - { name: engine and distribution, shards: --shard engine --shard measurements }
+          - { name: SDK 10, shards: --shard sdk10 }
+          - { name: SDK 11, shards: --shard sdk11 }
     steps:
       - uses: actions/checkout@v6
         with:
@@ -130,17 +130,61 @@ jobs:
         with:
           name: release
           path: artifacts
-      - run: python3 regression/run.py --artifacts artifacts --jobs 3 --output result.json ${{ matrix.part.arguments }}
+      - run: python3 regression/run.py --artifacts artifacts --jobs 3 --output result.json ${{ matrix.part.shards }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: acceptance ${{ matrix.os }} ${{ matrix.part.name }}
           path: result.json
 
+  report:
+    name: Report the acceptance results
+    if: ${{ !cancelled() && needs.package.result == 'success' }}
+    needs: [package, accept]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: acceptance *
+          path: results
+      - uses: actions/download-artifact@v7
+        with:
+          name: release
+          path: artifacts
+      # It fails when a required case of an architecture has no passing result, whatever the jobs above reported.
+      - name: Summarize
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+          CHANNEL: ${{ inputs.release_channel }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          status=0
+          python3 .github/workflows/scripts/release-report.py results "$GITHUB_SHA" > acceptance.md || status=$?
+          {
+            echo "# Notaro $VERSION"
+            if [[ $DRY_RUN == true ]]; then echo "Dry run on channel \`$CHANNEL\`: nothing is published."; else echo "Channel \`$CHANNEL\`."; fi
+            cat acceptance.md
+            printf '\n## Files\n\n```\n'; cat artifacts/SHA256SUMS; printf '```\n'
+            printf '\n## Release notes preview\n\n'; cat artifacts/release-notes.md
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: acceptance-report
+          path: acceptance.md
+          if-no-files-found: error
+
   publish:
     name: Publish the validated files
     if: ${{ !inputs.dry_run }}
-    needs: [package, accept]
+    needs: [package, accept, report]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -163,6 +207,11 @@ jobs:
           artifact-ids: ${{ needs.package.outputs.artifact-id }}
           path: artifacts
           merge-multiple: true
+      - uses: actions/download-artifact@v7
+        with:
+          artifact-ids: ${{ needs.report.outputs.artifact-id }}
+          path: report
+          merge-multiple: true
       - name: Verify the files
         id: verified
         working-directory: artifacts
@@ -171,6 +220,7 @@ jobs:
         run: |
           printf '%s  SHA256SUMS\n' "$CHECKSUMS_SHA256" | sha256sum --check --strict
           sha256sum --check --strict SHA256SUMS
+          { printf '\n'; cat ../report/acceptance.md; } >> release-notes.md
           if [[ -s release-notes.md ]]; then echo "notes-file=$PWD/release-notes.md" >> "$GITHUB_OUTPUT"; fi
       - name: Create the tag and the GitHub release
         uses: Kralizek/github-actions/actions/ensure-github-release@v0.8
@@ -202,3 +252,16 @@ jobs:
           jq --arg version "$VERSION" '.version = $version | .options.version.default = $version' features/notaro/devcontainer-feature.json > feature/notaro/devcontainer-feature.json
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           npx --yes @devcontainers/cli@0.93.0 features publish feature --registry ghcr.io --namespace "${GITHUB_REPOSITORY,,}"
+      - name: Report what was published
+        env:
+          PRERELEASE: ${{ inputs.release_channel != 'stable' }}
+        run: |
+          release=$(gh release view "$TAG" --json url --jq .url --repo "$GITHUB_REPOSITORY")
+          {
+            echo "# Published Notaro $VERSION"
+            echo
+            echo "- [GitHub release and tag \`$TAG\`]($release), prerelease: $PRERELEASE"
+            for package in Notaro.Build Notaro.VSTest Notaro.MTP; do echo "- [$package](https://www.nuget.org/packages/$package/$VERSION) on NuGet.org and GitHub Packages"; done
+            echo "- Dev Container Feature \`ghcr.io/${GITHUB_REPOSITORY,,}/notaro:$VERSION\`"
+            echo "- Setup action \`$GITHUB_REPOSITORY/actions/setup@$TAG\`"
+          } >> "$GITHUB_STEP_SUMMARY"

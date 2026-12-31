@@ -27,9 +27,9 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm]
         part:
-          - { name: Providers and stores, arguments: A C D F01 F02 F03 }
-          - { name: SDK 10, arguments: B E --sdk 10.0.405 }
-          - { name: SDK 11, arguments: B E --sdk 11.0.101 }
+          - { name: Providers and stores, shard: engine }
+          - { name: SDK 10, shard: sdk10 }
+          - { name: SDK 11, shard: sdk11 }
     steps:
       - uses: actions/checkout@v6
         with:
@@ -43,7 +43,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: 2.9.10
-      - run: python3 regression/run.py --jobs 3 --output result.json ${{ matrix.part.arguments }}
+      - run: python3 regression/run.py --jobs 3 --output result.json --shard ${{ matrix.part.shard }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

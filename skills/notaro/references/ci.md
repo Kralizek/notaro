@@ -27,7 +27,8 @@ jobs:
 
 - **Content counts, not commits.** Another clone reuses evidence as soon as its files are the same, including `notaro.yaml`. `publish` shares evidence only, never your commits.
 - **Line endings are content.** Add `* text=auto eol=lf` to `.gitattributes` before sharing between machines.
-- **Publish after a failure as well.** Only then does a failed validation invalidate an earlier success for everybody else. Aborted runs and exit codes 2 and 3 invalidate nothing.
+- **Publish after a failure as well.** Only then does a failed validation invalidate an earlier success for everybody else. Do not decide by the exit code: a run that ends with 1, 2 or 3 may have created evidence for some projects and removed it for others, and nothing is rolled back. The report shows it in `evidence`, for the command and for each entry of `validation.parts[]`. `publish` shares exactly what was recorded, and does nothing if that is nothing.
+- **The SDK version counts for .NET projects.** Pin it in `global.json` and install it in the job. Otherwise evidence from another SDK is not reused.
 - **A shallow checkout is enough.**
 - `publish` never forces and never runs Git hooks. If others publish at the same time, it merges and tries again; after too much competition it exits with 2, and repeating it is safe.
 - Protect the store branch against force pushes and deletion. Allow direct, unsigned pushes to it.
@@ -35,6 +36,7 @@ jobs:
 ## Trust
 
 - Anyone who can write to the store can claim any success, under any name. Evidence is not signed.
+- Every record names who made it: `NOTARO_ATTESTER`, otherwise the Git author name, otherwise the user name of the system. `publish` shares that name with everybody who can read the repository.
 - Trusted configuration does not make a job safe that runs untrusted code: that code could publish.
 - For an untrusted checkout, take the configuration from a trusted place: `notaro run --config /trusted/notaro.yaml --root "$PWD" -- COMMAND`.
 - Where a real execution is required, use `--force`. A reused success is a statement about an earlier run.

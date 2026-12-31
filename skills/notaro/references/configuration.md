@@ -77,7 +77,7 @@ aliases:
 
 ## Whole commands with .NET integrations
 
-If the wrapped command contains instrumented tests, its projects are reused, but the command itself always starts. `compositionReuse: true`, for the workspace or one alias, lets Notaro skip the command if every project has evidence. `verify` for the whole command needs it as well. Enable it only when all relevant inputs are declared, including the SDK.
+If the wrapped command contains instrumented tests, its projects are reused, but the command itself always starts. `compositionReuse: true`, for the workspace or one alias, lets Notaro skip the command if every project has evidence. `verify` for the whole command needs it as well. Enable it only when all relevant inputs are declared. Without starting the command, Notaro cannot see what it would build: the SDK, and variables that change the build, such as `Configuration`, must be [inputs](#inputs). Otherwise evidence for Debug also skips `Configuration=Release dotnet test`. Options in the command itself, such as `-c Release`, are always distinguished.
 
 ```yaml
 compositionReuse: true          # Beside version and root: for every command
