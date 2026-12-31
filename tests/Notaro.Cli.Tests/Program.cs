@@ -23,7 +23,21 @@ if (args is ["slow-input", var started])
 }
 
 // A validator that does what its first argument says, and records each start in the file named by MARKER.
-File.AppendAllText(Environment.GetEnvironmentVariable("MARKER")!, $"{Environment.ProcessId}\n");
+// Several may start at once. Only one may have the file open, or a line could replace that of another.
+for (var waiting = System.Diagnostics.Stopwatch.StartNew(); ;)
+{
+    try
+    {
+        using var marker = new FileStream(Environment.GetEnvironmentVariable("MARKER")!, FileMode.Append, FileAccess.Write, FileShare.None);
+        marker.Write(System.Text.Encoding.UTF8.GetBytes($"{Environment.ProcessId}\n"));
+        break;
+    }
+    catch (IOException) when (waiting.Elapsed < TimeSpan.FromSeconds(10))
+    {
+        Thread.Sleep(5);
+    }
+}
+
 switch (args)
 {
     case ["arguments", .. var rest]:
