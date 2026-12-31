@@ -14,6 +14,9 @@ Core technology-independent; runtime configuration/providers; shared protocol sc
 
 Release self-contained executable and first-party packages versioned together, GitHub assets/checksums, supported OS/architecture tested; no compulsory AOT or .NET tool. Dev Container Feature pins/checksums release CLI and adds PATH, optional GitHub setup Action same assets, no implicit credentials/tests/config/hooks/publication. Local reference plugin/service fixtures, no mandatory external cloud account; S3 reference later separate.
 
+- Version 0.1.0 has executables for Linux x64 and arm64 with glibc. The executable needs no .NET, but the OpenSSL library `libssl`. Without it, every operation is an ordinary error with exit code 2.
+- The integration packages bundle the shared engine. `Notaro.Engine` is not published, because no .NET API is promised.
+
 ## Related specifications
 
 - [Domain model and engine contracts](domain.md)

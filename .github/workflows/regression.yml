@@ -3,7 +3,7 @@ name: Regression
 # Acceptance scenarios with the packed packages and the published executable. See regression/README.md.
 on:
   pull_request:
-    paths: ['src/**', 'regression/**', 'protocols/**', 'Directory.*', 'global.json', '.github/workflows/regression.yml']
+    paths: ['src/**', 'regression/**', 'protocols/**', 'Directory.*', 'global.json', 'features/**', 'actions/**', '.github/workflows/regression.yml', '.github/workflows/scripts/**']
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm]
         part:
-          - { name: Providers and stores, arguments: A C D F01 }
+          - { name: Providers and stores, arguments: A C D F01 F02 F03 }
           - { name: SDK 10, arguments: B E --sdk 10.0.405 }
           - { name: SDK 11, arguments: B E --sdk 11.0.101 }
     steps:

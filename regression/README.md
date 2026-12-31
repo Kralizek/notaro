@@ -10,6 +10,7 @@ python3 regression/run.py C02 D --output r.json
 
 It needs Python 3.11, Git, Deno, both .NET SDKs that `harness.py` pins, and Linux. `--tools FOLDER` keeps the built packages for the next run. Use a new folder after every change: MSBuild servers keep loaded assemblies.
 
+- `--artifacts FOLDER` tests existing files, for example those of a release candidate. F03 needs Docker.
 - The result lists every case by scenario ID with commit, operating system, architecture and SDK, and names the scenarios that were not tested.
 - A test proves its execution with a marker file. No test report and no Notaro report is trusted for that.
 - `demonstrated_by_named_tests` stands for repository tests that show a scenario, for example fault injection. The case fails if one of them is missing or did not pass.

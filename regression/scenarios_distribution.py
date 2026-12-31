@@ -1,0 +1,92 @@
+"""F02, F03: the files of a release on machines that have never seen .NET or Notaro."""
+import json, re
+
+import harness
+from harness import REPOSITORY, Shell, run
+from run import expect, generic
+
+GLIBC, MUSL = "debian:12-slim", "alpine:3.22"
+
+
+def container(image, script, *mounts, network="none", env=()):
+    arguments = [a for source, target in mounts for a in ("--volume", f"{source}:{target}:ro")] + [a for e in env for a in ("--env", e)]
+    return run(["docker", "run", "--rm", "--network", network, *arguments, image, "sh", "-c", script], REPOSITORY, timeout=240)
+
+
+@generic("F02")
+def executable_without_dotnet(tools):
+    """No .NET, no Git and no ICU. The only requirement is the OpenSSL library."""
+    executable = (tools.notaro, "/usr/local/bin/notaro")
+    bare = container(GLIBC, "notaro --version; notaro run --format json -- touch /executed; code=$?; ls /executed 2>/dev/null; exit $code", executable)
+    version, *report = bare.stdout.splitlines()
+    report = json.loads("\n".join(report))
+    expect((version, bare.returncode, report["diagnostics"][0]["code"]), (harness.VERSION, 2, "environment.unsupported"), "without OpenSSL, an ordinary error and no execution", bare.stdout + bare.stderr)
+
+    r = container(GLIBC, """set -e
+apt-get update -qq; apt-get install -qq -y --no-install-recommends libssl3 >/dev/null 2>&1
+! command -v dotnet; ! command -v git
+mkdir -p /work/source && cd /work/source && echo content > file.txt
+notaro run --quiet -- sh -c 'echo executed >> /work/marker'
+notaro run --format json -- sh -c 'echo executed >> /work/marker' > /work/second
+wc -l < /work/marker; cat /work/second""", executable, network="bridge")
+    expect(r.returncode, 0, "with OpenSSL", r.stdout + r.stderr)
+    executions, *report = r.stdout.splitlines()
+    expect((executions.strip(), json.loads("\n".join(report))["validation"]["execution"]), ("1", "reused"), "one execution, then reuse", r.stdout)
+
+
+@generic("F02")
+def contents(tools):
+    names = set(run(["tar", "-tzf", tools.archive], REPOSITORY, check=True).stdout.split())
+    expect(names, {"notaro", "LICENSE"}, "archive")
+    for package in ("Build", "VSTest", "MTP"):
+        file = tools.feed / f"Notaro.{package}.{harness.VERSION}.nupkg"
+        entries = run(["unzip", "-Z1", file], REPOSITORY, check=True).stdout.split()
+        nuspec = run(["unzip", "-p", file, f"Notaro.{package}.nuspec"], REPOSITORY, check=True).stdout
+        expect(("README.md" in entries, "MIT" in nuspec, f"<version>{harness.VERSION}</version>" in nuspec), (True, True, True), package)
+        expect([e for e in entries if "Microsoft.Build" in e or "Spectre" in e], [], f"{package} brings nothing that its host provides or that belongs to the executable")
+        expect("<dependency id=" in nuspec and package != "MTP", False, f"{package} has no dependencies that reach the user's tests")
+
+
+@generic("F03")
+def installer(tools):
+    """The installer of the Dev Container Feature and of the setup Action, in clean images."""
+    feature = REPOSITORY / "features/notaro"
+    mounts = ((feature, "/feature"), (tools.feed, "/assets"))
+    sums = {l.split()[1]: l.split()[0] for l in (tools.feed / "SHA256SUMS").read_text().splitlines()}
+    base = [f"VERSION={harness.VERSION}", "DOWNLOAD_URL=file:///assets"]
+
+    def install(*env, image=GLIBC, before="", after="; code=$?; command -v notaro; exit $code"):
+        r = container(image, f"{before}bash /feature/install.sh{after}", *mounts, network="bridge", env=[*base, *env])
+        return r.returncode, "/usr/local/bin/notaro" in r.stdout, r.stdout + r.stderr
+
+    code, installed, output = install(after="; notaro --version && command -v notaro && ls -A /root /etc/notaro 2>/dev/null; find / -xdev -newer /feature/install.sh -name '*notaro*' -not -path '/proc/*' 2>/dev/null")
+    expect((code, installed, harness.VERSION in output, "notaro.yaml" in output), (0, True, True, False), "installed on PATH, without configuration", output)
+    code, installed, output = install(f"SHA256={sums[tools.archive.name]}")
+    expect((code, installed), (0, True), "pinned checksum", output)
+    for name, env in {"a wrong checksum": "SHA256=" + "0" * 64, "an unknown version": "VERSION=9.9.9", "a range": "VERSION=latest"}.items():
+        code, installed, output = install(env)
+        expect((code, installed, "was not installed" in output), (1, False, True), name, output)
+    # The published feature contains the checksums of its version, and does not ask the server for them.
+    bundled = "mkdir /published; cp /feature/* /published; echo '{0}  {1}' > /published/SHA256SUMS; bash /published/install.sh && exit 0; exit 1; "
+    for name, checksum, expected in (("right", sums[tools.archive.name], 0), ("wrong", "1" * 64, 1)):
+        code, _, output = install(before=bundled.format(checksum, tools.archive.name))
+        expect(code, expected, f"{name} bundled checksum", output)
+    other = "printf '#!/bin/sh\\n[ \"$1\" = -m ] && echo riscv64 || echo Linux\\n' > /usr/local/sbin/uname; chmod +x /usr/local/sbin/uname; "
+    code, installed, output = install(before=other)
+    expect((code, installed, "riscv64 is not supported" in output), (1, False, True), "another architecture", output)
+    r = container(MUSL, "apk add -q bash curl && bash /feature/install.sh; code=$?; command -v notaro; exit $code", *mounts, network="bridge", env=base)
+    expect((r.returncode, "musl" in r.stderr), (1, True), "musl", r.stdout + r.stderr)
+
+
+@generic("F03")
+def action_uses_the_same_installer(tools):
+    text = (REPOSITORY / "actions/setup/action.yml").read_text()
+    expect("features/notaro/install.sh" in text, True, "one installer")
+    with Shell(tools) as w:
+        path = w.base / "path"
+        script = re.search(r"run: \|\n((?: {8}.*\n?)+)", text)[1]
+        env = w.env | {"VERSION": harness.VERSION, "SHA256": "", "DOWNLOAD_URL": f"file://{tools.feed}", "INSTALL_DIRECTORY": str(w.base / "bin"), "GITHUB_PATH": str(path), "GITHUB_ACTION_PATH": str(REPOSITORY / "actions/setup")}
+        r = run(["bash", "-eo", "pipefail", "-c", script], w.root, env)
+        expect((r.returncode, path.read_text().strip()), (0, str(w.base / "bin")), "on the path of later steps", r.stdout + r.stderr)
+        expect(run([w.base / "bin/notaro", "--version"], w.root).stdout.strip(), harness.VERSION, "installed")
+        expect(w.git("status", "--porcelain"), "", "the checkout is untouched")

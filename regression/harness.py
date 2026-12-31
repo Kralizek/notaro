@@ -1,11 +1,12 @@
 """Runs real commands in throwaway workspaces and reads what they left behind. Used by every regression scenario."""
-import json, os, pathlib, re, select, shutil, signal, subprocess, sys, tempfile, threading, time
+import json, os, pathlib, platform, re, select, shutil, signal, subprocess, sys, tempfile, threading, time
 import xml.etree.ElementTree as ET
 
 REPOSITORY = pathlib.Path(__file__).resolve().parent.parent
 SDKS = ("10.0.405", "11.0.101")
 PLATFORMS = ("vstest", "mtp")
-VERSION = "0.0.0-regression"
+VERSION = "0.0.0-regression"  # Replaced by the version of given artifacts.
+RUNTIME = "linux-" + {"x86_64": "x64", "aarch64": "arm64"}.get(platform.machine(), platform.machine())
 
 FRAMEWORKS = {
     ("xunit", "vstest"): '<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" /><PackageReference Include="xunit" Version="2.9.3" /><PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />',
@@ -48,27 +49,32 @@ def run(command, cwd, env=None, timeout=240, check=False):
 
 
 class Tools:
-    """The packages and the executable under test, built once and installed the way a user gets them."""
+    """The artifacts of a release, installed the way a user gets them."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, artifacts=None):
+        global VERSION
         self.folder = pathlib.Path(folder)
-        self.feed, self.cache, self.notaro = self.folder / "feed", self.folder / "packages", self.folder / "bin/notaro"
+        self.feed, self.cache, self.notaro = pathlib.Path(artifacts or self.folder / "artifacts").resolve(), self.folder / "packages", self.folder / "bin/notaro"
+        if artifacts:
+            (archive,) = self.feed.glob(f"notaro-*-{RUNTIME}.tar.gz")
+            VERSION = archive.name[len("notaro-"):-len(f"-{RUNTIME}.tar.gz")]
 
     @property
     def shared_cache(self):
         return os.environ.get("NUGET_PACKAGES") or str(pathlib.Path.home() / ".nuget/packages")
 
-    def prepare(self):
-        """Downloads what the TypeScript service needs, so that its start is quick and needs no network."""
-        run(["deno", "cache", "--no-lock", PROVIDERS / "service.ts"], REPOSITORY, os.environ | {"DENO_DIR": str(self.folder / "deno")}, check=True)
+    @property
+    def archive(self):
+        return self.feed / f"notaro-{VERSION}-{RUNTIME}.tar.gz"
 
-    def build(self):
-        self.feed.mkdir(parents=True, exist_ok=True)
-        run(["dotnet", "build", "Notaro.slnx", "-c", "Release", f"-p:MinVerVersionOverride={VERSION}"], REPOSITORY, check=True, timeout=600)
-        for name in ("Build", "VSTest", "MTP"):
-            run(["dotnet", "pack", f"src/Notaro.{name}", "-c", "Release", "--no-build", "-o", self.feed, f"-p:MinVerVersionOverride={VERSION}"], REPOSITORY, check=True)
-        self.prepare()
-        run(["dotnet", "publish", "src/Notaro.Cli", "-c", "Release", "--no-build", "-o", self.folder / "bin"], REPOSITORY, check=True)
+    def prepare(self):
+        if not self.archive.exists():
+            run(["bash", ".github/workflows/scripts/package.sh", VERSION, self.feed, RUNTIME], REPOSITORY, check=True, timeout=600)
+        run(["sha256sum", "--check", "--strict", "--ignore-missing", "SHA256SUMS"], self.feed, check=True)
+        self.notaro.parent.mkdir(parents=True, exist_ok=True)
+        run(["tar", "-xzf", self.archive, "-C", self.notaro.parent, "notaro"], REPOSITORY, check=True)
+        # What the TypeScript service needs, so that its start is quick and needs no network.
+        run(["deno", "cache", "--no-lock", PROVIDERS / "service.ts"], REPOSITORY, os.environ | {"DENO_DIR": str(self.folder / "deno")}, check=True)
         return self
 
 
