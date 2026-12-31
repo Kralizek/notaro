@@ -200,6 +200,8 @@ public sealed class ExecutionTests : IDisposable
         string events = _cli.Path("events");
         await File.WriteAllTextAsync(events, "{\"type\":\"earlier\"}\n");
         CliResult[] results = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => _cli.Json("run", ["--events-output", events], "arguments", $"{i}")));
+        // Another outcome has other events.
+        Assert.That(results.Select(static r => (r.ExitCode, r.Node("evidence"))), Is.All.EqualTo((0, "created")), string.Join('\n', results.Select(static r => r.Output + r.Error)));
 
         JsonElement[] all = [.. File.ReadAllLines(events).Select(static l => JsonElement.Parse(l))];
         Assert.That(all[0].GetProperty("type").GetString(), Is.EqualTo("earlier"));
