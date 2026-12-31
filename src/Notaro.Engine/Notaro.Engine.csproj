@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Loaded by .NET 10 and .NET 11 SDK hosts. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Notaro.Engine.Tests" />
+    <InternalsVisibleTo Include="Notaro.Engine.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

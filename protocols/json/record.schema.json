@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Kralizek/notaro/protocols/json/record.schema.json",
+  "title": "Notaro portable validation record, version 1",
+  "oneOf": [{ "$ref": "#/$defs/attestation" }, { "$ref": "#/$defs/composite" }],
+  "$defs": {
+    "identity": { "type": "string", "minLength": 1 },
+    "fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "path": {
+      "description": "Workspace-relative, normalized, slash-separated. The root is '.'.",
+      "type": "string",
+      "pattern": "^(\\.|(?![A-Za-z]:)(?!\\.{1,2}(/|$))[^/\\\\\\u0000]+(/(?!\\.{1,2}(/|$))[^/\\\\\\u0000]+)*)$"
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["identity", "version"],
+      "properties": { "identity": { "type": "string" }, "version": { "type": "string" } }
+    },
+    "attestation": {
+      "type": "object",
+      "required": ["kind", "version", "validation", "fingerprint", "attester", "executedAt", "providers"],
+      "properties": {
+        "kind": { "const": "attestation" },
+        "version": { "const": 1 },
+        "validation": { "$ref": "#/$defs/identity" },
+        "fingerprint": { "$ref": "#/$defs/fingerprint" },
+        "attester": { "type": "string" },
+        "executedAt": { "type": "string", "format": "date-time", "pattern": "Z$" },
+        "providers": { "type": "object", "additionalProperties": { "$ref": "#/$defs/provenance" } },
+        "data": { "description": "Opaque integration data." }
+      }
+    },
+    "part": {
+      "type": "object",
+      "required": ["validation", "workingDirectory", "attestationEnabled"],
+      "properties": {
+        "validation": { "$ref": "#/$defs/identity" },
+        "target": { "$ref": "#/$defs/path" },
+        "workingDirectory": { "$ref": "#/$defs/path" },
+        "attestationEnabled": { "type": "boolean" }
+      }
+    },
+    "composite": {
+      "type": "object",
+      "required": ["kind", "version", "validation", "fingerprint", "parts"],
+      "properties": {
+        "kind": { "const": "composite" },
+        "version": { "const": 1 },
+        "validation": { "$ref": "#/$defs/identity" },
+        "fingerprint": { "$ref": "#/$defs/fingerprint" },
+        "parts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/part" } }
+      }
+    }
+  }
+}

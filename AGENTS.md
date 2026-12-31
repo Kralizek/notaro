@@ -71,13 +71,14 @@ bash .devcontainer/tests/smoke.sh                          # full devcontainer c
 shellcheck -x -P SCRIPTDIR .devcontainer/*.sh .devcontainer/tests/*.sh .devcontainer/bin/*
 ```
 
-There is no solution yet. Once the foundation work package adds one, run these before every
-milestone, and update this section with the real test, run, debug and regression commands:
+Run these before every milestone:
 
 ```sh
 dotnet format --verify-no-changes
 dotnet build --warnaserror
-dotnet test
+dotnet test                                                # every suite; Engine runs on .NET 10 and 11
+dotnet test tests/Notaro.Engine.Tests -f net10.0           # one fast suite on one runtime
+python3 protocols/tools/verify-vectors.py                  # golden vectors, independent of the C# code
 ```
 
 - Use **NUnit** for all repository unit and integration tests. Unit tests cover the domain,
@@ -124,12 +125,12 @@ Observe CI at coherent milestones, not on every commit. Record the PR head SHA. 
 event, branch and path filters and required checks which checks apply. Do not wait for unrelated
 checks, and never count a missing required check as a success.
 
-1. **Discover** the expected checks: query immediately, then up to 6 polls 30 seconds apart. If
-   any never appears, report `BLOCKED` with evidence.
-2. **Await** results: query immediately, then up to 10 polls 30 seconds apart. Let all applicable
-   checks finish before classifying failures. If any is still running, report `PENDING` with the
-   SHA, the unresolved checks and the recovery state; do not claim success. Independent work may
-   continue.
+1. **Discover** the expected checks: up to 6 queries in total, the first immediately and the
+   others 30 seconds apart. If any never appears, report `BLOCKED` with evidence.
+2. **Await** results: up to 10 queries in total, the first immediately and the others 30 seconds
+   apart. Let all applicable checks finish before classifying failures. If any is still running,
+   report `PENDING` with the SHA, the unresolved checks and the recovery state; do not claim
+   success. Independent work may continue.
 3. **Recover** from failures: diagnose from logs, make a bounded in-scope fix, run local checks,
    push and observe the new SHA.
 
