@@ -4,7 +4,7 @@
 
 Notaro is a technology-agnostic, content-based validation evidence cache. Humans, agents and CI can share evidence and avoid repeating independent validations against equivalent relevant inputs. It does not schedule work, manage dependencies, or replace a validator.
 
-This is the agreed 0.1.0 design, not an implemented product. [Design specification](design.md) defines the behavior; [acceptance specification](acceptance.md) defines how it must be demonstrated. [Issue #2](https://github.com/Kralizek/notaro/issues/2) is the decision history, including the [review reconciliation](https://github.com/Kralizek/notaro/issues/2#issuecomment-8251700168). Later approved decisions supersede older snapshots.
+This is the foundation of the agreed 0.1.0 design. For using Notaro, start with the [README](../README.md). [Design specification](design.md) defines the behavior; [acceptance specification](acceptance.md) defines how it must be demonstrated. [Issue #2](https://github.com/Kralizek/notaro/issues/2) is the decision history, including the [review reconciliation](https://github.com/Kralizek/notaro/issues/2#issuecomment-8251700168). Later approved decisions supersede older snapshots.
 
 ## Motivation and principles
 
@@ -21,7 +21,7 @@ Repeated tests, lint, compilation checks and analyses consume local and CI compu
 
 ## User experience
 
-Intended commands (not yet implemented):
+Commands:
 
 ```sh
 notaro run -- dotnet test
@@ -56,4 +56,4 @@ No workflow scheduler, artifact restoration, individual test dependency graph, a
 
 ## Status
 
-The six design packages were reconciled after independent review. The [feasibility spike #4](https://github.com/Kralizek/notaro/issues/4) and [follow-up draft PR #6](https://github.com/Kralizek/notaro/pull/6) provide Linux-only feasibility/model evidence, not product validation. Implementation, release, merging and real-repository trials require separate authorization.
+The six design packages were reconciled after independent review. The [feasibility spike #4](https://github.com/Kralizek/notaro/issues/4) and [follow-up draft PR #6](https://github.com/Kralizek/notaro/pull/6) provide Linux-only feasibility/model evidence, not product validation. [Issue #8](https://github.com/Kralizek/notaro/issues/8) tracks the implementation and its acceptance results. Release, merging and real-repository trials require separate authorization.

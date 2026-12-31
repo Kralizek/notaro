@@ -1,0 +1,40 @@
+# CI and sharing
+
+`run`, `verify` and `dotnet test` work offline. Only `refresh` and `publish` use the network, with the Git credentials of the environment.
+
+| Job | Commands |
+| --- | --- |
+| Trusted, for example on the default branch | `refresh`, `run`, `publish` |
+| Untrusted, for example a pull request from a fork | `refresh`, `run`. No permission to write |
+| Release, audit | `run --force`, `publish` |
+
+```yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # Only in a job that runs trusted code. Otherwise: read, and no publish step.
+    steps:
+      - uses: actions/checkout@v6
+      - uses: Kralizek/notaro/actions/setup@v0.1.0
+        with:
+          version: 0.1.0
+      - run: notaro refresh
+      - run: notaro run -- dotnet test
+      - run: notaro publish
+        if: ${{ !cancelled() }}
+```
+
+- **Content counts, not commits.** Another clone reuses evidence as soon as its files are the same, including `notaro.yaml`. `publish` shares evidence only, never your commits.
+- **Line endings are content.** Add `* text=auto eol=lf` to `.gitattributes` before sharing between machines.
+- **Publish after a failure as well.** Only then does a failure invalidate an earlier success for everybody else.
+- **A shallow checkout is enough.**
+- `publish` never forces and never runs Git hooks. If others publish at the same time, it merges and tries again; after too much competition it exits with 2, and repeating it is safe.
+- Protect the store branch against force pushes and deletion. Allow direct, unsigned pushes to it.
+
+## Trust
+
+- Anyone who can write to the store can claim any success, under any name. Evidence is not signed.
+- Trusted configuration does not make a job safe that runs untrusted code: that code could publish.
+- For an untrusted checkout, take the configuration from a trusted place: `notaro run --config /trusted/notaro.yaml --root "$PWD" -- COMMAND`.
+- Where a real execution is required, use `--force`. A reused success is a statement about an earlier run.

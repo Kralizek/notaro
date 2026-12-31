@@ -1,0 +1,52 @@
+# .NET tests
+
+Supports `dotnet test` with the .NET 10 and 11 SDKs. Evidence is kept per test project and target framework.
+
+## Set up
+
+1. Find the platform. If `global.json` has `"test": { "runner": "Microsoft.Testing.Platform" }`, it is MTP, otherwise VSTest.
+2. Reference `Notaro.MTP` or `Notaro.VSTest` from every test project, for example in a `Directory.Build.props` that applies to test projects only:
+
+   ```xml
+   <PackageReference Include="Notaro.VSTest" Version="0.1.0" PrivateAssets="all" />
+   ```
+
+   With central package management, put the version in `Directory.Packages.props`.
+3. For solutions, create `Directory.Solution.targets` beside the solution. If it exists, add only the import:
+
+   ```xml
+   <Project>
+     <Import Project="Sdk.targets" Sdk="Notaro.Build" Version="0.1.0" />
+   </Project>
+   ```
+
+4. Opt out projects whose result depends on something that is not an input, such as a shared test system. Keep the package, so that reports show the project as `disabled`, and add to its project file:
+
+   ```xml
+   <PropertyGroup><NotaroAttestationEnabled>false</NotaroAttestationEnabled></PropertyGroup>
+   ```
+
+5. Run `dotnet test` twice. The second run names the projects that were not executed.
+
+Use the same version of all packages and of `notaro`. Without step 3, testing a solution works but gives no evidence, because nothing observed the inputs before the build.
+
+## Plain or wrapped
+
+- `dotnet test` reuses and records per project. It never fails because of Notaro.
+- `notaro run -- dotnet test` does the same, adds the report and exit codes, and records which projects belong to the command. Both use the same evidence.
+
+## Properties and variables
+
+| Setting | Effect |
+| --- | --- |
+| `NotaroAttestationEnabled=false` (MSBuild) | The project always runs. Use it for tests that depend on things that are not inputs |
+| `NotaroAllowSkippedTests=true` (MSBuild) | A success counts although tests were skipped. Without it, one skipped test prevents evidence |
+| `NOTARO_FORCE=true` (environment) | Every project runs |
+
+## Never evidence
+
+These run normally and record nothing: `--no-build`, filters, `--list-tests`, unknown options, `dotnet watch`, a run without tests, and a run whose inputs changed. `dotnet test some.dll`, `vstest.console` and starting a test executable do not involve Notaro at all.
+
+## Reports and coverage
+
+A project that is not executed writes no TRX file and no coverage. If you need them, run everything with `notaro run --force -- dotnet test ...` or `NOTARO_FORCE=true dotnet test ...`. Ignore `TestResults/` or write the files outside the repository: otherwise they change the inputs, and the run gives no evidence.
