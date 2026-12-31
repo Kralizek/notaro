@@ -101,8 +101,10 @@ class Workspace:
         (self.base / "data").mkdir()
         (self.base / "gitconfig").write_text("[user]\n name = Regression\n email = regression@example.invalid\n[init]\n defaultBranch = main\n")
         self.write("global.json", json.dumps({"sdk": {"version": sdk}} | ({"test": {"runner": "Microsoft.Testing.Platform"}} if platform == "mtp" else {})))
+        # It only saves downloads. NuGet refuses a folder that does not exist, as on a machine that has never built anything.
+        shared = f'<fallbackPackageFolders><add key="shared" value="{tools.shared_cache}" /></fallbackPackageFolders>' if os.path.isdir(tools.shared_cache) else ""
         self.write("nuget.config", f'<configuration><packageSources><clear /><add key="local" value="{tools.feed}" /><add key="nuget.org" value="https://api.nuget.org/v3/index.json" /></packageSources>'
-                   f'<fallbackPackageFolders><add key="shared" value="{tools.shared_cache}" /></fallbackPackageFolders></configuration>')
+                   f"{shared}</configuration>")
         self.write(".gitignore", "bin/\nobj/\nTestResults/\n")
         self.write("Lib/Lib.csproj", '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>netstandard2.0</TargetFramework></PropertyGroup></Project>')
         self.write("Lib/Shared.cs", 'public static class Shared { public const string Text = "old"; public static string Value => Text; }\n')
