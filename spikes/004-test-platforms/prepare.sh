@@ -13,12 +13,18 @@ runner=""; [[ $platform == mtp ]] && runner=', "test": { "runner": "Microsoft.Te
 echo "{ \"sdk\": { \"version\": \"$sdk\", \"rollForward\": \"disable\" }$runner }" > "$ws/global.json"
 cat > "$ws/Directory.Build.props" <<X
 <Project>
+  <Import Project="\$(MSBuildThisFileDirectory)notaro-spike.props" Condition="Exists('\$(MSBuildThisFileDirectory)notaro-spike.props')" />
   <PropertyGroup>
     <FixtureTfm>net10.0</FixtureTfm>
     <FixtureTfms>net$((major - 1)).0;net$major.0</FixtureTfms>
     <ImplicitUsings>disable</ImplicitUsings>
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
+</Project>
+X
+cat > "$ws/Directory.Solution.props" <<X
+<Project>
+  <Import Project="\$(MSBuildThisFileDirectory)notaro-spike.props" Condition="Exists('\$(MSBuildThisFileDirectory)notaro-spike.props')" />
 </Project>
 X
 cat > "$ws/nuget.config" <<X

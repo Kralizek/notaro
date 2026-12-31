@@ -1,5 +1,5 @@
 // Runs where the SDK would have started the test module (RunCommand override).
-//   launcher <base64 part> <original RunCommand> <original RunArguments...> --notaro-end <arguments appended by dotnet test...>
+//   launcher <base64 envelope> <original RunCommand> <original RunArguments...> --notaro-end <arguments appended by dotnet test...>
 // Miss: starts the original module untouched. Hit: answers the SDK as an MTP application with an empty session,
 // built only on MTP's public API, so the user's assembly is never loaded.
 using System.Diagnostics;
@@ -11,7 +11,9 @@ using Microsoft.Testing.Platform.Extensions.TestFramework;
 using Notaro.Spike;
 
 int end = Array.IndexOf(args, "--notaro-end");
-JsonObject part = JsonNode.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(args[0])))!.AsObject();
+JsonObject envelope = JsonNode.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(args[0])))!.AsObject();
+JsonObject part = envelope["part"]!.DeepClone().AsObject();
+Route route = new((string?)envelope["route"]);
 string command = args[1];
 string[] projectArguments = args[2..end];
 string[] appended = args[(end + 1)..];
@@ -24,11 +26,9 @@ var neutral = new Dictionary<string, int>
     // The SDK itself appends --no-banner when DOTNET_NOLOGO is set.
     ["--no-banner"] = 0, ["--no-ansi"] = 0, ["--no-progress"] = 0, ["--output"] = 1,
 };
-string? partial = (string?)part["cliPartial"] is { } foreign ? "command line option " + foreign : null;
-bool planted = (bool)part["planted"]!;
+string? partial = (string?)envelope["cliPartial"] is { } foreign ? "command line option " + foreign : null;
+bool planted = (bool)envelope["planted"]!;
 if (planted) appended = appended[2..]; // our own --ignore-exit-code 8, addressed to the SDK only
-part.Remove("cliPartial");
-part.Remove("planted");
 var identity = new List<string>();
 for (int i = 0; i < appended.Length; i++)
 {
@@ -39,11 +39,17 @@ for (int i = 0; i < appended.Length; i++)
 part["settings"]!["arguments"] = string.Join(' ', identity);
 part.Remove("settingsPending");
 
-JsonObject? reply = Channel.Send(new JsonObject { ["type"] = "begin", ["part"] = part, ["partial"] = partial });
+JsonObject? reply = route.Send(new JsonObject
+{
+    ["type"] = "begin", ["part"] = part, ["partial"] = partial, ["mayReuse"] = planted, ["force"] = (bool)envelope["force"]!,
+});
 string? id = (string?)reply?["id"];
+string name = $"{Path.GetFileNameWithoutExtension((string)envelope["part"]!["project"]!)} [{envelope["part"]!["tfm"]}]";
+if (reply is null && route.Error is { } unavailable) Note("warning", $"{name}: tests run without Notaro, no evidence is recorded ({unavailable})");
 
 if ((string?)reply?["decision"] == "reuse")
 {
+    Note("reused", name);
     int pipe = Array.IndexOf(appended, "--dotnet-test-pipe");
     string[] host = pipe < 0 ? [] : ["--server", "dotnettestcli", "--dotnet-test-pipe", appended[pipe + 1]];
     // An empty session is exit code 8 by design; --ignore-exit-code is the documented way to accept it.
@@ -57,12 +63,23 @@ Console.CancelKeyPress += (_, e) => e.Cancel = true; // the module gets the same
 var start = new ProcessStartInfo(command) { UseShellExecute = false };
 foreach (string a in projectArguments.Concat(appended)) start.ArgumentList.Add(a);
 if (id is not null) start.Environment[Channel.PartVariable] = id;
+if (id is not null && route.Standalone) start.Environment[Route.Variable] = route.Encode();
 using Process module = Process.Start(start)!;
 await module.WaitForExitAsync();
 if (id is not null)
-    Channel.Send(new JsonObject { ["type"] = "complete", ["id"] = id, ["processExitCode"] = module.ExitCode, ["processSucceeded"] = module.ExitCode == 0 });
+{
+    JsonObject? concluded = route.Send(new JsonObject { ["type"] = "complete", ["id"] = id, ["processExitCode"] = module.ExitCode, ["processSucceeded"] = module.ExitCode == 0 });
+    if (concluded is null) Note("warning", $"{name}: the outcome could not be recorded ({route.Error})");
+}
 // Never let the option planted for the SDK turn a genuinely empty execution into success.
 return planted && module.ExitCode == 8 ? 1 : module.ExitCode;
+
+// The SDK swallows a successful module's output, so notes go to the CLI process, which prints them when it exits.
+void Note(string kind, string text)
+{
+    if ((string?)envelope["notes"] is not { } folder || !Directory.Exists(folder)) return;
+    File.WriteAllText(Path.Combine(folder, $"{kind}-{Guid.NewGuid():N}"), text);
+}
 
 internal sealed class EmptyFramework : ITestFramework
 {

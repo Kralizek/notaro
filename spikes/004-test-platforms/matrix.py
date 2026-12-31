@@ -6,7 +6,7 @@ from pathlib import Path
 E = Path(__file__).resolve().parent / "evidence"
 COLUMNS = [(p, s) for p in ("vstest", "mtp") for s in ("10.0.405", "11.0.100")]
 rows = {}
-for g in ("reuse", "edges", "topology"):
+for g in ("reuse", "edges", "topology", "standalone", "failures", "local"):
     for c in COLUMNS:
         for r in json.loads((E / f"{c[0]}-{c[1]}-{g}.json").read_text()):
             rows.setdefault((g, r["experiment"]), {})[c] = r

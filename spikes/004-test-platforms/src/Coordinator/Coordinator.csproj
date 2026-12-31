@@ -3,5 +3,5 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>notaro-spike</AssemblyName>
   </PropertyGroup>
-  <ItemGroup><Compile Include="../Shared/Channel.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Shared/*.cs" /></ItemGroup>
 </Project>

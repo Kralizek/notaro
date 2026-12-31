@@ -12,12 +12,13 @@
 
   <!-- ComputeRunArguments is the SDK's documented placeholder for overriding RunCommand/RunArguments. -->
   <Target Name="_NotaroWrapModule" AfterTargets="ComputeRunArguments" DependsOnTargets="_NotaroDescribe"
-          Condition="'$(NOTARO_SPIKE_ENDPOINT)' != '' and '$(IsTestingPlatformApplication)' == 'true'">
-    <Notaro.Spike.Tasks.EncodeMtpPart Part="@(_NotaroDescribed)">
+          Condition="'$(_NotaroActive)' == 'true' and '$(IsTestingPlatformApplication)' == 'true'">
+    <Notaro.Spike.Tasks.EncodeMtpPart Part="@(_NotaroDescribed)" Route="$(_NotaroRoute)" Force="$([MSBuild]::ValueOrDefault('$(NotaroSpikeForce)', 'false'))">
       <Output TaskParameter="Encoded" PropertyName="_NotaroEncodedPart" />
       <Output TaskParameter="WillReuse" PropertyName="_NotaroWillReuse" />
+      <Output TaskParameter="Wrap" PropertyName="_NotaroWrap" />
     </Notaro.Spike.Tasks.EncodeMtpPart>
-    <PropertyGroup>
+    <PropertyGroup Condition="'$(_NotaroWrap)' == 'true'">
       <_NotaroZeroTests Condition="'$(_NotaroWillReuse)' == 'true'">--ignore-exit-code 8</_NotaroZeroTests>
       <RunArguments>exec "$(MSBuildThisFileDirectory)../tools/launcher/Notaro.Spike.Launcher.dll" $(_NotaroEncodedPart) "$(RunCommand)" $(RunArguments) --notaro-end $(_NotaroZeroTests)</RunArguments>
       <RunCommand>$(NetCoreRoot)dotnet</RunCommand>

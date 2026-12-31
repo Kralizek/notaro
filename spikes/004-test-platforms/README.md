@@ -1,7 +1,7 @@
 # Spike #4 — VSTest and Microsoft.Testing.Platform integration
 
-Findings for [issue #4](https://github.com/Kralizek/notaro/issues/4). Everything here is throwaway: a stub coordinator without
-fingerprints or a store, integration packages that are only ever packed to a local folder, and fixtures. It is not a product
+Findings for [issue #4](https://github.com/Kralizek/notaro/issues/4). Everything here is throwaway: a stub engine without
+fingerprints or a real store, integration packages that are only ever packed to a local folder, and fixtures. It is not a product
 architecture, and its wire format is not a proposal.
 
 ## Recommendation
@@ -19,16 +19,20 @@ Conditions common to both:
 
 1. **A one-line root hook is committed to the repository** (`Directory.Solution.targets`). A package referenced by test projects
    cannot see its siblings. Without the hook, per-project reuse works but solution compositions are not recorded.
-2. **Unrecognised options disable reuse.** Only an allow-list of options known not to select tests is reusable.
+2. **Unrecognised options disable reuse.** Only an allow-list of options known not to select tests is reusable. (The first version
+   of the spike did this only on MTP. VSTest blocked known filter options; it now has an allow-list too.)
 3. **Unsupported entry points must not fall back to generic attestation** (see [Gaps](#gaps-that-need-a-decision)).
 
 Supported minimum scope: `dotnet test` on a solution, solution filter or project, with SDK-style projects on .NET 10/11 SDKs.
 Excluded: traversal projects whose root is not hooked, `--test-modules`, test assemblies passed directly, direct execution of test
 executables, and MTP compositions under `--no-build`.
 
+The table covers runs wrapped by a Notaro parent. Plain `dotnet test` without a parent is assessed separately in
+[Standalone use](#standalone-use).
+
 ## How it works
 
-Both integrations do nothing unless the parent's endpoint variable is present.
+Both integrations do nothing unless the parent's endpoint variable is present or the repository enables standalone use.
 
 **Composition.** Before anything is built, the root hook runs `BeforeTargets="VSTest;_MTPBuild"` in the generated solution project and
 asks every selected `ProjectReference` to describe itself, once per target framework. The describing target is injected into projects
@@ -69,13 +73,92 @@ compositions and commands; the `.log` files hold the output. Execution is judged
 | `--force` | PASS | PASS | Identities unchanged |
 | `--no-restore` | PASS | PASS | |
 | `--no-build` | PASS | Reuse PASS, composition UNSUPPORTED | The SDK starts no MSBuild build, so the hook has nothing to attach to |
-| Standalone | PASS | PASS | Same results and no Notaro output |
+| Standalone, not enabled | PASS | PASS | Same results, nothing written and no Notaro output |
 | Reports and artifacts | Limitation | Limitation | A reused part writes no trx, coverage or HTML report |
 | Windows, macOS, .NET Framework, `MSBuild.exe`, Visual Studio, .NET 8 SDK | NOT TESTED | NOT TESTED | Not available in this environment |
 
 Versions: SDK 10.0.405 and 11.0.100 on Ubuntu 24.04 x64; Microsoft.NET.Test.Sdk 18.13.0; Microsoft.Testing.Platform 2.5.3;
 xUnit 2.9.3 with runner 4.0.2 (VSTest) and xUnit v3 4.0.4 (MTP); MSTest 4.5.3; NUnit 5.1.0 with adapter 6.4.0; TUnit 1.96.0;
 Microsoft.Build.Traversal 4.1.82. This is toolchain compatibility on the day of the spike, not a support commitment.
+
+## Standalone use
+
+[Follow-up request](https://github.com/Kralizek/notaro/issues/4#issuecomment-8244950243): can the integration reuse evidence in a plain
+`dotnet test`, with no wrapper?
+
+| | VSTest | Native MTP |
+| --- | --- | --- |
+| Verdict | **GO WITH CONDITIONS**, project evidence only | **GO WITH CONDITIONS**, project evidence only |
+| Reuse, fresh outcomes, fail-open | Yes | Yes |
+| Reuse is visible to the user | **Only without the terminal logger**, which is the default in an interactive terminal | Yes, printed after the SDK's summary |
+| Composition | Not recorded | Not recorded |
+
+Conditions, in addition to those above:
+
+1. The repository opts in and states its root. The spike uses three properties in a file imported by `Directory.Build.props`.
+2. A parent endpoint always wins, even when the parent does not answer. The integration then runs the tests and never starts a second engine.
+3. VSTest needs a way to report reuse under the terminal logger before this is offered to developers.
+4. Only project evidence is recorded. Standalone runs never create a composition, so `notaro verify` still needs one wrapped run.
+
+### Hosting compared
+
+Participants send the same begin and complete messages in every case. Only the destination differs.
+
+| | Engine inside the participating processes | Local coordinator per workspace |
+| --- | --- | --- |
+| How it runs | The MSBuild task or MTP launcher decides and records; observers hand results over through a file per unfinished part | The first participant starts a process; the others find it by workspace path |
+| Cold, warm, mixed, wrapped alternation | PASS | PASS |
+| Lifecycle | Nothing outlives the command. Files left by a killed run are dropped by the next one | Outlives the command, exits after 3 idle seconds |
+| Extra failure modes | None beyond storage | Cannot start, killed, stale socket, does not answer (delays each part by the timeout). All fail open |
+| Knows the invocation | No | No. MSBuild worker nodes have nothing that identifies the `dotnet test` run they serve, so it cannot conclude an invocation either |
+
+**Recommendation:** in-process hosting is enough for project evidence and has fewer ways to fail. In this spike the coordinator added no
+capability. A real one could justify itself by sharing expensive fingerprint work, which the stub does not have and this spike did not
+measure.
+
+### Evidence
+
+Groups `standalone`, `failures` (both in-process) and `local` (coordinator) in the matrix. All commands are plain `dotnet test`.
+
+| Scenario | VSTest | Native MTP | Notes |
+| --- | --- | --- | --- |
+| Cold | PASS | PASS | Every project and TFM runs; outcomes and evidence per part |
+| Warm, mixed, everything reused | PASS | PASS | No markers for reused parts, exit 0 |
+| Reuse reporting | PASS in plain output, **FAIL** under the terminal logger | PASS | VSTest prints only "Build succeeded" there |
+| Opt-out | PASS | PASS | Runs even with planted evidence, which stays untouched; outcome is reported |
+| Standalone then wrapped, and the reverse | PASS | PASS | Same identities; each uses the other's evidence |
+| Parent present or unreachable | PASS | PASS | Standalone engine never runs |
+| Persistent MSBuild nodes, routes alternating | PASS | PASS | No stale route or evidence |
+| Two runs at once | PASS | PASS | Three repetitions per SDK; both may execute the same part |
+| Fresh failure | PASS | PASS | Only that part's evidence is invalidated |
+| Filter, option not on the allow-list | PASS | PASS | Run, record nothing |
+| Compile failure, crash, `Exit(0)`, Ctrl+C, killed, zero tests | PASS | PASS | No evidence, existing evidence untouched |
+| Engine unavailable or failing, before or after the tests | PASS | PASS | Tests run, exit code unchanged, warning shown |
+| The same with `-warnaserror` | Limitation | n/a | Tests run, but the warning fails the command |
+| Damaged evidence file | PASS | PASS | Treated as a miss and replaced |
+| `dotnet run`, test executable started directly | NOT TESTED | PASS | Never intercepted without a parent |
+| `dotnet watch test`, IDE test runners | NOT TESTED | NOT TESTED | |
+
+### Can a standalone run know its scope?
+
+Partly, and not enough to record a composition. The `scope:` experiments observe it without recording anything.
+
+- **With the root hook**, the observed parts and command line matched the actual command for solutions, solution filters and projects. The
+  start directory is also needed, because `dotnet test` without arguments means different things in different places.
+- **Not proven:** an unhooked traversal on VSTest again claims a complete scope with a project missing. Without the root hook, or on
+  MTP with `--no-build`, nothing is observed.
+- **The outer command is unknowable.** Inside a script, only the inner `dotnet test` is visible. On VSTest the same target also runs from
+  `dotnet msbuild -t:VSTest`.
+- **Participation cannot be checked against the declaration on VSTest**, because parts cannot be tied to one invocation. A parent can do that.
+
+### Limits of the stub
+
+- Evidence is a file per part identity, replaced atomically. There is no fingerprint, so source changes are not noticed.
+- Concurrent runs do not coordinate. If the same part passes in one and fails in the other, the last to finish wins.
+- On VSTest the decision happens before the build, on MTP after it. A real fingerprint has to account for that.
+- Standalone uses the repository root from its properties; the parent uses its working directory. They agreed here because wrapped runs
+  started at the root. The product needs one rule for both.
+- After a kill, unfinished parts are recognised by a dead process ID. They linger while that ID still looks alive.
 
 ## Findings worth knowing
 
@@ -88,8 +171,11 @@ Microsoft.Build.Traversal 4.1.82. This is toolchain compatibility on the day of 
   hook runs inside the CLI process and reads its command line to disable reuse in that case.
 - **The SDK adds arguments of its own**, such as `--no-banner` when `DOTNET_NOLOGO` is set, so an allow-list needs maintenance.
 - **MTP output does not say that a part was reused.** It prints `passed [+0/x0/?0]`, and on a multi-targeted project shows the launcher's
-  framework rather than the module's. The parent has to report reuse. VSTest prints a line per reused project.
-- **`dotnet run` on an MTP test project is intercepted too**, because it uses the same target.
+  framework rather than the module's. Notaro has to report reuse. The spike's standalone mode prints a line when the CLI process exits.
+- **VSTest prints a line per reused project, but the terminal logger hides it.** It shows neither the line nor a test summary.
+- **`dotnet run` on an MTP test project is intercepted too** under a parent, because it uses the same target. Standalone mode checks for the
+  `test` command and leaves `dotnet run` alone.
+- **MTP needs the decision before launch.** Evidence that appears between planning and launch must be ignored, or SDK 11 may see an empty run.
 - **xUnit v3 executables started directly use xUnit's own runner**, so MTP extensions do not load at all.
 - **Do not read the `v11.0.100` tag of `dotnet/sdk`.** It is a preview tree. The shipped source is `dotnet/dotnet` at the commit shown by
   `dotnet --info` (`297acf930f`), which is where the zero-test rule is.
@@ -139,6 +225,10 @@ The generic CLI needs no knowledge of either platform. It needs an endpoint pass
 4. **Requested reports are missing on a hit.** *Proposed:* treat an explicit report or coverage option as requiring execution. The spike
    deliberately reuses with `--logger trx` to show the effect.
 5. **MTP compositions under `--no-build`.** *Proposed:* record individual evidence only.
+6. **Reuse is invisible under the VSTest terminal logger.** *Proposed:* do not reuse silently. Either emit a warning, which `-warnaserror`
+   turns into a failure, or find a supported way to print; neither was tried.
+7. **Fail-open warnings and `-warnaserror`.** *Proposed:* use a message instead of a warning, if gap 6 finds a visible one.
+8. **Standalone compositions.** *Proposed:* do not record them.
 
 ## Reproduce
 
@@ -147,7 +237,7 @@ Needs both SDKs, Python 3, Bash and access to nuget.org. The evidence comes from
 ```sh
 bash run-all.sh                       # everything, both SDKs, several minutes
 bash run-all.sh 11.0.100              # one SDK
-bash src/pack.sh && python3 experiments.py mtp 11.0.100 edges   # one group
+bash src/pack.sh && python3 experiments.py mtp 11.0.100 edges   # one group: reuse, edges, topology, standalone, failures, local
 ```
 
 Workspaces are generated under `.work/`. `pack.sh` removes only its own `notaro.spike.*` packages from the NuGet cache.

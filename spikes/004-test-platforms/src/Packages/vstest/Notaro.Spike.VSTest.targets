@@ -5,15 +5,18 @@
   <UsingTask TaskName="Notaro.Spike.Tasks.CompleteVSTest" AssemblyFile="$(NotaroSpikeTasks)" />
 
   <Target Name="_NotaroBeforeVSTest" BeforeTargets="VSTest" DependsOnTargets="_NotaroDescribe"
-          Condition="'$(NOTARO_SPIKE_ENDPOINT)' != '' and '$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true'">
-    <Notaro.Spike.Tasks.BeginVSTest Part="@(_NotaroDescribed)">
+          Condition="'$(_NotaroActive)' == 'true' and '$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true'">
+    <Notaro.Spike.Tasks.BeginVSTest Part="@(_NotaroDescribed)" Route="$(_NotaroRoute)" Force="$([MSBuild]::ValueOrDefault('$(NotaroSpikeForce)', 'false'))">
       <Output TaskParameter="PartId" PropertyName="_NotaroPartId" />
       <Output TaskParameter="Decision" PropertyName="_NotaroDecision" />
+      <Output TaskParameter="EncodedRoute" PropertyName="_NotaroEncodedRoute" />
     </Notaro.Spike.Tasks.BeginVSTest>
 
     <!-- Execute: leave VSTest alone, only add an observing logger. -->
     <PropertyGroup Condition="'$(_NotaroDecision)' != 'reuse' and '$(_NotaroPartId)' != ''">
-      <VSTestLogger>$(VSTestLogger);notaro-spike%3BPart=$(_NotaroPartId)</VSTestLogger>
+      <!-- VSTest rejects a logger parameter without a value. -->
+      <_NotaroRouteParameter Condition="'$(_NotaroEncodedRoute)' != ''">%3BRoute=$(_NotaroEncodedRoute)</_NotaroRouteParameter>
+      <VSTestLogger>$(VSTestLogger);notaro-spike%3BPart=$(_NotaroPartId)$(_NotaroRouteParameter)</VSTestLogger>
       <VSTestTestAdapterPath>$(VSTestTestAdapterPath);$(MSBuildThisFileDirectory)../tools/logger</VSTestTestAdapterPath>
     </PropertyGroup>
 
@@ -28,6 +31,6 @@
 
   <!-- Runs only when VSTest succeeded; its absence is the "process failed" signal. -->
   <Target Name="_NotaroAfterVSTest" AfterTargets="VSTest" Condition="'$(_NotaroPartId)' != '' and '$(_NotaroDecision)' != 'reuse'">
-    <Notaro.Spike.Tasks.CompleteVSTest PartId="$(_NotaroPartId)" />
+    <Notaro.Spike.Tasks.CompleteVSTest PartId="$(_NotaroPartId)" Route="$(_NotaroRoute)" />
   </Target>
 </Project>

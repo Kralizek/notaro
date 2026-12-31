@@ -1,0 +1,314 @@
+### fresh failure
+$ FIXTURE_ALPHA=fail dotnet test Pair.slnx
+Determining projects to restore...
+  Restored $WS/Alpha/Alpha.csproj (in 293 ms).
+  Restored $WS/Beta/Beta.csproj (in 283 ms).
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
+Test run for $WS/Beta/bin/Debug/net10.0/Beta.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 60 ms - Beta.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[xUnit.net 00:00:00.32]     AlphaTests.One [FAIL]
+[xUnit.net 00:00:00.34]     AlphaTests.Two [FAIL]
+  Failed AlphaTests.One [2 ms]
+  Error Message:
+   System.Exception : deliberate failure
+  Stack Trace:
+     at Fixture.Run(String test) in $WS/common/Fixture.cs:line 21
+   at AlphaTests.One() in $WS/Alpha/Tests.cs:line 2
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Failed AlphaTests.Two [< 1 ms]
+  Error Message:
+   System.Exception : deliberate failure
+  Stack Trace:
+     at Fixture.Run(String test) in $WS/common/Fixture.cs:line 21
+   at AlphaTests.Two() in $WS/Alpha/Tests.cs:line 2
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 38 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 1] markers={'Alpha@net10.0': 2, 'Beta@net10.0': 2}
+
+### run after a failure
+$ dotnet test Pair.slnx
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
+  Notaro: reused attestation for Beta (net10.0); tests were not executed.
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 71 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### forced failure invalidates only its own evidence
+$ FIXTURE_ALPHA=fail dotnet test Pair.slnx -p:NotaroSpikeForce=true
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
+Test run for $WS/Beta/bin/Debug/net10.0/Beta.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 76 ms - Beta.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.25]     AlphaTests.One [FAIL]
+[xUnit.net 00:00:00.28]     AlphaTests.Two [FAIL]
+  Failed AlphaTests.One [6 ms]
+  Error Message:
+   System.Exception : deliberate failure
+  Stack Trace:
+     at Fixture.Run(String test) in $WS/common/Fixture.cs:line 21
+   at AlphaTests.One() in $WS/Alpha/Tests.cs:line 2
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Failed AlphaTests.Two [< 1 ms]
+  Error Message:
+   System.Exception : deliberate failure
+  Stack Trace:
+     at Fixture.Run(String test) in $WS/common/Fixture.cs:line 21
+   at AlphaTests.Two() in $WS/Alpha/Tests.cs:line 2
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 40 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 1] markers={'Alpha@net10.0': 2, 'Beta@net10.0': 2}
+
+### filter
+$ dotnet test Alpha/Alpha.csproj --filter FullyQualifiedName~One
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 9 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 0] markers={'Alpha@net10.0': 1}
+
+### filter without earlier evidence
+$ dotnet test Alpha/Alpha.csproj --filter FullyQualifiedName~One
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 3 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 0] markers={'Alpha@net10.0': 1}
+
+### option not on the allow-list
+$ dotnet test Alpha/Alpha.csproj --blame
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 36 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### zero tests
+$ dotnet test Empty/Empty.csproj
+Determining projects to restore...
+  Restored $WS/Empty/Empty.csproj (in 216 ms).
+  Empty -> $WS/Empty/bin/Debug/net10.0/Empty.dll
+Test run for $WS/Empty/bin/Debug/net10.0/Empty.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+No test is available in $WS/Empty/bin/Debug/net10.0/Empty.dll. Make sure that test discoverer & executors are registered and platform & framework version settings are appropriate and try again.
+
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 0] markers={}
+
+### compile failure
+$ dotnet test Pair.slnx
+Determining projects to restore...
+  All projects are up-to-date for restore.
+$WS/Beta/Broken.cs(1,13): error CS1002: ; expected [$WS/Beta/Beta.csproj]
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+  Notaro: reused attestation for Alpha (net10.0); tests were not executed.
+[exit 1] markers={}
+
+### crash during a test
+$ FIXTURE_ALPHA=crash dotnet test Alpha/Alpha.csproj -p:NotaroSpikeForce=true
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+The active test run was aborted. Reason: Test host process crashed : Process terminated.
+deliberate crash
+   at System.Environment.FailFast(System.Runtime.CompilerServices.StackCrawlMarkHandle, System.String, System.Runtime.CompilerServices.ObjectHandleOnStack, System.String)
+   at System.Environment.FailFast(System.Threading.StackCrawlMark ByRef, System.String, System.Exception, System.String)
+   at System.Environment.FailFast(System.String)
+   at Fixture.Run(System.String)
+   at AlphaTests.One()
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(System.Object, IntPtr*)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(System.Object, System.Reflection.BindingFlags)
+   at System.Reflection.RuntimeMethodInfo.Invoke(System.Object, System.Reflection.BindingFlags, System.Reflection.Binder, System.Object[], System.Globalization.CultureInfo)
+   at Xunit.Sdk.TestInvoker`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].CallTestMethod(System.Object)
+   at Xunit.Sdk.TestInvoker`1+<>c__DisplayClass47_0+<<InvokeTestMethodAsync>b__1>d[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.Sdk.TestInvoker`1+<>c__DisplayClass47_0+<<InvokeTestMethodAsync>b__1>d[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.execution.dotnet, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<<InvokeTestMethodAsync>b__1>d<System.__Canon> ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Xunit.Sdk.TestInvoker`1+<>c__DisplayClass47_0+<<InvokeTestMethodAsync>b__1>d[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.execution.dotnet, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<<InvokeTestMethodAsync>b__1>d<System.__Canon> ByRef)
+   at Xunit.Sdk.TestInvoker`1+<>c__DisplayClass47_0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<InvokeTestMethodAsync>b__1()
+   at Xunit.Sdk.ExecutionTimer+<AggregateAsync>d__4.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.Sdk.ExecutionTimer+<AggregateAsync>d__4, xunit.execution.dotnet, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<AggregateAsync>d__4 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Xunit.Sdk.ExecutionTimer+<AggregateAsync>d__4, xunit.execution.dotnet, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<AggregateAsync>d__4 ByRef)
+   at Xunit.Sdk.ExecutionTimer.AggregateAsync(System.Func`1<System.Threading.Tasks.Task>)
+   at Xunit.Sdk.TestInvoker`1+<>c__DisplayClass47_0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<InvokeTestMethodAsync>b__0()
+   at Xunit.Sdk.ExceptionAggregator+<RunAsync>d__9.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.Sdk.ExceptionAggregator+<RunAsync>d__9, xunit.core, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__9 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[[Xunit.Sdk.ExceptionAggregator+<RunAsync>d__9, xunit.core, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__9 ByRef)
+   at Xunit.Sdk.ExceptionAggregator.RunAsync(System.Func`1<System.Threading.Tasks.Task>)
+   at Xunit.Sdk.TestInvoker`1+<InvokeTestMethodAsync>d__47[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.Sdk.TestInvoker`1+<InvokeTestMethodAsync>d__47[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.execution.dotnet, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<InvokeTestMethodAsync>d__47<System.__Canon> ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Decimal, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Xunit.Sdk.TestInvoker`1+<InvokeTestMethodAsync>d__47[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.execution.dotnet, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<InvokeTestMethodAsync>d__47<System.__Canon> ByRef)
+   at Xunit.Sdk.TestInvoker`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].InvokeTestMethodAsync(System.Object)
+   at Xunit.Sdk.XunitTestInvoker.InvokeTestMethodAsync(System.Object)
+   at Xunit.Sdk.TestInvoker`1+<<RunAsync>b__46_0>d[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.Sdk.TestInvoker`1+<<RunAsync>b__46_0>d[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.execution.dotnet, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<<RunAsync>b__46_0>d<System.__Canon> ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Decimal, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Xunit.Sdk.TestInvoker`1+<<RunAsync>b__46_0>d[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.execution.dotnet, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<<RunAsync>b__46_0>d<System.__Canon> ByRef)
+   at Xunit.Sdk.TestInvoker`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<RunAsync>b__46_0()
+   at Xunit.Sdk.ExceptionAggregator+<RunAsync>d__10`1[[System.Decimal, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.Sdk.ExceptionAggregator+<RunAsync>d__10`1[[System.Decimal, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.core, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__10`1<System.Decimal> ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Decimal, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Xunit.Sdk.ExceptionAggregator+<RunAsync>d__10`1[[System.Decimal, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.core, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__10`1<System.Decimal> ByRef)
+   at Xunit.Sdk.ExceptionAggregator.RunAsync[[System.Decimal, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]](System.Func`1<System.Threading.Tasks.Task`1<System.Decimal>>)
+   at Xunit.Sdk.TestInvoker`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunAsync()
+   at Xunit.Sdk.XunitTestRunner.InvokeTestMethodAsync(Xunit.Sdk.ExceptionAggregator)
+   at Xunit.Sdk.XunitTestRunner+<InvokeTestAsync>d__4.MoveNext()
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.Sdk.XunitTestRunner+<InvokeTestAsync>d__4, xunit.execution.dotnet, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<InvokeTestAsync>d__4 ByRef)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Xunit.Sdk.XunitTestRunner+<InvokeTestAsync>d__4, xunit.execution.dotnet, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<InvokeTestAsync>d__4 ByRef)
+   at Xunit.Sdk.XunitTestRunner.InvokeTestAsync(Xunit.Sdk.ExceptionAggregato
+
+Test Run Aborted.
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 1] markers={'Alpha@net10.0': 1}
+
+### exit0 during a test
+$ FIXTURE_ALPHA=exit0 dotnet test Alpha/Alpha.csproj -p:NotaroSpikeForce=true
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+The active test run was aborted. Reason: Test host process crashed
+
+Test Run Aborted.
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 1] markers={'Alpha@net10.0': 1}
+
+### Ctrl+C
+$ FIXTURE_ALPHA=hang dotnet test Alpha/Alpha.csproj -p:NotaroSpikeForce=true
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Attempting to cancel the build...
+[exit 1] markers={'Alpha@net10.0': 1}
+
+### all processes killed
+$ FIXTURE_ALPHA=hang dotnet test Alpha/Alpha.csproj -p:NotaroSpikeForce=true
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[exit -9] markers={'Alpha@net10.0': 1}
+
+### run after a kill
+$ dotnet test Beta/Beta.csproj -p:NotaroSpikeForce=true
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
+Test run for $WS/Beta/bin/Debug/net10.0/Beta.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 37 ms - Beta.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 0] markers={'Beta@net10.0': 2}
+
+### engine fails when asked for a decision
+$ NOTARO_SPIKE_FAULT=begin dotnet test Alpha/Alpha.csproj
+Determining projects to restore...
+  All projects are up-to-date for restore.
+$WS/Alpha/Alpha.csproj : warning NOTARO001: Tests run without Notaro, no evidence is recorded (injected fault in 'begin')
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 29 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### the same with warnings as errors (limitation)
+$ NOTARO_SPIKE_FAULT=begin dotnet test Alpha/Alpha.csproj -warnaserror
+Determining projects to restore...
+  All projects are up-to-date for restore.
+$WS/Alpha/Alpha.csproj : error NOTARO001: Tests run without Notaro, no evidence is recorded (injected fault in 'begin')
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 42 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 1] markers={'Alpha@net10.0': 2}
+
+### engine fails when the outcome is reported
+$ NOTARO_SPIKE_FAULT=complete dotnet test Alpha/Alpha.csproj
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Notaro: warning: the outcome could not be recorded (injected fault in 'complete')
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 43 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+~/.nuget/packages/notaro.spike.vstest/0.0.1-spike/build/Notaro.Spike.VSTest.targets : warning NOTARO002: The outcome could not be recorded (injected fault in 'complete') [$WS/Alpha/Alpha.csproj]
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### evidence location unusable
+$ dotnet test Pair.slnx
+Determining projects to restore...
+  All projects are up-to-date for restore.
+$WS/Alpha/Alpha.csproj : warning NOTARO001: Tests run without Notaro, no evidence is recorded (Could not find a part of the path '$WS/global.json/pending'.)
+$WS/Beta/Beta.csproj : warning NOTARO001: Tests run without Notaro, no evidence is recorded (Could not find a part of the path '$WS/global.json/pending'.)
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+  Beta -> $WS/Beta/bin/Debug/net10.0/Beta.dll
+Test run for $WS/Beta/bin/Debug/net10.0/Beta.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 108 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 200 ms - Beta.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 0] markers={'Alpha@net10.0': 2, 'Beta@net10.0': 2}
+
+### damaged evidence
+$ dotnet test Alpha/Alpha.csproj
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  Alpha -> $WS/Alpha/bin/Debug/net10.0/Alpha.dll
+Test run for $WS/Alpha/bin/Debug/net10.0/Alpha.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 23 ms - Alpha.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[exit 0] markers={'Alpha@net10.0': 2}

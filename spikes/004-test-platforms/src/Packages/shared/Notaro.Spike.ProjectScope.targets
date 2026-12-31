@@ -2,11 +2,15 @@
   <PropertyGroup>
     <NotaroSpikeInstrumented>true</NotaroSpikeInstrumented>
     <NotaroSpikeTasks>$(MSBuildThisFileDirectory)../tools/tasks/Notaro.Spike.Tasks.dll</NotaroSpikeTasks>
+    <!-- NotaroSpikeStandalone, -Root and -State come from the repository. Without them and without a parent nothing happens. -->
+    <_NotaroRoute Condition="'$(NotaroSpikeStandalone)' != ''">$(NotaroSpikeStandalone)|$(NotaroSpikeRoot)|$(NotaroSpikeState)|$([MSBuild]::ValueOrDefault('$(NotaroSpikeCoordinator)', '$(MSBuildThisFileDirectory)../tools/coordinator/notaro-spike.dll'))</_NotaroRoute>
+    <_NotaroActive Condition="'$(NOTARO_SPIKE_ENDPOINT)' != '' or '$(_NotaroRoute)' != ''">true</_NotaroActive>
   </PropertyGroup>
   <UsingTask TaskName="Notaro.Spike.Tasks.DeclareScope" AssemblyFile="$(NotaroSpikeTasks)" />
   <!-- Explicit project invocation: the project is its own complete scope. Below a solution the root hook decides. -->
   <Target Name="_NotaroDeclareProject" BeforeTargets="VSTest;_MTPBuild" DependsOnTargets="_NotaroDescribe"
-          Condition="'$(NOTARO_SPIKE_ENDPOINT)' != '' and '$(BuildingSolutionFile)' != 'true'">
-    <Notaro.Spike.Tasks.DeclareScope Kind="project" Path="$(MSBuildProjectFullPath)" Described="@(_NotaroDescribed)" />
+          Condition="'$(_NotaroActive)' == 'true' and '$(BuildingSolutionFile)' != 'true'">
+    <Notaro.Spike.Tasks.DeclareScope Kind="project" Path="$(MSBuildProjectFullPath)" Described="@(_NotaroDescribed)"
+                                     Route="$(_NotaroRoute)" StartupDirectory="$(MSBuildStartupDirectory)" />
   </Target>
 </Project>

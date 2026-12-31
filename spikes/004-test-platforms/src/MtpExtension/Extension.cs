@@ -13,16 +13,21 @@ public static class BuilderHook
 {
     public static void AddExtensions(ITestApplicationBuilder builder, string[] _)
     {
-        if (string.IsNullOrEmpty(Channel.Endpoint)) return;
+        string? part = Environment.GetEnvironmentVariable(Channel.PartVariable);
+        Route route = Route.Decode(Environment.GetEnvironmentVariable(Route.Variable));
+        // Standalone, only a module started by the launcher reports. Processes the tests start must not inherit its part.
+        if (!route.Delegated && !(route.Standalone && part is not null)) return;
+        Environment.SetEnvironmentVariable(Channel.PartVariable, null);
+        Environment.SetEnvironmentVariable(Route.Variable, null);
         // Naive shortcut probe: leave before the platform starts, claiming success.
         if (Environment.GetEnvironmentVariable("NOTARO_SPIKE_PROBE") == "exit0") Environment.Exit(0);
-        var counter = new CompositeExtensionFactory<Counter>(() => new Counter());
+        var counter = new CompositeExtensionFactory<Counter>(() => new Counter(route, part));
         builder.TestHost.AddDataConsumer(counter);
         builder.TestHost.AddTestSessionLifetimeHandler(counter);
     }
 }
 
-internal sealed class Counter : IDataConsumer, ITestSessionLifetimeHandler
+internal sealed class Counter(Route route, string? part) : IDataConsumer, ITestSessionLifetimeHandler
 {
     private readonly Dictionary<string, TestNodeStateProperty> _final = [];
 
@@ -47,9 +52,9 @@ internal sealed class Counter : IDataConsumer, ITestSessionLifetimeHandler
     {
         int passed = _final.Values.Count(s => s is PassedTestNodeStateProperty);
         int skipped = _final.Values.Count(s => s is SkippedTestNodeStateProperty);
-        Channel.Send(new JsonObject
+        route.Send(new JsonObject
         {
-            ["type"] = "complete", ["id"] = Environment.GetEnvironmentVariable(Channel.PartVariable),
+            ["type"] = "complete", ["id"] = part,
             ["module"] = Assembly.GetEntryAssembly()?.GetName().Name,
             ["total"] = _final.Count, ["failed"] = _final.Count - passed - skipped, ["skipped"] = skipped,
             ["aborted"] = context.CancellationToken.IsCancellationRequested,

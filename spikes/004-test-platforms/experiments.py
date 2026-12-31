@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs the spike's experiment matrix for one platform/SDK/group and records observations.
 
-    experiments.py vstest|mtp SDK_VERSION reuse|edges|topology
+    experiments.py vstest|mtp SDK_VERSION reuse|edges|topology|standalone|failures|local
 
 A check passes when the observation matches what the report claims, including claimed limitations.
 Execution is judged by marker files the tests write, never by exit status alone.
@@ -30,19 +30,19 @@ def clean(text): return text.replace(str(WS), "$WS").replace(str(HERE), "$SPIKE"
 
 
 class Run:
-    def __init__(self, cmd, state=None, force=False, env=None, standalone=False, cancel_on=None, reuse_nodes=False):
+    def __init__(self, cmd, state=None, force=False, env=None, standalone=False, cancel_on=None, reuse_nodes=False, on_marker=lambda p: os.killpg(p.pid, signal.SIGINT), cwd=None):
         shutil.rmtree(MARKERS, ignore_errors=True); MARKERS.mkdir()
+        for d in ("journal", "observed"): shutil.rmtree(STATE / d, ignore_errors=True)
         summary = WS / "summary.json"; summary.unlink(missing_ok=True)
-        e = {**os.environ, "FIXTURE_MARKERS": str(MARKERS), **(env or {})}
-        e.pop("NOTARO_SPIKE_ENDPOINT", None)
+        e = {**{k: v for k, v in os.environ.items() if k != "NOTARO_SPIKE_ENDPOINT"}, "FIXTURE_MARKERS": str(MARKERS), **(env or {})}
         if not reuse_nodes: e["MSBUILDDISABLENODEREUSE"] = "1"
         full = cmd if standalone else TOOL + ["run", "--state", str(state or STATE), "--summary", str(summary)] + (["--force"] if force else []) + ["--"] + cmd
-        self.cmd = clean(" ".join([*(f"{k}={v}" for k, v in (env or {}).items()), *(["notaro-spike run" + (" --force" if force else "") + " --"] if not standalone else []), *cmd]))
-        p = subprocess.Popen(full, cwd=WS, env=e, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        self.cmd = (f"cd {cwd} && " if cwd else "") + clean(" ".join([*(f"{k}={v}" for k, v in (env or {}).items()), *(["notaro-spike run" + (" --force" if force else "") + " --"] if not standalone else []), *cmd]))
+        p = subprocess.Popen(full, cwd=WS / (cwd or ""), env=e, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
         if cancel_on:
             deadline = time.time() + 90
             while not (MARKERS / cancel_on).exists() and time.time() < deadline and p.poll() is None: time.sleep(.2)
-            os.killpg(p.pid, signal.SIGINT)
+            on_marker(p)
         try: self.out, _ = p.communicate(timeout=100)
         except subprocess.TimeoutExpired:
             os.killpg(p.pid, signal.SIGKILL); self.out, _ = p.communicate(); self.out += "\n[runner: timed out]"
@@ -50,6 +50,11 @@ class Run:
         self.markers = {m.name: len(list(m.iterdir())) for m in MARKERS.iterdir()}
         s = json.loads(summary.read_text()) if summary.exists() else {"parts": [], "composition": {"registered": False, "reason": "no summary"}, "events": []}
         self.summary = s
+        # Standalone runs have no parent to summarise them; the stub engine leaves one journal entry per part.
+        self.journal = [json.loads(f.read_text()) for f in (STATE / "journal").glob("*.json")]
+        self.observed = [json.loads(f.read_text()) for f in (STATE / "observed").glob("*.json")]
+        self.hosts = {j["host"] for j in self.journal}
+        if standalone: s["parts"] = self.journal
         self.parts = {f"{Path(p['project']).stem}@{p['tfm']}": p for p in s["parts"]}
         self.comp = s["composition"]
         self.declared = {f"{Path(p['project']).stem}@{p['tfm']}": p for p in self.comp.get("parts", [])}
@@ -77,8 +82,14 @@ def verify(state=None):
 
 
 def drop(*names):
-    path = STATE / "evidence.json"; e = json.loads(path.read_text())
-    path.write_text(json.dumps({k: v for k, v in e.items() if Path(v["project"]).stem not in names}))
+    for f in (STATE / "evidence").glob("*.json"):
+        if Path(json.loads(f.read_text())["project"]).stem in names: f.unlink()
+
+
+def stored():
+    """Content of the shared stub evidence: {part: file content}."""
+    found = [json.loads(f.read_text()) for f in (STATE / "evidence").glob("*.json")]
+    return {f"{Path(e['project']).stem}@{e['tfm']}": e for e in found}
 
 
 def reuse():
@@ -117,13 +128,13 @@ def edges():
     ids = {k: p["id"] for k, p in first.parts.items()}
     record("every part reused", r := Run(T + sln("Pair.slnx")), ("nothing executed", not r.ran), ("exit 0", r.exit == 0), ("both reused", set(r.of("outcome").values()) == {"reused"} and len(r.parts) == 2),
         *([(("SDK 11 summary: Passed!, total 0", "Passed!" in r.out) if MAJOR >= 11 else ("SDK 10 summary: Zero tests ran", "Zero tests ran" in r.out))] if MTP else []))
-    before = (STATE / "evidence.json").read_text()
+    before = stored()
     for mode in ("crash", "exit0"):
         record(f"{mode} during a test", r := Run(T + proj("Alpha"), force=True, env={"FIXTURE_ALPHA": mode}), ("outer command failed", r.exit != 0),
-            ("not a definitive outcome", r.of("outcome").get(f"Alpha@{TFM}") in ("aborted", "incomplete", "operational-error")), ("existing evidence untouched", json.loads((STATE / "evidence.json").read_text()) == json.loads(before)))
+            ("not a definitive outcome", r.of("outcome").get(f"Alpha@{TFM}") in ("aborted", "incomplete", "operational-error")), ("existing evidence untouched", stored() == before))
     record("cancellation (SIGINT to the process group)", r := Run(T + proj("Alpha"), force=True, env={"FIXTURE_ALPHA": "hang"}, cancel_on=f"Alpha@{TFM}"),
         ("test had started", f"Alpha@{TFM}" in r.ran), ("outer command failed", r.exit != 0), ("not a definitive outcome", r.of("outcome").get(f"Alpha@{TFM}") in ("aborted", "incomplete", "operational-error")),
-        ("existing evidence untouched", json.loads((STATE / "evidence.json").read_text()) == json.loads(before)))
+        ("existing evidence untouched", stored() == before))
     record("zero tests", r := Run(T + proj("Empty")), ("no evidence", r.of("evidence") == {f"Empty@{TFM}": "none"}), ("exit " + ("8" if MTP else "0"), r.exit == (8 if MTP else 0)))
     flt = ["--filter-method", "*One"] if MTP else ["--filter", "FullyQualifiedName~One"]
     record("filter bypasses existing evidence", r := Run(T + proj("Alpha") + flt), ("exit 0", r.exit == 0), ("one test executed", r.markers == {f"Alpha@{TFM}": 1}),
@@ -220,8 +231,10 @@ def topology():
     csproj.write_text(original)
 
 
+from standalone import standalone, failures, local  # noqa: E402  (uses the helpers above)
+
 print(f"== {PLATFORM} {SDK} {GROUP}", flush=True)
-{"reuse": reuse, "edges": edges, "topology": topology}[GROUP]()
+{"reuse": reuse, "edges": edges, "topology": topology, "standalone": standalone, "failures": failures, "local": local}[GROUP]()
 subprocess.run(["dotnet", "build-server", "shutdown", "--msbuild"], cwd=WS, capture_output=True)
 out = HERE / "evidence"; out.mkdir(exist_ok=True)
 (out / f"{PLATFORM}-{SDK}-{GROUP}.json").write_text(json.dumps(results, indent=1) + "\n")

@@ -1,0 +1,385 @@
+[
+ {
+  "experiment": "fresh failure",
+  "command": "FIXTURE_ALPHA=fail dotnet test Pair.slnx",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Alpha@net10.0": "miss failed none total=2 failed=2 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "outer command failed": true,
+   "Alpha definitively failed": true,
+   "evidence only for Beta": true
+  }
+ },
+ {
+  "experiment": "run after a failure",
+  "command": "dotnet test Pair.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "only Alpha executed": true,
+   "evidence for both": true
+  }
+ },
+ {
+  "experiment": "forced failure invalidates only its own evidence",
+  "command": "FIXTURE_ALPHA=fail dotnet test Pair.slnx -p:NotaroSpikeForce=true",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "force failed invalidated total=2 failed=2 exit=None",
+   "Beta@net10.0": "force succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "outer command failed": true,
+   "both executed": true,
+   "only Alpha invalidated": true
+  }
+ },
+ {
+  "experiment": "filter",
+  "command": "dotnet test Alpha/Alpha.csproj --filter FullyQualifiedName~One",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "partial: filter succeeded none total=1 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "one test executed": true,
+   "exit 0": true,
+   "no evidence": true,
+   "evidence untouched": true
+  }
+ },
+ {
+  "experiment": "filter without earlier evidence",
+  "command": "dotnet test Alpha/Alpha.csproj --filter FullyQualifiedName~One",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "partial: filter succeeded none total=1 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "one test executed": true,
+   "partial success records nothing": true
+  }
+ },
+ {
+  "experiment": "option not on the allow-list",
+  "command": "dotnet test Alpha/Alpha.csproj --blame",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "partial: unrecognised option VSTestBlame succeeded none total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "executed in full": true,
+   "exit 0": true,
+   "treated as partial": true,
+   "evidence untouched": true
+  }
+ },
+ {
+  "experiment": "zero tests",
+  "command": "dotnet test Empty/Empty.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss no-tests none total=0 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "no evidence": true,
+   "exit 0": true,
+   "evidence untouched": true
+  }
+ },
+ {
+  "experiment": "compile failure",
+  "command": "dotnet test Pair.slnx",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Beta@net10.0": "miss incomplete none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "outer command failed": true,
+   "Beta never ran": true,
+   "evidence untouched": true,
+   "nothing left unfinished": true
+  }
+ },
+ {
+  "experiment": "crash during a test",
+  "command": "FIXTURE_ALPHA=crash dotnet test Alpha/Alpha.csproj -p:NotaroSpikeForce=true",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "force aborted none total=0 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "executed": true,
+   "outer command failed": true,
+   "no definitive outcome": true,
+   "evidence untouched": true,
+   "nothing left unfinished": true
+  }
+ },
+ {
+  "experiment": "exit0 during a test",
+  "command": "FIXTURE_ALPHA=exit0 dotnet test Alpha/Alpha.csproj -p:NotaroSpikeForce=true",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "force aborted none total=0 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "executed": true,
+   "outer command failed": true,
+   "no definitive outcome": true,
+   "evidence untouched": true,
+   "nothing left unfinished": true
+  }
+ },
+ {
+  "experiment": "Ctrl+C",
+  "command": "FIXTURE_ALPHA=hang dotnet test Alpha/Alpha.csproj -p:NotaroSpikeForce=true",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "force incomplete none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "test had started": true,
+   "outer command failed": true,
+   "no definitive outcome": true,
+   "evidence untouched": true
+  }
+ },
+ {
+  "experiment": "all processes killed",
+  "command": "FIXTURE_ALPHA=hang dotnet test Alpha/Alpha.csproj -p:NotaroSpikeForce=true",
+  "exit": -9,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "force begun none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "test had started": true,
+   "evidence untouched": true,
+   "the unfinished part is left behind": true
+  }
+ },
+ {
+  "experiment": "run after a kill",
+  "command": "dotnet test Beta/Beta.csproj -p:NotaroSpikeForce=true",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Beta@net10.0": "force succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "leftovers dropped, not concluded": true,
+   "evidence for both, unchanged identities": true
+  }
+ },
+ {
+  "experiment": "engine fails when asked for a decision",
+  "command": "NOTARO_SPIKE_FAULT=begin dotnet test Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "executed despite evidence": true,
+   "exit 0": true,
+   "warning shown": true,
+   "evidence untouched": true
+  }
+ },
+ {
+  "experiment": "the same with warnings as errors (limitation)",
+  "command": "NOTARO_SPIKE_FAULT=begin dotnet test Alpha/Alpha.csproj -warnaserror",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "tests executed": true,
+   "the warning fails the command": true,
+   "evidence untouched": true
+  }
+ },
+ {
+  "experiment": "engine fails when the outcome is reported",
+  "command": "NOTARO_SPIKE_FAULT=complete dotnet test Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss begun none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "executed": true,
+   "exit 0": true,
+   "warning shown": true,
+   "nothing recorded": true
+  }
+ },
+ {
+  "experiment": "evidence location unusable",
+  "command": "dotnet test Pair.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "both executed": true,
+   "exit 0": true,
+   "warning shown": true
+  }
+ },
+ {
+  "experiment": "damaged evidence",
+  "command": "dotnet test Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "treated as a miss": true,
+   "replaced": true
+  }
+ }
+]

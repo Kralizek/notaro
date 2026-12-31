@@ -1,0 +1,595 @@
+[
+ {
+  "experiment": "control: standalone not enabled",
+  "command": "dotnet test All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Multi@net9.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "everything executed": true,
+   "nothing written, nothing said": true
+  }
+ },
+ {
+  "experiment": "cold",
+  "command": "dotnet test All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Multi@net9.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Multi@net9.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "every part executed, two tests each": true,
+   "each part observed as succeeded with 2 tests": true,
+   "evidence for all but the opted-out part": true,
+   "one engine entry per part": true,
+   "nothing left unfinished": true,
+   "no composition recorded": true
+  }
+ },
+ {
+  "experiment": "warm",
+  "command": "dotnet test All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "only the opted-out project executed": true,
+   "others reused": true,
+   "output names exactly the reused parts": true,
+   "evidence untouched": true,
+   "no composition recorded": true
+  }
+ },
+ {
+  "experiment": "opted-out part with planted evidence",
+  "command": "dotnet test OptOut/OptOut.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "executed anyway": true,
+   "outcome still reported": true,
+   "planted evidence neither used nor rewritten": true
+  }
+ },
+ {
+  "experiment": "mixed",
+  "command": "dotnet test All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "only miss and opted-out executed": true,
+   "evidence complete again": true,
+   "Beta not reported as reused": true
+  }
+ },
+ {
+  "experiment": "every part reused",
+  "command": "dotnet test Pair.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "nothing executed": true,
+   "exit 0": true,
+   "output names both": true
+  }
+ },
+ {
+  "experiment": "reuse message under the terminal logger",
+  "command": "dotnet test Alpha/Alpha.csproj --tl:on",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "reused": true,
+   "limitation: the terminal logger does not show the reuse message": true
+  }
+ },
+ {
+  "experiment": "started from a subdirectory",
+  "command": "cd Alpha && dotnet test",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "same identity, reused": true,
+   "exit 0": true
+  }
+ },
+ {
+  "experiment": "one TFM of a multi-targeted project",
+  "command": "dotnet test Multi/Multi.csproj -f net10.0",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "only that part consulted, reused": true,
+   "exit 0": true
+  }
+ },
+ {
+  "experiment": "standalone evidence used by a wrapped run",
+  "command": "notaro-spike run -- dotnet test All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net9.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "exit 0": true,
+   "only the opted-out project executed": true,
+   "same identities": true,
+   "standalone engine never ran": true,
+   "evidence written by the standalone engine": true,
+   "parent recorded the composition": true
+  }
+ },
+ {
+  "experiment": "wrapped cold run delegates",
+  "command": "notaro-spike run -- dotnet test All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Multi@net9.0": 2
+  },
+  "parts": {
+   "Multi@net9.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net9.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "everything executed": true,
+   "standalone engine never ran": true,
+   "evidence written only by the parent": true
+  }
+ },
+ {
+  "experiment": "wrapped evidence used by a standalone run",
+  "command": "dotnet test All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "only the opted-out project executed": true,
+   "same identities": true,
+   "no composition recorded": true
+  }
+ },
+ {
+  "experiment": "parent endpoint set but unreachable",
+  "command": "NOTARO_SPIKE_ENDPOINT=/nonexistent.sock dotnet test Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "executed": true,
+   "exit 0": true,
+   "no fallback to a second engine": true,
+   "warning shown": true
+  }
+ },
+ {
+  "experiment": "persistent nodes, standalone and wrapped alternating",
+  "command": "notaro-spike run -- dotnet test All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net9.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "each run used its own route and current evidence": true
+  }
+ },
+ {
+  "experiment": "two standalone runs at the same time, 3 repetitions",
+  "command": "dotnet test All.slnx --no-build",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 4,
+   "Alpha@net10.0": 4,
+   "Beta@net10.0": 4,
+   "Multi@net10.0": 4,
+   "Gamma@net10.0": 4,
+   "Multi@net9.0": 4
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
+   "Multi@net9.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "no lost part, no damaged evidence": true
+  }
+ },
+ {
+  "experiment": "--no-build",
+  "command": "dotnet test All.slnx --no-build",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "only the opted-out project executed": true,
+   "solution scope observed": true
+  }
+ },
+ {
+  "experiment": "scope: solution",
+  "command": "dotnet test All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "observed scope equals what the command covers": true,
+   "command line observed exactly": true,
+   "no composition recorded": true,
+   "start directory observed": true
+  }
+ },
+ {
+  "experiment": "scope: solution filter",
+  "command": "dotnet test Filter.slnf",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "observed scope equals what the command covers": true,
+   "command line observed exactly": true,
+   "no composition recorded": true
+  }
+ },
+ {
+  "experiment": "scope: project",
+  "command": "dotnet test Multi/Multi.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "observed scope equals what the command covers": true,
+   "command line observed exactly": true,
+   "no composition recorded": true
+  }
+ },
+ {
+  "experiment": "scope: no argument, subdirectory",
+  "command": "cd Alpha && dotnet test",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "observed scope equals what the command covers": true,
+   "command line observed exactly": true,
+   "no composition recorded": true,
+   "start directory needed to interpret it": true
+  }
+ },
+ {
+  "experiment": "scope: solution without root hook",
+  "command": "dotnet test Pair.slnx -p:NoRootHook=true",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "parts still reused": true,
+   "no scope observed": true
+  }
+ },
+ {
+  "experiment": "scope: inside a script",
+  "command": "bash test.sh",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "only the inner command is visible": true,
+   "no composition recorded": true
+  }
+ },
+ {
+  "experiment": "scope: MSBuild target instead of dotnet test",
+  "command": "dotnet msbuild Alpha/Alpha.csproj -t:VSTest -nologo",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "reuse also applies": true,
+   "command is not dotnet test": true
+  }
+ },
+ {
+  "experiment": "HAZARD: scope of an unhooked traversal",
+  "command": "dotnet test custom-name.proj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Plain@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "Plain executed": true,
+   "a complete scope without Plain was observed": true,
+   "no composition recorded": true
+  }
+ }
+]

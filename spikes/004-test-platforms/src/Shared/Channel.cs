@@ -16,16 +16,28 @@ internal static class Channel
     public static string? Endpoint => Environment.GetEnvironmentVariable(EndpointVariable);
 
     /// <summary>Returns null when there is no parent or it cannot be reached: callers must then behave as if Notaro were absent.</summary>
-    public static JsonObject? Send(JsonObject message)
+    public static JsonObject? Send(JsonObject message) => Send(message, Endpoint, 10_000);
+
+    public static bool CanConnect(string endpoint)
     {
-        string? endpoint = Endpoint;
+        try
+        {
+            using var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+            socket.Connect(new UnixDomainSocketEndPoint(endpoint));
+            return true;
+        }
+        catch (SocketException) { return false; }
+    }
+
+    public static JsonObject? Send(JsonObject message, string? endpoint, int timeout)
+    {
         if (string.IsNullOrEmpty(endpoint)) return null;
         try
         {
             using var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified)
             {
-                ReceiveTimeout = 10_000,
-                SendTimeout = 10_000,
+                ReceiveTimeout = timeout,
+                SendTimeout = timeout,
             };
             socket.Connect(new UnixDomainSocketEndPoint(endpoint));
             using var stream = new NetworkStream(socket);

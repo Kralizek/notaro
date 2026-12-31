@@ -8,7 +8,7 @@
     <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Shared/Channel.cs" />
+    <Compile Include="../Shared/*.cs" />
     <PackageReference Include="Microsoft.Testing.Platform" Version="2.5.3" />
   </ItemGroup>
 </Project>

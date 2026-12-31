@@ -64,3 +64,58 @@ checks that assert a limitation. `-` means the experiment does not apply to that
 | topology | compile failure in one project | as claimed (1) | as claimed (1) | as claimed (1) | as claimed (1) | outer command failed; Beta never ran; no evidence for Beta; other projects ran; composition still lists Beta; no module launched, composition refused |
 | topology | restore failure in one project | as claimed (1) | as claimed (1) | as claimed (1) | as claimed (1) | outer command failed; nothing ran; no composition |
 | topology | one project cannot be evaluated | as claimed (1) | as claimed (1) | as claimed (1) | as claimed (1) | outer command failed; no composition |
+| standalone | control: standalone not enabled | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; everything executed; nothing written, nothing said |
+| standalone | cold | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; every part executed, two tests each; each part observed as succeeded with 2 tests; evidence for all but the opted-out part; one engine entry per part; nothing left unfinished; no composition recorded |
+| standalone | warm | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; only the opted-out project executed; others reused; output names exactly the reused parts; evidence untouched; no composition recorded |
+| standalone | opted-out part with planted evidence | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | executed anyway; outcome still reported; planted evidence neither used nor rewritten |
+| standalone | mixed | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; only miss and opted-out executed; evidence complete again; Beta not reported as reused |
+| standalone | every part reused | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | nothing executed; exit 0; output names both |
+| standalone | reuse message under the terminal logger | as claimed (0) | as claimed (0) | - | - | reused; limitation: the terminal logger does not show the reuse message |
+| standalone | started from a subdirectory | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | same identity, reused; exit 0 |
+| standalone | one TFM of a multi-targeted project | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | only that part consulted, reused; exit 0 |
+| standalone | standalone evidence used by a wrapped run | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; only the opted-out project executed; same identities; standalone engine never ran; evidence written by the standalone engine; parent recorded the composition |
+| standalone | wrapped cold run delegates | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | everything executed; standalone engine never ran; evidence written only by the parent |
+| standalone | wrapped evidence used by a standalone run | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; only the opted-out project executed; same identities; no composition recorded |
+| standalone | parent endpoint set but unreachable | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | executed; exit 0; no fallback to a second engine; warning shown |
+| standalone | persistent nodes, standalone and wrapped alternating | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | each run used its own route and current evidence |
+| standalone | two standalone runs at the same time, 3 repetitions | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | no lost part, no damaged evidence |
+| standalone | --no-build | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; only the opted-out project executed; solution scope observed; solution scope not observable |
+| standalone | scope: solution | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | observed scope equals what the command covers; command line observed exactly; no composition recorded; start directory observed |
+| standalone | scope: solution filter | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | observed scope equals what the command covers; command line observed exactly; no composition recorded |
+| standalone | scope: project | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | observed scope equals what the command covers; command line observed exactly; no composition recorded |
+| standalone | scope: no argument, subdirectory | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | observed scope equals what the command covers; command line observed exactly; no composition recorded; start directory needed to interpret it |
+| standalone | scope: solution without root hook | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | parts still reused; no scope observed |
+| standalone | scope: inside a script | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | only the inner command is visible; no composition recorded |
+| standalone | scope: MSBuild target instead of dotnet test | as claimed (0) | as claimed (0) | - | - | reuse also applies; command is not dotnet test |
+| standalone | HAZARD: scope of an unhooked traversal | as claimed (0) | as claimed (0) | - | - | Plain executed; a complete scope without Plain was observed; no composition recorded |
+| failures | fresh failure | as claimed (1) | as claimed (1) | as claimed (2) | as claimed (2) | outer command failed; Alpha definitively failed; evidence only for Beta |
+| failures | run after a failure | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; only Alpha executed; evidence for both |
+| failures | forced failure invalidates only its own evidence | as claimed (1) | as claimed (1) | as claimed (2) | as claimed (2) | outer command failed; both executed; only Alpha invalidated |
+| failures | filter | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | one test executed; exit 0; no evidence; evidence untouched |
+| failures | filter without earlier evidence | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | one test executed; partial success records nothing |
+| failures | option not on the allow-list | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | executed in full; exit 0; treated as partial; evidence untouched |
+| failures | zero tests | as claimed (0) | as claimed (0) | as claimed (8) | as claimed (8) | no evidence; exit 0; evidence untouched; exit 8 |
+| failures | compile failure | as claimed (1) | as claimed (1) | as claimed (1) | as claimed (1) | outer command failed; Beta never ran; evidence untouched; nothing left unfinished |
+| failures | crash during a test | as claimed (1) | as claimed (1) | as claimed (134) | as claimed (134) | executed; outer command failed; no definitive outcome; evidence untouched; nothing left unfinished |
+| failures | exit0 during a test | as claimed (1) | as claimed (1) | as claimed (1) | as claimed (1) | executed; outer command failed; no definitive outcome; evidence untouched; nothing left unfinished |
+| failures | Ctrl+C | as claimed (1) | as claimed (1) | as claimed (3) | as claimed (3) | test had started; outer command failed; no definitive outcome; evidence untouched |
+| failures | all processes killed | as claimed (-9) | as claimed (-9) | as claimed (-9) | as claimed (-9) | test had started; evidence untouched; the unfinished part is left behind |
+| failures | run after a kill | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; leftovers dropped, not concluded; evidence for both, unchanged identities |
+| failures | engine fails when asked for a decision | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | executed despite evidence; exit 0; warning shown; evidence untouched |
+| failures | the same with warnings as errors (limitation) | as claimed (1) | as claimed (1) | - | - | tests executed; the warning fails the command; evidence untouched |
+| failures | engine fails when the outcome is reported | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | executed; exit 0; warning shown; nothing recorded |
+| failures | evidence location unusable | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | both executed; exit 0; warning shown |
+| failures | damaged evidence | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | treated as a miss; replaced |
+| failures | evidence appears between planning and launch | - | - | as claimed (0) | as claimed (0) | executed rather than reported empty; exit 0; reason recorded |
+| failures | dotnet run on a test project | - | - | as claimed (0) | as claimed (0) | not intercepted; nothing recorded |
+| failures | direct executable | - | - | as claimed (0) | as claimed (0) | executed; nothing recorded |
+| local | cold | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; everything executed; every part concluded by the coordinator; evidence for all but the opted-out part; exactly one coordinator, outliving the command; no composition recorded |
+| local | warm | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; only the opted-out project executed; output names exactly the reused parts |
+| local | coordinator lifetime | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | gone once idle |
+| local | mixed, coordinator restarted | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | exit 0; only miss and opted-out executed; evidence complete again |
+| local | wrapped run | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | only the opted-out project executed; no local coordinator started |
+| local | coordinator killed between runs | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | restarted over the stale socket, reused |
+| local | coordinator does not answer | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | a coordinator was frozen; executed despite evidence; exit 0; warning shown; evidence untouched |
+| local | coordinator killed during the tests | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | tests finished; exit 0; warning shown; nothing recorded |
+| local | Ctrl+C | as claimed (1) | as claimed (1) | as claimed (3) | as claimed (3) | outer command failed; nothing recorded; coordinator gone once idle |
+| local | coordinator cannot be started | as claimed (0) | as claimed (0) | as claimed (0) | as claimed (0) | executed despite evidence; exit 0; warning shown; evidence untouched |

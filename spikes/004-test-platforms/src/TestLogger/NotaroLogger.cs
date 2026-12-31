@@ -15,6 +15,7 @@ public sealed class NotaroLogger : ITestLoggerWithParameters
     public void Initialize(TestLoggerEvents events, Dictionary<string, string?> parameters)
     {
         string? id = parameters.GetValueOrDefault("Part");
+        Route route = Route.Decode(parameters.GetValueOrDefault("Route"));
         events.TestResult += (_, e) =>
         {
             switch (e.Result.Outcome)
@@ -24,11 +25,15 @@ public sealed class NotaroLogger : ITestLoggerWithParameters
                 default: Interlocked.Increment(ref _skipped); break;
             }
         };
-        events.TestRunComplete += (_, e) => Channel.Send(new JsonObject
+        events.TestRunComplete += (_, e) =>
         {
-            ["type"] = "complete", ["id"] = id,
-            ["total"] = _passed + _failed + _skipped, ["failed"] = _failed, ["skipped"] = _skipped,
-            ["aborted"] = e.IsAborted || e.IsCanceled, ["error"] = e.Error?.Message,
-        });
+            JsonObject? reply = route.Send(new JsonObject
+            {
+                ["type"] = "complete", ["id"] = id,
+                ["total"] = _passed + _failed + _skipped, ["failed"] = _failed, ["skipped"] = _skipped,
+                ["aborted"] = e.IsAborted || e.IsCanceled, ["error"] = e.Error?.Message,
+            });
+            if (reply is null && route.Error is { } why) Console.WriteLine($"Notaro: warning: the outcome could not be recorded ({why})");
+        };
     }
 }

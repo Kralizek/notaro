@@ -1,0 +1,257 @@
+[
+ {
+  "experiment": "cold",
+  "command": "dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Multi@net9.0": 2,
+   "Delta@net10.0": 2
+  },
+  "parts": {
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Delta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Multi@net9.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "everything executed": true,
+   "every part concluded by the coordinator": true,
+   "evidence for all but the opted-out part": true,
+   "exactly one coordinator, outliving the command": true,
+   "no composition recorded": true
+  }
+ },
+ {
+  "experiment": "warm",
+  "command": "dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "only the opted-out project executed": true,
+   "output names exactly the reused parts": true
+  }
+ },
+ {
+  "experiment": "coordinator lifetime",
+  "command": "dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "gone once idle": true
+  }
+ },
+ {
+  "experiment": "mixed, coordinator restarted",
+  "command": "dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "only miss and opted-out executed": true,
+   "evidence complete again": true
+  }
+ },
+ {
+  "experiment": "wrapped run",
+  "command": "notaro-spike run -- dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net9.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "only the opted-out project executed": true,
+   "no local coordinator started": true
+  }
+ },
+ {
+  "experiment": "coordinator killed between runs",
+  "command": "dotnet test --project Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "restarted over the stale socket, reused": true
+  }
+ },
+ {
+  "experiment": "coordinator does not answer",
+  "command": "dotnet test --project Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "a coordinator was frozen": true,
+   "executed despite evidence": true,
+   "exit 0": true,
+   "warning shown": true,
+   "evidence untouched": true
+  }
+ },
+ {
+  "experiment": "coordinator killed during the tests",
+  "command": "FIXTURE_ALPHA=hang dotnet test --project Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss begun none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "tests finished": true,
+   "exit 0": true,
+   "warning shown": true,
+   "nothing recorded": true
+  }
+ },
+ {
+  "experiment": "Ctrl+C",
+  "command": "FIXTURE_ALPHA=hang dotnet test --project Alpha/Alpha.csproj",
+  "exit": 3,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "miss incomplete none total=None failed=None exit=3"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "outer command failed": true,
+   "nothing recorded": true,
+   "coordinator gone once idle": true
+  }
+ },
+ {
+  "experiment": "coordinator cannot be started",
+  "command": "dotnet test --project Beta/Beta.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Beta@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "executed despite evidence": true,
+   "exit 0": true,
+   "warning shown": true,
+   "evidence untouched": true
+  }
+ }
+]

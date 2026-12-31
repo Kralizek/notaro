@@ -17,6 +17,7 @@
   <ItemGroup Condition="'$(Kind)' != 'Root'">
     <None Include="shared/Notaro.Spike.*.targets" Pack="true" PackagePath="build;buildMultiTargeting" />
     <None Include="shared/CrossTargeting.targets" Pack="true" PackagePath="buildMultiTargeting/$(PackageId).targets" />
+    <None Include="../Coordinator/$(B)/net10.0/*.dll;../Coordinator/$(B)/net10.0/*.json" Pack="true" PackagePath="tools/coordinator" />
   </ItemGroup>
   <ItemGroup Condition="'$(Kind)' == 'VSTest'">
     <None Include="vstest/Notaro.Spike.VSTest.targets" Pack="true" PackagePath="build" />

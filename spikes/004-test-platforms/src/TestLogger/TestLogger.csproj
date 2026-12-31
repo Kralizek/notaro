@@ -2,7 +2,7 @@
   <!-- vstest.console only probes *TestLogger.dll -->
   <PropertyGroup><AssemblyName>Notaro.Spike.TestLogger</AssemblyName></PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Shared/Channel.cs" />
+    <Compile Include="../Shared/*.cs" />
     <PackageReference Include="Microsoft.TestPlatform.ObjectModel" Version="18.0.1" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
 </Project>
