@@ -1,0 +1,4 @@
+<Project>
+  <Import Project="../targets/Notaro.Describe.CrossTargeting.targets" />
+  <Import Project="../targets/Notaro.Project.targets" />
+</Project>

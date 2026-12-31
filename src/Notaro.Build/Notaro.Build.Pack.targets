@@ -1,0 +1,22 @@
+<Project>
+  <!-- Every package contains its own copy of the tasks and shared targets, so that each works without the others. -->
+  <PropertyGroup>
+    <IncludeBuildOutput Condition="'$(IncludeBuildOutput)' == ''">false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking Condition="'$(SuppressDependenciesWhenPacking)' == ''">true</SuppressDependenciesWhenPacking>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_NotaroPackTasks</TargetsForTfmSpecificContentInPackage>
+    <!-- The files are tools and build logic, not libraries. -->
+    <NoWarn>$(NoWarn);NU5100;NU5128;NU5129</NoWarn>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)targets/*" Pack="true" PackagePath="targets" Visible="false" />
+    <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="_NotaroPackTasks">
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)bin/$(Configuration)/net10.0/*.dll" PackagePath="tools/build" />
+    </ItemGroup>
+  </Target>
+</Project>

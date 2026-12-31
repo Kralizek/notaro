@@ -1,0 +1,11 @@
+<Project>
+  <Target Name="_NotaroDescribe" Returns="@(_NotaroDescribed)">
+    <ItemGroup>
+      <_NotaroFramework Include="$(TargetFrameworks)" />
+      <_NotaroInner Include="$(MSBuildProjectFullPath)" AdditionalProperties="TargetFramework=%(_NotaroFramework.Identity)" />
+    </ItemGroup>
+    <MSBuild Projects="@(_NotaroInner)" Targets="_NotaroDescribe" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="_NotaroDescribed" />
+    </MSBuild>
+  </Target>
+</Project>

@@ -47,6 +47,7 @@ These are reminders; the linked documents define the exact semantics.
 | `src/Notaro.Engine` | Domain, verification, configuration, providers, stores, shared IPC |
 | `src/Notaro.Cli` | Self-contained `notaro` executable, coordinator host, reports and events |
 | `src/Notaro.VSTest`, `src/Notaro.MTP` | Independent platform integration packages |
+| `src/Notaro.MTP.Launcher` | Process that stands in for an MTP module, shipped inside `Notaro.MTP` |
 | `src/Notaro.Build` | Shared MSBuild wiring, root hooks and pre-build capture |
 | `tests/` | `Notaro.{Engine,Cli,VSTest,MTP}.Tests` and `Notaro.Engine.IntegrationTests` |
 | `regression/` | Regression and acceptance harness with its fixtures |

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Loaded by the MSBuild of the .NET 10 and .NET 11 SDKs. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <IsPackable>true</IsPackable>
+    <PackageType>MSBuildSdk</PackageType>
+    <Description>Root hook that lets Notaro observe a whole solution before 'dotnet test' builds it. Import it from Directory.Solution.targets.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Build.Utilities.Core" ExcludeAssets="runtime" PrivateAssets="all" />
+    <ProjectReference Include="../Notaro.Engine/Notaro.Engine.csproj" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Sdk/*" Pack="true" PackagePath="Sdk" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Notaro.VSTest.Tests" />
+  </ItemGroup>
+
+  <Import Project="Notaro.Build.Pack.targets" />
+
+</Project>

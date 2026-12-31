@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../Notaro.VSTest.Tests/NativeSandbox.cs" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" />
+    <ProjectReference Include="../../src/Notaro.Build/Notaro.Build.csproj" />
+    <ProjectReference Include="../../src/Notaro.Engine/Notaro.Engine.csproj" />
+    <ProjectReference Include="../../src/Notaro.MTP/Notaro.MTP.csproj" />
+    <ProjectReference Include="../../src/Notaro.MTP.Launcher/Notaro.MTP.Launcher.csproj" />
+  </ItemGroup>
+
+  <Import Project="../PackageLayout.targets" />
+
+</Project>

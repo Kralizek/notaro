@@ -18,6 +18,24 @@ All relevant observations before first relevant compilation; root hook for solut
 
 SDK 10/11 VSTest and MTP SDK-style solution, solution-filter or explicit project conditioned on supported hooks. VSTest visible reuse console summary without MSBuild warning/error events, otherwise execute fresh. MTP SDK 11 requires complete unambiguous module plan, safe SDK-only aggregate zero-test exit 8 handling only for actual safe reuse, not general normalization; SDK10 differs. If plan/correlation/user exit policy unsafe run fresh. No fake tests, no test count invention.
 
+### Hooks and proof
+
+| Package | Hook | When |
+| --- | --- | --- |
+| `Notaro.Build` | Imported from `Directory.Solution.targets` | Before `VSTest` or `_MTPBuild` of the solution |
+| `Notaro.VSTest`, `Notaro.MTP` | Entry of a project | Before `BuildProject`, `VSTest` and `_MTPBuild`, only outside a solution |
+| `Notaro.VSTest` | Decision, and a logger that only counts | After the project was built, before VSTest starts |
+| `Notaro.MTP` | Launcher in place of the module, and an extension that only counts | After `ComputeRunArguments` |
+
+- **Entry:** a hook announces all test projects, observes the inputs and writes both to a private folder below the user's local application data. Later processes find it there: VSTest's by its correlation ID, MTP's by the command, start directory and time. Two candidates are two concurrent runs, and neither is used.
+- **Proof of an early observation:** a project is a proven entry only if the `dotnet test` command names it. The MSBuild server does not see that command. For VSTest on Linux, it is read from the client process; for MTP, the CLI process checks it before launch. Otherwise a standalone run of a project under VSTest on SDK 11 may find no proof, so it runs its tests and records nothing. A solution with the root hook always has one.
+- **Complete scope:** the whole command gets a composition only if the explicit invocation wraps `dotnet test` itself, all of its options are known, and it names the declaring solution, filter or project.
+- **Identity:** `PLATFORM:PROJECT;framework=...;configuration=...;platform=...;sdk=...;settings=DIGEST`. The digest covers the runtime identifier, the content of the run settings, arguments for the platform, the skip opt-in, and every build property that was given on the command line.
+- **Options:** output, logging, blame and coverage options of `dotnet test` are known to select no tests. Any other option makes the run partial. A reused project writes no report or coverage; use `NOTARO_FORCE=true` when these are needed.
+- **User interface:** a standalone run prints one line after the build for reused projects and one for each problem. These are no MSBuild events. If no process can print, VSTest runs the tests.
+- **MSBuild properties:** `NotaroAttestationEnabled=false` opts out. `NotaroAllowSkippedTests=true` accepts a success with skipped tests, if at least one passed.
+- **Limits:** passing a test assembly to `dotnet test`, starting a test executable or using `vstest.console` never loads the integrations, so an explicit invocation sees silence. Use `--integration required` where that matters.
+
 ### Execution eligibility and opt-out
 
 Fresh actual zero tests and skipped tests default ineligible (deliberate per-project skip opt-in affects identity/inputs); a fresh success with skips reports SUCCEEDED with success_attestation_allowed=false, not NO_TESTS/ABORTED. A definitive failed actual test invalidates even with skips, only when Begin was eligible and inputs remained consistent. No generic fallback on any of these instrumented paths. Persist actual passed/failed/skipped counts in integration data; reuse original counts. Build/restore failure not definitive failing leaf; aborted/unstarted/noTests don't mutate. Partial and disabled don't reuse or mutate. Project-native opt-out (working MSBuild property NotaroAttestationEnabled=false) is separate from force and workspace configuration. IDE/watch/direct executable/module glob/unhooked traversal unsupported absent evidence.

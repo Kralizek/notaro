@@ -1,0 +1,26 @@
+<Project>
+  <!-- Arranges the build output like the content of the packages, so that tests do not need to pack and restore them. -->
+  <Target Name="_NotaroLayout" AfterTargets="Build">
+    <PropertyGroup>
+      <_Source>$(MSBuildThisFileDirectory)../src/</_Source>
+      <_Binaries>bin/$(Configuration)/net10.0/</_Binaries>
+      <_Layout>$(OutDir)packages/</_Layout>
+    </PropertyGroup>
+    <ItemGroup>
+      <_Package Include="Build;VSTest;MTP" />
+      <_Targets Include="$(_Source)Notaro.Build/targets/*" />
+      <_Tasks Include="$(_Source)Notaro.Build/$(_Binaries)*.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_Targets)" DestinationFolder="$(_Layout)%(_Package.Identity)/targets" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_Tasks)" DestinationFolder="$(_Layout)%(_Package.Identity)/tools/build" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <_Rest Include="$(_Source)Notaro.Build/Sdk/*" To="Build/Sdk" />
+      <_Rest Include="$(_Source)Notaro.VSTest/build/*" To="VSTest/build" />
+      <_Rest Include="$(_Source)Notaro.MTP/build/*" To="MTP/build" />
+      <_Rest Include="$(_Source)Notaro.VSTest/$(_Binaries)Notaro.VSTest.TestLogger.dll" To="VSTest/tools/logger" />
+      <_Rest Include="$(_Source)Notaro.MTP.Launcher/$(_Binaries)*.dll;$(_Source)Notaro.MTP.Launcher/$(_Binaries)*.json" To="MTP/tools/launcher" />
+      <_Rest Include="$(_Source)Notaro.MTP/bin/$(Configuration)/net8.0/Notaro.MTP.dll" To="MTP/lib/net8.0" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_Rest)" DestinationFolder="$(_Layout)%(_Rest.To)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

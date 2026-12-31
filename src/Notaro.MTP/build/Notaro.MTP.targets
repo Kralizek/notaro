@@ -1,0 +1,30 @@
+<Project>
+  <Import Project="../targets/Notaro.Describe.targets" />
+  <Import Project="../targets/Notaro.Project.targets" />
+  <UsingTask TaskName="Notaro.Build.PrepareModule" AssemblyFile="$(NotaroBuildTasks)" />
+
+  <PropertyGroup>
+    <_NotaroLauncher Condition="'$(_NotaroLauncher)' == ''">$(MSBuildThisFileDirectory)../tools/launcher/Notaro.MTP.Launcher.dll</_NotaroLauncher>
+  </PropertyGroup>
+
+  <!-- Adds the observer to the generated entry point of the module. -->
+  <ItemGroup>
+    <TestingPlatformBuilderHook Include="0F6D3F0B-6C1E-4B6E-9D55-6D4E7B1C2A90">
+      <DisplayName>Notaro</DisplayName>
+      <TypeFullName>Notaro.MTP.TestingPlatformBuilderHook</TypeFullName>
+    </TestingPlatformBuilderHook>
+  </ItemGroup>
+
+  <!-- ComputeRunArguments is the documented place to change RunCommand and RunArguments. -->
+  <Target Name="_NotaroPrepareModule" AfterTargets="ComputeRunArguments" DependsOnTargets="_NotaroDescribe" Condition="'$(IsTestingPlatformApplication)' == 'true'">
+    <Notaro.Build.PrepareModule Part="@(_NotaroDescribed)" StartupDirectory="$(MSBuildStartupDirectory)">
+      <Output TaskParameter="Envelope" PropertyName="_NotaroEnvelope" />
+      <Output TaskParameter="IgnoredExitCodes" PropertyName="_NotaroIgnoredExitCodes" />
+    </Notaro.Build.PrepareModule>
+    <PropertyGroup Condition="'$(_NotaroEnvelope)' != ''">
+      <_NotaroIgnore Condition="'$(_NotaroIgnoredExitCodes)' != ''">--ignore-exit-code "$(_NotaroIgnoredExitCodes)" </_NotaroIgnore>
+      <RunArguments>exec "$(_NotaroLauncher)" $(_NotaroIgnore)"$(_NotaroEnvelope)" "$(RunCommand)" $(RunArguments) --notaro-end</RunArguments>
+      <RunCommand>$(NetCoreRoot)dotnet</RunCommand>
+    </PropertyGroup>
+  </Target>
+</Project>

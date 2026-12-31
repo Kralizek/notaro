@@ -1,0 +1,21 @@
+<Project>
+  <!-- Imported from the repository's Directory.Solution.targets. Runs once, before any project of the solution is built. -->
+  <PropertyGroup>
+    <_NotaroTargets>$(MSBuildThisFileDirectory)../targets/</_NotaroTargets>
+    <NotaroBuildTasks Condition="'$(NotaroBuildTasks)' == ''">$(MSBuildThisFileDirectory)../tools/build/Notaro.Build.dll</NotaroBuildTasks>
+  </PropertyGroup>
+  <UsingTask TaskName="Notaro.Build.DeclareEntry" AssemblyFile="$(NotaroBuildTasks)" />
+
+  <Target Name="_NotaroDeclareSolution" BeforeTargets="VSTest;_MTPBuild">
+    <!-- The describing target is injected, so that projects without a Notaro package are seen too. -->
+    <MSBuild Projects="@(ProjectReference)" Targets="_NotaroDescribe" BuildInParallel="true" SkipNonexistentTargets="true" ContinueOnError="WarnAndContinue"
+             Properties="BuildingSolutionFile=true;CustomAfterMicrosoftCommonTargets=$(_NotaroTargets)Notaro.Describe.targets;CustomAfterMicrosoftCommonCrossTargetingTargets=$(_NotaroTargets)Notaro.Describe.CrossTargeting.targets">
+      <Output TaskParameter="TargetOutputs" ItemName="_NotaroSolutionPart" />
+    </MSBuild>
+    <PropertyGroup>
+      <_NotaroQuerySucceeded>$(MSBuildLastTaskResult)</_NotaroQuerySucceeded>
+    </PropertyGroup>
+    <Notaro.Build.DeclareEntry IsSolution="true" Entry="$(SolutionPath)" QuerySucceeded="$(_NotaroQuerySucceeded)" Projects="@(ProjectReference)" Described="@(_NotaroSolutionPart)"
+                               StartupDirectory="$(MSBuildStartupDirectory)" CorrelationId="$(VSTestSessionCorrelationId)" NoBuild="$([MSBuild]::ValueOrDefault('$(VSTestNoBuild)', 'false'))" />
+  </Target>
+</Project>

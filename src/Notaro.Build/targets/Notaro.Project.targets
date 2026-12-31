@@ -1,0 +1,14 @@
+<Project>
+  <!-- Shared by the test platform packages, for projects with one and with several target frameworks. -->
+  <PropertyGroup>
+    <_NotaroInstrumented>true</_NotaroInstrumented>
+    <NotaroBuildTasks Condition="'$(NotaroBuildTasks)' == ''">$(MSBuildThisFileDirectory)../tools/build/Notaro.Build.dll</NotaroBuildTasks>
+  </PropertyGroup>
+  <UsingTask TaskName="Notaro.Build.DeclareEntry" AssemblyFile="$(NotaroBuildTasks)" />
+
+  <!-- Some test frameworks build before the VSTest target starts. Below a solution, only the root hook is early enough. -->
+  <Target Name="_NotaroDeclareProject" BeforeTargets="BuildProject;VSTest;_MTPBuild" DependsOnTargets="_NotaroDescribe" Condition="'$(BuildingSolutionFile)' != 'true'">
+    <Notaro.Build.DeclareEntry Entry="$(MSBuildProjectFullPath)" Described="@(_NotaroDescribed)" StartupDirectory="$(MSBuildStartupDirectory)"
+                               CorrelationId="$(VSTestSessionCorrelationId)" NoBuild="$([MSBuild]::ValueOrDefault('$(VSTestNoBuild)', 'false'))" />
+  </Target>
+</Project>

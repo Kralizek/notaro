@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Build.Utilities.Core" />
+    <PackageReference Include="Microsoft.TestPlatform.ObjectModel" />
+    <ProjectReference Include="../../src/Notaro.Build/Notaro.Build.csproj" />
+    <ProjectReference Include="../../src/Notaro.Engine/Notaro.Engine.csproj" />
+    <ProjectReference Include="../../src/Notaro.VSTest/Notaro.VSTest.csproj" />
+  </ItemGroup>
+
+  <Import Project="../PackageLayout.targets" />
+
+</Project>

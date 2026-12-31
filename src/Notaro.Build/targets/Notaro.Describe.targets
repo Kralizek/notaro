@@ -1,0 +1,32 @@
+<Project>
+  <!-- One item per project and target framework. PartDescription.cs reads it. -->
+  <Target Name="_NotaroDescribe" Returns="@(_NotaroDescribed)">
+    <PropertyGroup>
+      <_NotaroPlatform>none</_NotaroPlatform>
+      <_NotaroPlatform Condition="'$(IsTestProject)' == 'true'">vstest</_NotaroPlatform>
+      <_NotaroPlatform Condition="'$(IsTestingPlatformApplication)' == 'true'">mtp</_NotaroPlatform>
+      <_NotaroRunSettings>$(VSTestSetting)</_NotaroRunSettings>
+      <_NotaroRunSettings Condition="'$(_NotaroRunSettings)' == ''">$(RunSettingsFilePath)</_NotaroRunSettings>
+    </PropertyGroup>
+    <ItemGroup>
+      <_NotaroDescribed Remove="@(_NotaroDescribed)" />
+      <_NotaroDescribed Include="$(MSBuildProjectFullPath)|$(TargetFramework)">
+        <Project>$(MSBuildProjectFullPath)</Project>
+        <Framework>$(TargetFramework)</Framework>
+        <Configuration>$(Configuration)</Configuration>
+        <Platform>$(Platform)</Platform>
+        <RuntimeIdentifier>$(RuntimeIdentifier)</RuntimeIdentifier>
+        <SdkVersion>$(NETCoreSdkVersion)</SdkVersion>
+        <TestPlatform>$(_NotaroPlatform)</TestPlatform>
+        <Instrumented>$(_NotaroInstrumented)</Instrumented>
+        <AttestationEnabled>$(NotaroAttestationEnabled)</AttestationEnabled>
+        <AllowSkippedTests>$(NotaroAllowSkippedTests)</AllowSkippedTests>
+        <Filter>$(VSTestTestCaseFilter)</Filter>
+        <ListTests>$(VSTestListTests)</ListTests>
+        <RunSettings>$(_NotaroRunSettings)</RunSettings>
+        <InlineRunSettings>$(VSTestCLIRunSettings)</InlineRunSettings>
+        <PlatformArguments>$(TestingPlatformCommandLineArguments)</PlatformArguments>
+      </_NotaroDescribed>
+    </ItemGroup>
+  </Target>
+</Project>
