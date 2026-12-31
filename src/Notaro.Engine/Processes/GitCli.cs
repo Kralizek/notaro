@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 namespace Notaro.Processes;
 
@@ -6,7 +7,7 @@ namespace Notaro.Processes;
 /// The Git executable, always addressed to one repository. Variables that Git sets for hooks are removed, because they would
 /// silently redirect commands to another repository or index.
 /// </summary>
-internal sealed class GitCli(string directory)
+internal sealed partial class GitCli(string directory)
 {
     private static readonly string[] s_repositoryVariables =
     [
@@ -23,12 +24,12 @@ internal sealed class GitCli(string directory)
         ProcessResult result = await TryRunAsync(arguments, cancellationToken, input, environment).ConfigureAwait(false);
         return result.ExitCode == 0
             ? result
-            : throw new NotaroException(DiagnosticCodes.GitFailed, $"git {arguments[0]} failed with exit code {result.ExitCode}: {result.Error.Trim()}");
+            : throw new NotaroException(DiagnosticCodes.GitFailed, $"git {arguments[0]} failed with exit code {result.ExitCode}: {Describe(result)}");
     }
 
     public Task<ProcessResult> TryRunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken, ReadOnlyMemory<byte> input = default, IReadOnlyDictionary<string, string>? environment = null)
     {
-        ProcessStartInfo start = ProcessRunner.CreateStartInfo(["git", "-c", "core.quotePath=false", "-c", "core.fsmonitor=false", .. arguments], directory);
+        ProcessStartInfo start = ProcessRunner.CreateStartInfo(["git", "-c", "core.quotePath=false", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", .. arguments], directory);
         foreach (string variable in s_repositoryVariables)
         {
             start.Environment.Remove(variable);
@@ -45,4 +46,10 @@ internal sealed class GitCli(string directory)
 
         return ProcessRunner.RunAsync(start, input, cancellationToken);
     }
+
+    /// <summary>Git's message without credentials that a remote URL may contain.</summary>
+    public static string Describe(ProcessResult result) => UrlCredentials().Replace(result.Error.Trim(), "://***@");
+
+    [GeneratedRegex(@"://[^/@\s]+@", RegexOptions.CultureInvariant)]
+    private static partial Regex UrlCredentials();
 }
