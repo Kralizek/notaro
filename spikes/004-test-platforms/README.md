@@ -229,6 +229,7 @@ The generic CLI needs no knowledge of either platform. It needs an endpoint pass
    turns into a failure, or find a supported way to print; neither was tried.
 7. **Fail-open warnings and `-warnaserror`.** *Proposed:* use a message instead of a warning, if gap 6 finds a visible one.
 8. **Standalone compositions.** *Proposed:* do not record them.
+9. **One rule for the workspace root.** Standalone takes it from repository properties, the stub parent from its working directory.
 
 ## Reproduce
 
