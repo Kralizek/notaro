@@ -1,0 +1,451 @@
+[
+ {
+  "experiment": "solution filter",
+  "command": "notaro-spike run -- dotnet test Filter.slnf",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "exactly the filtered test project": true,
+   "Lib excluded": true
+  }
+ },
+ {
+  "experiment": "project excluded from solution build",
+  "command": "notaro-spike run -- dotnet test Excluded.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "composition matches what ran": true,
+   "only Alpha": true
+  }
+ },
+ {
+  "experiment": "explicit project",
+  "command": "notaro-spike run -- dotnet test Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "project scope": true
+  }
+ },
+ {
+  "experiment": "verify, fully attested",
+  "command": "notaro-spike run -- dotnet test Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "verify succeeds without executing": true
+  }
+ },
+ {
+  "experiment": "explicit multi-targeted project",
+  "command": "notaro-spike run -- dotnet test Multi/Multi.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Multi@net10.0": 2,
+   "Multi@net9.0": 2
+  },
+  "parts": {
+   "Multi@net9.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Multi@net10.0": "started",
+    "Multi@net9.0": "started"
+   }
+  },
+  "checks": {
+   "both TFMs": true
+  }
+ },
+ {
+  "experiment": "one TFM of a multi-targeted project",
+  "command": "notaro-spike run -- dotnet test Multi/Multi.csproj -f net10.0",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Multi@net10.0": "started"
+   }
+  },
+  "checks": {
+   "project evidence reused, exit 0": true,
+   "scope is that TFM": true
+  }
+ },
+ {
+  "experiment": "evidence shared between project and solution runs",
+  "command": "notaro-spike run -- dotnet test All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Gamma@net10.0": 2
+  },
+  "parts": {
+   "Multi@net9.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net9.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "Multi reused in solution": true,
+   "exit 0": true
+  }
+ },
+ {
+  "experiment": "all parts opted out, first",
+  "command": "notaro-spike run -- dotnet test OnlyOptOut.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [],
+   "parts": {
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "executed": true,
+   "integration participated": true
+  }
+ },
+ {
+  "experiment": "all parts opted out, second",
+  "command": "notaro-spike run -- dotnet test OnlyOptOut.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [],
+   "parts": {
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "executed again": true,
+   "verify misses": true,
+   "composition records the disabled part": true
+  }
+ },
+ {
+  "experiment": "uninstrumented test project",
+  "command": "notaro-spike run -- dotnet test Mixed.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2,
+   "Plain@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Plain@net10.0": "NEVER STARTED, uninstrumented"
+   }
+  },
+  "checks": {
+   "it runs": true,
+   "it is visible in the composition": true,
+   "verify misses": true
+  }
+ },
+ {
+  "experiment": "no root hook",
+  "command": "notaro-spike run -- dotnet test Small.slnx -p:NoRootHook=true",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no scope declared"
+  },
+  "checks": {
+   "parts still recorded individually": true,
+   "no composition": true
+  }
+ },
+ {
+  "experiment": "traversal project",
+  "command": "notaro-spike run -- dotnet test dirs.proj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started"
+   }
+  },
+  "checks": {
+   "both executed": true,
+   "composition lists both": true
+  }
+ },
+ {
+  "experiment": "traversal with an uninstrumented project",
+  "command": "notaro-spike run -- dotnet test mixed/dirs.proj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2,
+   "Plain@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Plain@net10.0": "NEVER STARTED, uninstrumented"
+   }
+  },
+  "checks": {
+   "both executed": true,
+   "composition lists both": true
+  }
+ },
+ {
+  "experiment": "HAZARD: unhooked traversal with an uninstrumented project",
+  "command": "notaro-spike run -- dotnet test custom-name.proj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2,
+   "Plain@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "Plain executed": true,
+   "composition is falsely registered without Plain": true
+  }
+ },
+ {
+  "experiment": "compile failure in one project",
+  "command": "notaro-spike run -- dotnet test All.slnx",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Multi@net9.0": 2
+  },
+  "parts": {
+   "Multi@net9.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Beta@net10.0": "miss incomplete none total=None failed=None exit=None",
+   "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net9.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "outer command failed": true,
+   "Beta never ran": true,
+   "no evidence for Beta": true,
+   "other projects ran": true,
+   "composition still lists Beta": true
+  }
+ },
+ {
+  "experiment": "restore failure in one project",
+  "command": "notaro-spike run -- dotnet test All.slnx",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {},
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no scope declared"
+  },
+  "checks": {
+   "outer command failed": true,
+   "nothing ran": true,
+   "no composition": true
+  }
+ },
+ {
+  "experiment": "one project cannot be evaluated",
+  "command": "notaro-spike run -- dotnet test All.slnx --no-restore",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Multi@net9.0": 2
+  },
+  "parts": {
+   "Multi@net9.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=None",
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "a scope reported incomplete discovery"
+  },
+  "checks": {
+   "outer command failed": true,
+   "no composition": true
+  }
+ }
+]

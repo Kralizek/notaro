@@ -1,0 +1,548 @@
+[
+ {
+  "experiment": "cold",
+  "command": "DOTNET_CLI_TEST_TRACEFILE=$WS/trace.log notaro-spike run -- dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net11.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Delta@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Delta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net11.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "exit 0": true,
+   "every part executed, two tests each": true,
+   "each begun part succeeded with 2 tests": true,
+   "evidence for all but the opted-out part": true,
+   "composition equals the executed set": true,
+   "non-test project reported as excluded": true
+  }
+ },
+ {
+  "experiment": "SDK module list equals manifest",
+  "command": "DOTNET_CLI_TEST_TRACEFILE=$WS/trace.log notaro-spike run -- dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net11.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Delta@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Gamma@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Multi@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "Delta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net11.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "trace list == declared parts": true
+  }
+ },
+ {
+  "experiment": "warm",
+  "command": "notaro-spike run -- dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net11.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "exit 0": true,
+   "only the opted-out project executed": true,
+   "others reused": true,
+   "evidence untouched by reuse": true,
+   "composition still complete": true
+  }
+ },
+ {
+  "experiment": "verify (opted-out part present)",
+  "command": "notaro-spike run -- dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net11.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "verify misses because of the disabled part only": true
+  }
+ },
+ {
+  "experiment": "mixed",
+  "command": "notaro-spike run -- dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net11.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "exit 0": true,
+   "only miss + opted-out executed": true
+  }
+ },
+ {
+  "experiment": "force",
+  "command": "notaro-spike run --force -- dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net11.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Delta@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "Alpha@net10.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "Gamma@net10.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "Multi@net10.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "Delta@net10.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "force succeeded recorded total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net11.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "exit 0": true,
+   "everything executed": true,
+   "identities unchanged": true
+  }
+ },
+ {
+  "experiment": "fresh failure",
+  "command": "FIXTURE_GAMMA=fail notaro-spike run -- dotnet test --solution All.slnx",
+  "exit": 2,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Gamma@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "miss failed none total=2 failed=2 exit=2",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net11.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "outer command failed": true,
+   "Gamma definitively failed, no evidence": true,
+   "others still reused": true,
+   "composition registered despite failure": true
+  }
+ },
+ {
+  "experiment": "forced failure invalidates only its own evidence",
+  "command": "FIXTURE_BETA=fail notaro-spike run --force -- dotnet test --solution All.slnx",
+  "exit": 2,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net11.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Delta@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "Alpha@net10.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "Gamma@net10.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "Multi@net10.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "Delta@net10.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "force failed invalidated total=2 failed=2 exit=2"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net11.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "outer command failed": true,
+   "only Beta invalidated": true
+  }
+ },
+ {
+  "experiment": "--no-build, reuse",
+  "command": "notaro-spike run -- dotnet test --solution All.slnx --no-build",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Beta@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no scope declared"
+  },
+  "checks": {
+   "composition unavailable": true,
+   "Alpha reused": true
+  }
+ },
+ {
+  "experiment": "--no-restore, reuse",
+  "command": "notaro-spike run -- dotnet test --solution All.slnx --no-restore",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net11.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "composition complete": true,
+   "Alpha reused": true
+  }
+ },
+ {
+  "experiment": "persistent MSBuild nodes",
+  "command": "notaro-spike run -- dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net11.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "asked again through the new endpoint": true
+  }
+ },
+ {
+  "experiment": "persistent MSBuild nodes, second invocation",
+  "command": "notaro-spike run -- dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Gamma@net10.0": "hit reused none total=None failed=None exit=None",
+   "Multi@net10.0": "hit reused none total=None failed=None exit=None",
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net11.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "asked again through the new endpoint": true,
+   "only opted-out executed": true
+  }
+ },
+ {
+  "experiment": "standalone (no parent)",
+  "command": "dotnet test --solution All.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net11.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Delta@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "exit 0": true,
+   "everything executed": true,
+   "no Notaro output": true
+  }
+ },
+ {
+  "experiment": "parallel projects, 5 repetitions",
+  "command": "notaro-spike run --force -- dotnet test --solution All.slnx --no-restore",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "OptOut@net10.0": 2,
+   "Alpha@net10.0": 2,
+   "Beta@net10.0": 2,
+   "Multi@net11.0": 2,
+   "Multi@net10.0": 2,
+   "Gamma@net10.0": 2,
+   "Delta@net10.0": 2
+  },
+  "parts": {
+   "Multi@net11.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "Alpha@net10.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "Gamma@net10.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "Multi@net10.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "Delta@net10.0": "force succeeded recorded total=2 failed=0 exit=0",
+   "OptOut@net10.0": "opted-out succeeded none total=2 failed=0 exit=0",
+   "Beta@net10.0": "force succeeded recorded total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [
+    "Lib.csproj [net10.0]"
+   ],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started",
+    "Delta@net10.0": "started",
+    "Gamma@net10.0": "started",
+    "Multi@net10.0": "started",
+    "Multi@net11.0": "started",
+    "OptOut@net10.0": "started, opted out"
+   }
+  },
+  "checks": {
+   "no lost or duplicated part or result": true
+  }
+ }
+]

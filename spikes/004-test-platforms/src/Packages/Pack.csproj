@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- dotnet pack Pack.csproj -p:Kind=VSTest|Mtp|Root : local feed only, never published. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <PackageId>Notaro.Spike.$(Kind)</PackageId>
+    <Version>0.0.1-spike</Version>
+    <Description>Throwaway spike package, do not publish</Description>
+    <IsPackable>true</IsPackable>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);NU5100;NU5128;NU5129;NU5118</NoWarn>
+    <B>bin/Release</B>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../Tasks/$(B)/net10.0/Notaro.Spike.Tasks.dll" Pack="true" PackagePath="tools/tasks" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Kind)' != 'Root'">
+    <None Include="shared/Notaro.Spike.*.targets" Pack="true" PackagePath="build;buildMultiTargeting" />
+    <None Include="shared/CrossTargeting.targets" Pack="true" PackagePath="buildMultiTargeting/$(PackageId).targets" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Kind)' == 'VSTest'">
+    <None Include="vstest/Notaro.Spike.VSTest.targets" Pack="true" PackagePath="build" />
+    <None Include="../TestLogger/$(B)/net10.0/Notaro.Spike.TestLogger.dll" Pack="true" PackagePath="tools/logger" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Kind)' == 'Mtp'">
+    <None Include="mtp/Notaro.Spike.Mtp.targets" Pack="true" PackagePath="build" />
+    <None Include="../Launcher/$(B)/net10.0/*.dll;../Launcher/$(B)/net10.0/*.json" Pack="true" PackagePath="tools/launcher" />
+    <None Include="../MtpExtension/$(B)/net8.0/Notaro.Spike.MtpExtension.dll" Pack="true" PackagePath="lib/net8.0" />
+    <PackageReference Include="Microsoft.Testing.Platform" Version="2.5.3" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Kind)' == 'Root'">
+    <None Include="root/Sdk.props;root/Sdk.targets;shared/Notaro.Spike.Describe*.targets" Pack="true" PackagePath="Sdk" />
+  </ItemGroup>
+</Project>

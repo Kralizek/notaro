@@ -1,0 +1,396 @@
+[
+ {
+  "experiment": "every part reused",
+  "command": "notaro-spike run -- dotnet test --solution Pair.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started"
+   }
+  },
+  "checks": {
+   "nothing executed": true,
+   "exit 0": true,
+   "both reused": true,
+   "SDK 11 summary: Passed!, total 0": true
+  }
+ },
+ {
+  "experiment": "crash during a test",
+  "command": "FIXTURE_ALPHA=crash notaro-spike run --force -- dotnet test --project Alpha/Alpha.csproj",
+  "exit": 134,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "force incomplete none total=None failed=None exit=134"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "outer command failed": true,
+   "not a definitive outcome": true,
+   "existing evidence untouched": true
+  }
+ },
+ {
+  "experiment": "exit0 during a test",
+  "command": "FIXTURE_ALPHA=exit0 notaro-spike run --force -- dotnet test --project Alpha/Alpha.csproj",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "force incomplete none total=None failed=None exit=0"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "outer command failed": true,
+   "not a definitive outcome": true,
+   "existing evidence untouched": true
+  }
+ },
+ {
+  "experiment": "cancellation (SIGINT to the process group)",
+  "command": "FIXTURE_ALPHA=hang notaro-spike run --force -- dotnet test --project Alpha/Alpha.csproj",
+  "exit": 3,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "force incomplete none total=None failed=None exit=3"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "test had started": true,
+   "outer command failed": true,
+   "not a definitive outcome": true,
+   "existing evidence untouched": true
+  }
+ },
+ {
+  "experiment": "zero tests",
+  "command": "notaro-spike run -- dotnet test --project Empty/Empty.csproj",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Empty@net10.0": "started"
+   }
+  },
+  "checks": {
+   "no evidence": true,
+   "exit 8": true
+  }
+ },
+ {
+  "experiment": "filter bypasses existing evidence",
+  "command": "notaro-spike run -- dotnet test --project Alpha/Alpha.csproj --filter-method *One",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "partial: command line option --filter-method succeeded none total=1 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "partial (filtered) invocation"
+  },
+  "checks": {
+   "exit 0": true,
+   "one test executed": true,
+   "treated as partial, no evidence": true,
+   "no composition": true
+  }
+ },
+ {
+  "experiment": "filter matching nothing, evidence present",
+  "command": "notaro-spike run -- dotnet test --project Alpha/Alpha.csproj --filter-method *None",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "partial: command line option --filter-method operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "partial (filtered) invocation"
+  },
+  "checks": {
+   "same exit code as without Notaro": true,
+   "no evidence": true
+  }
+ },
+ {
+  "experiment": "reused part next to a genuinely empty project",
+  "command": "notaro-spike run -- dotnet test --solution WithEmpty.slnx",
+  "exit": 8,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None",
+   "Empty@net10.0": "miss operational-error none total=0 failed=0 exit=8"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Empty@net10.0": "started"
+   }
+  },
+  "checks": {
+   "without Notaro: exit 0; with reuse: exit 8": true,
+   "no evidence for the empty project": true
+  }
+ },
+ {
+  "experiment": "artifact on execution",
+  "command": "notaro-spike run -- dotnet test --project Delta/Delta.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Delta@net10.0": 2
+  },
+  "parts": {
+   "Delta@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Delta@net10.0": "started"
+   }
+  },
+  "checks": {
+   "TUnit report written": true
+  }
+ },
+ {
+  "experiment": "artifact on reuse (limitation)",
+  "command": "notaro-spike run -- dotnet test --project Delta/Delta.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Delta@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Delta@net10.0": "started"
+   }
+  },
+  "checks": {
+   "reused": true,
+   "exit 0": true,
+   "no report produced": true
+  }
+ },
+ {
+  "experiment": "--minimum-expected-tests disables reuse",
+  "command": "notaro-spike run -- dotnet test --project Alpha/Alpha.csproj --minimum-expected-tests 1",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "partial: command line option --minimum-expected-tests succeeded none total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "partial (filtered) invocation"
+  },
+  "checks": {
+   "executed": true,
+   "exit 0": true
+  }
+ },
+ {
+  "experiment": "candidate: exit 0 inside the module",
+  "command": "NOTARO_SPIKE_PROBE=exit0 notaro-spike run --force -- dotnet test --project Alpha/Alpha.csproj",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "force incomplete none total=None failed=None exit=0"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "SDK rejects it": true,
+   "tests did not run": true
+  }
+ },
+ {
+  "experiment": "response file bypasses reuse",
+  "command": "notaro-spike run -- dotnet test --project Alpha/Alpha.csproj @one.rsp",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "partial: command line option @one.rsp succeeded none total=1 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "partial (filtered) invocation"
+  },
+  "checks": {
+   "one test executed": true,
+   "no evidence": true
+  }
+ },
+ {
+  "experiment": "direct executable, xUnit v3",
+  "command": "notaro-spike run -- Alpha/bin/Debug/net10.0/Alpha",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no scope declared"
+  },
+  "checks": {
+   "executed despite evidence": true,
+   "xUnit's own runner, not MTP: nothing observed": true
+  }
+ },
+ {
+  "experiment": "direct executable, MSTest",
+  "command": "notaro-spike run -- Beta/bin/Debug/net10.0/Beta",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Beta@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no scope declared"
+  },
+  "checks": {
+   "executed despite evidence": true,
+   "never asked for a decision": true,
+   "in-process observer reported": true,
+   "no composition": true
+  }
+ },
+ {
+  "experiment": "--test-modules",
+  "command": "notaro-spike run -- dotnet test --test-modules **/bin/Debug/net10.0/Alpha.dll",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no scope declared"
+  },
+  "checks": {
+   "exit 0": true,
+   "executed despite evidence": true,
+   "never asked for a decision": true,
+   "no composition": true
+  }
+ },
+ {
+  "experiment": "dotnet run on a test project",
+  "command": "notaro-spike run -- dotnet run --project Alpha/Alpha.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "no scope declared"
+  },
+  "checks": {
+   "also intercepted: reused": true
+  }
+ },
+ {
+  "experiment": "configuration is part of identity",
+  "command": "notaro-spike run -- dotnet test --project Alpha/Alpha.csproj -c Release",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=0"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "miss, executed": true
+  }
+ }
+]

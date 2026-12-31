@@ -1,0 +1,230 @@
+### solution filter
+$ notaro-spike run -- dotnet test --solution Filter.slnf
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (475ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 919ms
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### project excluded from solution build
+$ notaro-spike run -- dotnet test --solution Excluded.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (426ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 680ms
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### explicit project
+$ notaro-spike run -- dotnet test --project Alpha/Alpha.csproj
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (360ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 615ms
+[exit 0] markers={'Alpha@net10.0': 2}
+
+$ notaro-spike verify
+  attested       Alpha/Alpha.csproj [net10.0]
+verify: OK
+[exit 0]
+
+### verify, fully attested
+$ notaro-spike run -- dotnet test --project Alpha/Alpha.csproj
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (360ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 615ms
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### explicit multi-targeted project
+$ notaro-spike run -- dotnet test --project Multi/Multi.csproj
+Running tests from $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64)
+Running tests from $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64)
+$WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (232ms)
+$WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (282ms)
+
+Test run summary: Passed!
+  $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (232ms)
+  $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (282ms)
+
+  total: 4
+  failed: 0
+  succeeded: 4
+  skipped: 0
+  duration: 792ms
+[exit 0] markers={'Multi@net10.0': 2, 'Multi@net9.0': 2}
+
+### one TFM of a multi-targeted project
+$ notaro-spike run -- dotnet test --project Multi/Multi.csproj -f net10.0
+Running tests from $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64)
+$WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (105ms)
+
+Test run summary: Zero tests ran
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 267ms
+[exit 0] markers={}
+
+### evidence shared between project and solution runs
+$ notaro-spike run -- dotnet test --solution All.slnx
+Running tests from $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64)
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (343ms)
+Running tests from $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64)
+Running tests from $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64)
+Running tests from $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64)
+$WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (133ms)
+$WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (447ms)
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (1s 036ms)
+$WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (774ms)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (377ms)
+$WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64) passed (440ms)
+
+  In process file artifacts produced:
+    - $WS/TestResults/Delta-linux-net10.0-report.html
+
+Test run summary: Passed!
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (1s 036ms)
+  $WS/Multi/bin/Debug/net10.0/Multi.dll (net10.0|x64) passed (133ms)
+  $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (447ms)
+  $WS/Gamma/bin/Debug/net10.0/Gamma.dll (net10.0|x64) passed (440ms)
+  $WS/Multi/bin/Debug/net9.0/Multi.dll (net10.0|x64) passed (343ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (377ms)
+  $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (774ms)
+
+  total: 10
+  failed: 0
+  succeeded: 10
+  skipped: 0
+  duration: 2s 094ms
+[exit 0] markers={'OptOut@net10.0': 2, 'Alpha@net10.0': 2, 'Beta@net10.0': 2, 'Gamma@net10.0': 2, 'Delta@net10.0': 2}
+
+### all parts opted out, first
+$ notaro-spike run -- dotnet test --solution OnlyOptOut.slnx
+Running tests from $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64)
+$WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (336ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 549ms
+[exit 0] markers={'OptOut@net10.0': 2}
+
+$ notaro-spike verify
+  disabled       OptOut/OptOut.csproj [net10.0]
+verify: miss
+[exit 1]
+
+### all parts opted out, second
+$ notaro-spike run -- dotnet test --solution OnlyOptOut.slnx
+Running tests from $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64)
+$WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (322ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 532ms
+[exit 0] markers={'OptOut@net10.0': 2}
+
+$ notaro-spike verify
+  attested       Alpha/Alpha.csproj [net10.0]
+  uninstrumented Plain/Plain.csproj [net10.0]
+verify: miss
+[exit 1]
+
+### uninstrumented test project
+$ notaro-spike run -- dotnet test --solution Mixed.slnx
+Running tests from $WS/Plain/bin/Debug/net10.0/Plain.dll (net10.0|x64)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Plain/bin/Debug/net10.0/Plain.dll (net10.0|x64) passed (423ms)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (438ms)
+
+Test run summary: Passed!
+  $WS/Plain/bin/Debug/net10.0/Plain.dll (net10.0|x64) passed (423ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (438ms)
+
+  total: 4
+  failed: 0
+  succeeded: 4
+  skipped: 0
+  duration: 865ms
+[exit 0] markers={'Alpha@net10.0': 2, 'Plain@net10.0': 2}
+
+### no root hook
+$ notaro-spike run -- dotnet test --solution Small.slnx -p:NoRootHook=true
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (450ms)
+$WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (390ms)
+
+Test run summary: Passed!
+  $WS/OptOut/bin/Debug/net10.0/OptOut.dll (net10.0|x64) passed (390ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (450ms)
+
+  total: 4
+  failed: 0
+  succeeded: 4
+  skipped: 0
+  duration: 795ms
+[exit 0] markers={'OptOut@net10.0': 2, 'Alpha@net10.0': 2}
+
+### traversal project
+$ notaro-spike run -- dotnet test --project dirs.proj
+No test projects were found.
+[exit 1] markers={}
+
+### traversal with an uninstrumented project
+$ notaro-spike run -- dotnet test --project mixed/dirs.proj
+No test projects were found.
+[exit 1] markers={}
+
+### HAZARD: unhooked traversal with an uninstrumented project
+$ notaro-spike run -- dotnet test --project custom-name.proj
+No test projects were found.
+[exit 1] markers={}
+
+### compile failure in one project
+$ notaro-spike run -- dotnet test --solution All.slnx
+$WS/Beta/Broken.cs(1,13): error CS1002: ; expected [$WS/Beta/Beta.csproj]
+Build failed with exit code: 1.
+[exit 1] markers={}
+
+### restore failure in one project
+$ notaro-spike run -- dotnet test --solution All.slnx
+$WS/Beta/Beta.csproj : error NU1101: Unable to find package Notaro.Spike.DoesNotExist. No packages exist with this id in source(s): nuget.org, spike [$WS/All.slnx]
+Build failed with exit code: 1.
+[exit 1] markers={}
+
+### one project cannot be evaluated
+$ notaro-spike run -- dotnet test --solution All.slnx --no-restore
+$WS/Beta/Beta.csproj(2,3): error MSB4019: The imported project "$WS/Beta/missing.props" was not found. Confirm that the expression in the Import declaration "missing.props", which evaluated to "missing.props", is correct, and that the file exists on disk.
+$WS/Beta/Beta.csproj(2,3): error MSB4019: The imported project "$WS/Beta/missing.props" was not found. Confirm that the expression in the Import declaration "missing.props", which evaluated to "missing.props", is correct, and that the file exists on disk.
+Build failed with exit code: 1.
+[exit 1] markers={}

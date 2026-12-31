@@ -1,0 +1,4 @@
+<Project>
+  <Import Project="Notaro.Spike.Describe.CrossTargeting.targets" />
+  <Import Project="Notaro.Spike.ProjectScope.targets" />
+</Project>

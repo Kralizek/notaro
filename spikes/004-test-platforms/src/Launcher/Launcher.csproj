@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Notaro.Spike.Launcher</AssemblyName>
+    <UseAppHost>false</UseAppHost>
+    <RollForward>Major</RollForward>
+    <!-- This app is an MTP host, not a test project. -->
+    <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/Channel.cs" />
+    <PackageReference Include="Microsoft.Testing.Platform" Version="2.5.3" />
+  </ItemGroup>
+</Project>

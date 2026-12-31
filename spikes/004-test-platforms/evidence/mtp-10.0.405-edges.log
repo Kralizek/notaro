@@ -1,0 +1,479 @@
+### every part reused
+$ notaro-spike run -- dotnet test --solution Pair.slnx
+Running tests from $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+$WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (103ms)
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (88ms)
+
+Test run summary: Zero tests ran
+  $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64) passed (103ms)
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (88ms)
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 451ms
+[exit 0] markers={}
+
+### crash during a test
+$ FIXTURE_ALPHA=crash notaro-spike run --force -- dotnet test --project Alpha/Alpha.csproj
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) Zero tests ran (356ms)
+Exit code: 134
+  Error output: Process terminated.
+  deliberate crash
+     at System.Environment.FailFast(System.Runtime.CompilerServices.StackCrawlMarkHandle, System.String, System.Runtime.CompilerServices.ObjectHandleOnStack, System.String)
+     at System.Environment.FailFast(System.Threading.StackCrawlMark ByRef, System.String, System.Exception, System.String)
+     at System.Environment.FailFast(System.String)
+     at Fixture.Run(System.String)
+     at AlphaTests.One()
+     at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(System.Object, IntPtr*)
+     at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(System.Object, System.Reflection.BindingFlags)
+     at System.Reflection.RuntimeMethodInfo.Invoke(System.Object, System.Reflection.BindingFlags, System.Reflection.Binder, System.Object[], System.Globalization.CultureInfo)
+     at Xunit.v3.XunitTestRunnerBaseContext`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].InvokeTestMethod(System.Object)
+     at Xunit.v3.XunitTestRunnerBaseContext`1+<>c__DisplayClass18_0+<<InvokeTest>b__1>d[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.XunitTestRunnerBaseContext`1+<>c__DisplayClass18_0+<<InvokeTest>b__1>d[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<<InvokeTest>b__1>d<System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder.Start[[Xunit.v3.XunitTestRunnerBaseContext`1+<>c__DisplayClass18_0+<<InvokeTest>b__1>d[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<<InvokeTest>b__1>d<System.__Canon> ByRef)
+     at Xunit.v3.XunitTestRunnerBaseContext`1+<>c__DisplayClass18_0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<InvokeTest>b__1()
+     at Xunit.v3.ExceptionAggregator+<RunAsync>d__13.MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__13, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__13 ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder.Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__13, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__13 ByRef)
+     at Xunit.v3.ExceptionAggregator.RunAsync(System.Func`1<System.Threading.Tasks.ValueTask>)
+     at Xunit.v3.XunitTestRunnerBaseContext`1+<>c__DisplayClass18_0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<InvokeTest>b__0()
+     at Xunit.v3.ExecutionTimer+<MeasureAsync>d__2.MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.ExecutionTimer+<MeasureAsync>d__2, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<MeasureAsync>d__2 ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Xunit.v3.ExecutionTimer+<MeasureAsync>d__2, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<MeasureAsync>d__2 ByRef)
+     at Xunit.v3.ExecutionTimer.MeasureAsync(System.Func`1<System.Threading.Tasks.ValueTask>)
+     at Xunit.v3.XunitTestRunnerBaseContext`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].InvokeTest(System.Object)
+     at Xunit.v3.CoreTestRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].InvokeTest(System.__Canon, System.Object)
+     at Xunit.v3.XunitTestRunnerBase`2[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].InvokeTest(System.__Canon, System.Object)
+     at Xunit.v3.TestRunner`2+<>c__DisplayClass15_0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<RunTest>b__6()
+     at Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<System.TimeSpan> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<System.TimeSpan> ByRef)
+     at Xunit.v3.ExceptionAggregator.RunAsync[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]](System.Func`1<System.Threading.Tasks.ValueTask`1<System.TimeSpan>>, System.TimeSpan)
+     at Xunit.v3.TestRunner`2+<>c__DisplayClass15_1+<<RunTest>g__runTest|0>d[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.TestRunner`2+<>c__DisplayClass15_1+<<RunTest>g__runTest|0>d[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<<RunTest>g__runTest|0>d<System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncVoidMethodBuilder.Start[[Xunit.v3.TestRunner`2+<>c__DisplayClass15_1+<<RunTest>g__runTest|0>d[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<<RunTest>g__runTest|0>d<System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.TestRunner`2+<>c__DisplayClass15_1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<RunTest>g__runTest|0(System.Object)
+     at System.Threading.ExecutionContext.RunInternal(System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+     at Xunit.v3.TestRunner`2+<RunTest>d__15[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.TestRunner`2+<RunTest>d__15[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTest>d__15<System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Xunit.v3.TestRunner`2+<RunTest>d__15[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTest>d__15<System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.TestRunner`2[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTest(System.__Canon)
+     at Xunit.v3.CoreTestRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<>n__0(System.__Canon)
+     at Xunit.v3.CoreTestRunner`3+<>c__DisplayClass7_0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<RunTest>b__1()
+     at Xunit.v3.CoreTestRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTest(System.__Canon)
+     at Xunit.v3.XunitTestRunnerBase`2[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<>n__0(System.__Canon)
+     at Xunit.v3.XunitTestRunnerBase`2+<RunTest>d__3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.XunitTestRunnerBase`2+<RunTest>d__3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTest>d__3<System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Xunit.v3.XunitTestRunnerBase`2+<RunTest>d__3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTest>d__3<System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.XunitTestRunnerBase`2[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTest(System.__Canon)
+     at Xunit.v3.TestRunnerBase`2+<>c__DisplayClass13_0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<Run>b__2()
+     at Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<System.TimeSpan> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<System.TimeSpan> ByRef)
+     at Xunit.v3.ExceptionAggregator.RunAsync[[System.TimeSpan, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]](System.Func`1<System.Threading.Tasks.ValueTask`1<System.TimeSpan>>, System.TimeSpan)
+     at Xunit.v3.TestRunnerBase`2+<Run>d__13[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.TestRunnerBase`2+<Run>d__13[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__13<System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.TestRunnerBase`2+<Run>d__13[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__13<System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.TestRunnerBase`2[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Run(System.__Canon)
+     at Xunit.v3.XunitTestRunner+<Run>d__3.MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.XunitTestRunner+<Run>d__3, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__3 ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.XunitTestRunner+<Run>d__3, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__3 ByRef)
+     at Xunit.v3.XunitTestRunner.Run(Xunit.v3.IXunitTest, Xunit.v3.IMessageBus, System.Object[], Xunit.Sdk.ExplicitOption, Xunit.v3.ExceptionAggregator, System.Threading.CancellationTokenSource, Xunit.Sdk.ParallelMode, Xunit.v3.ExecutionScheduler, System.Collections.Generic.IReadOnlyCollection`1<Xunit.v3.IBeforeAfterTestAttribute>, Xunit.v3.FixtureMappingManager)
+     at Xunit.v3.XunitTestCaseRunnerBaseContext`2[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTest(System.__Canon)
+     at Xunit.v3.CoreTestCaseRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTest(System.__Canon, System.__Canon)
+     at Xunit.v3.TestCaseRunner`3+<RunTestCase>d__2[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.TestCaseRunner`3+<RunTestCase>d__2[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCase>d__2<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.TestCaseRunner`3+<RunTestCase>d__2[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCase>d__2<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.TestCaseRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestCase(System.__Canon, System.Exception)
+     at Xunit.v3.CoreTestCaseRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<>n__0(System.__Canon, System.Exception)
+     at Xunit.v3.CoreTestCaseRunner`3+<RunTestCaseInner>d__1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.CoreTestCaseRunner`3+<RunTestCaseInner>d__1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCaseInner>d__1<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.CoreTestCaseRunner`3+<RunTestCaseInner>d__1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCaseInner>d__1<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.CoreTestCaseRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestCaseInner(System.__Canon, System.Exception)
+     at Xunit.v3.XunitTestCaseRunnerBase`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<>n__0(System.__Canon, System.Exception)
+     at Xunit.v3.XunitTestCaseRunnerBase`3+<RunTestCaseInner>d__0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.XunitTestCaseRunnerBase`3+<RunTestCaseInner>d__0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCaseInner>d__0<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.XunitTestCaseRunnerBase`3+<RunTestCaseInner>d__0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCaseInner>d__0<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.XunitTestCaseRunnerBase`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestCaseInner(System.__Canon, System.Exception)
+     at Xunit.v3.CoreTestCaseRunner`3+<RunTestCase>d__0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.CoreTestCaseRunner`3+<RunTestCase>d__0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCase>d__0<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.CoreTestCaseRunner`3+<RunTestCase>d__0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCase>d__0<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.CoreTestCaseRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestCase(System.__Canon, System.Exception)
+     at Xunit.v3.TestCaseRunnerBase`2+<>c__DisplayClass5_0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<Run>b__1()
+     at Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<Xunit.v3.RunSummary> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<Xunit.v3.RunSummary> ByRef)
+     at Xunit.v3.ExceptionAggregator.RunAsync[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](System.Func`1<System.Threading.Tasks.ValueTask`1<Xunit.v3.RunSummary>>, Xunit.v3.RunSummary)
+     at Xunit.v3.TestCaseRunnerBase`2+<Run>d__5[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.TestCaseRunnerBase`2+<Run>d__5[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__5<System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.TestCaseRunnerBase`2+<Run>d__5[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__5<System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.TestCaseRunnerBase`2[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Run(System.__Canon)
+     at Xunit.v3.XunitTestCaseRunner+<Run>d__5.MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.XunitTestCaseRunner+<Run>d__5, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__5 ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.XunitTestCaseRunner+<Run>d__5, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__5 ByRef)
+     at Xunit.v3.XunitTestCaseRunner.Run(Xunit.v3.IXunitTestCase, System.Collections.Generic.IReadOnlyCollection`1<Xunit.v3.IXunitTest>, Xunit.v3.IMessageBus, Xunit.v3.ExceptionAggregator, System.Threading.CancellationTokenSource, Xunit.Sdk.ParallelMode, Xunit.v3.ExecutionScheduler, System.String, System.String, Xunit.Sdk.ExplicitOption, System.Object[], Xunit.v3.FixtureMappingManager)
+     at Xunit.v3.XunitRunnerHelper+<>c__DisplayClass9_0.<RunXunitTestCase>b__0(System.Collections.Generic.IReadOnlyCollection`1<Xunit.v3.IXunitTest>)
+     at Xunit.v3.XunitRunnerHelper+<RunCoreTestCase>d__6`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.XunitRunnerHelper+<RunCoreTestCase>d__6`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunCoreTestCase>d__6`1<System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.XunitRunnerHelper+<RunCoreTestCase>d__6`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunCoreTestCase>d__6`1<System.__Canon> ByRef)
+     at Xunit.v3.XunitRunnerHelper.RunCoreTestCase[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]](Xunit.v3.ICoreTestCase, Xunit.v3.IMessageBus, Xunit.v3.ExceptionAggregator, System.Func`1<System.Threading.Tasks.ValueTask`1<System.Collections.Generic.IReadOnlyCollection`1<System.__Canon>>>, System.Func`2<System.Collections.Generic.IReadOnlyCollection`1<System.__Canon>,System.Threading.Tasks.ValueTask`1<Xunit.v3.RunSummary>>, System.Threading.CancellationTokenSource)
+     at Xunit.v3.XunitRunnerHelper.RunXunitTestCase(Xunit.v3.IXunitTestCase, Xunit.v3.IMessageBus, System.Threading.CancellationTokenSource, Xunit.Sdk.ParallelMode, Xunit.v3.ExecutionScheduler, Xunit.v3.ExceptionAggregator, Xunit.Sdk.ExplicitOption, System.Object[], Xunit.v3.FixtureMappingManager)
+     at Xunit.v3.XunitTestMethodRunnerBaseContext`2[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestCase(System.__Canon)
+     at Xunit.v3.CoreTestMethodRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestCase(System.__Canon, System.__Canon)
+     at Xunit.v3.TestMethodRunner`3+<RunTestCases>d__8[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.TestMethodRunner`3+<RunTestCases>d__8[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCases>d__8<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.TestMethodRunner`3+<RunTestCases>d__8[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCases>d__8<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.TestMethodRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestCases(System.__Canon, System.Exception)
+     at Xunit.v3.CoreTestMethodRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<>n__0(System.__Canon, System.Exception)
+     at Xunit.v3.CoreTestMethodRunner`3+<RunTestCases>d__1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.CoreTestMethodRunner`3+<RunTestCases>d__1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCases>d__1<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.CoreTestMethodRunner`3+<RunTestCases>d__1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCases>d__1<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.CoreTestMethodRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestCases(System.__Canon, System.Exception)
+     at Xunit.v3.XunitTestMethodRunnerBase`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<>n__0(System.__Canon, System.Exception)
+     at Xunit.v3.XunitTestMethodRunnerBase`3+<RunTestCases>d__0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.XunitTestMethodRunnerBase`3+<RunTestCases>d__0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCases>d__0<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.XunitTestMethodRunnerBase`3+<RunTestCases>d__0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestCases>d__0<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.XunitTestMethodRunnerBase`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestCases(System.__Canon, System.Exception)
+     at Xunit.v3.TestMethodRunner`3+<>c__DisplayClass7_0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<Run>b__1()
+     at Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<Xunit.v3.RunSummary> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<Xunit.v3.RunSummary> ByRef)
+     at Xunit.v3.ExceptionAggregator.RunAsync[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](System.Func`1<System.Threading.Tasks.ValueTask`1<Xunit.v3.RunSummary>>, Xunit.v3.RunSummary)
+     at Xunit.v3.TestMethodRunner`3+<Run>d__7[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.TestMethodRunner`3+<Run>d__7[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__7<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.TestMethodRunner`3+<Run>d__7[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__7<System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.TestMethodRunner`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Run(System.__Canon)
+     at Xunit.v3.XunitTestMethodRunner+<Run>d__5.MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.XunitTestMethodRunner+<Run>d__5, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__5 ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.XunitTestMethodRunner+<Run>d__5, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__5 ByRef)
+     at Xunit.v3.XunitTestMethodRunner.Run(Xunit.v3.IXunitTestMethod, System.Collections.Generic.IReadOnlyCollection`1<Xunit.v3.IXunitTestCase>, Xunit.Sdk.ExplicitOption, Xunit.v3.IMessageBus, Xunit.v3.ExceptionAggregator, System.Threading.CancellationTokenSource, Xunit.Sdk.ParallelMode, Xunit.v3.ExecutionScheduler, System.Object[], Xunit.v3.FixtureMappingManager)
+     at Xunit.v3.XunitTestClassRunnerBaseContext`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestMethod(System.__Canon, System.Collections.Generic.IReadOnlyCollection`1<System.__Canon>)
+     at Xunit.v3.CoreTestClassRunner`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestMethod(System.__Canon, System.__Canon, System.Collections.Generic.IReadOnlyCollection`1<System.__Canon>)
+     at Xunit.v3.TestClassRunner`4+<RunTestMethods>d__12[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.TestClassRunner`4+<RunTestMethods>d__12[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestMethods>d__12<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.TestClassRunner`4+<RunTestMethods>d__12[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestMethods>d__12<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.TestClassRunner`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestMethods(System.__Canon, System.Exception)
+     at Xunit.v3.CoreTestClassRunner`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<>n__0(System.__Canon, System.Exception)
+     at Xunit.v3.CoreTestClassRunner`4+<RunTestMethods>d__1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.CoreTestClassRunner`4+<RunTestMethods>d__1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestMethods>d__1<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.CoreTestClassRunner`4+<RunTestMethods>d__1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestMethods>d__1<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.CoreTestClassRunner`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestMethods(System.__Canon, System.Exception)
+     at Xunit.v3.XunitTestClassRunnerBase`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<>n__2(System.__Canon, System.Exception)
+     at Xunit.v3.XunitTestClassRunnerBase`4+<RunTestMethods>d__4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.XunitTestClassRunnerBase`4+<RunTestMethods>d__4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestMethods>d__4<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.XunitTestClassRunnerBase`4+<RunTestMethods>d__4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestMethods>d__4<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.XunitTestClassRunnerBase`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestMethods(System.__Canon, System.Exception)
+     at Xunit.v3.TestClassRunner`4+<>c__DisplayClass11_0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<Run>b__1()
+     at Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<Xunit.v3.RunSummary> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<Xunit.v3.RunSummary> ByRef)
+     at Xunit.v3.ExceptionAggregator.RunAsync[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](System.Func`1<System.Threading.Tasks.ValueTask`1<Xunit.v3.RunSummary>>, Xunit.v3.RunSummary)
+     at Xunit.v3.TestClassRunner`4+<Run>d__11[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.TestClassRunner`4+<Run>d__11[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__11<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.TestClassRunner`4+<Run>d__11[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__11<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.TestClassRunner`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Run(System.__Canon)
+     at Xunit.v3.XunitTestClassRunner+<>c__DisplayClass5_0.<Run>b__0()
+     at Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<Xunit.v3.RunSummary> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<Xunit.v3.RunSummary> ByRef)
+     at Xunit.v3.ExceptionAggregator.RunAsync[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](System.Func`1<System.Threading.Tasks.ValueTask`1<Xunit.v3.RunSummary>>, Xunit.v3.RunSummary)
+     at Xunit.v3.XunitTestClassRunner+<Run>d__5.MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.XunitTestClassRunner+<Run>d__5, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__5 ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.XunitTestClassRunner+<Run>d__5, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__5 ByRef)
+     at Xunit.v3.XunitTestClassRunner.Run(Xunit.v3.IXunitTestClass, System.Collections.Generic.IReadOnlyCollection`1<Xunit.v3.IXunitTestCase>, Xunit.Sdk.ExplicitOption, Xunit.v3.IMessageBus, Xunit.v3.ExceptionAggregator, System.Threading.CancellationTokenSource, Xunit.Sdk.ParallelMode, Xunit.v3.ExecutionScheduler, Xunit.v3.FixtureMappingManager)
+     at Xunit.v3.XunitTestCollectionRunnerContext.RunTestClass(Xunit.v3.IXunitTestClass, System.Collections.Generic.IReadOnlyCollection`1<Xunit.v3.IXunitTestCase>)
+     at Xunit.v3.CoreTestCollectionRunner`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestClass(System.__Canon, System.__Canon, System.Collections.Generic.IReadOnlyCollection`1<System.__Canon>)
+     at Xunit.v3.TestCollectionRunner`4+<RunTestClasses>d__9[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.TestCollectionRunner`4+<RunTestClasses>d__9[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestClasses>d__9<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.TestCollectionRunner`4+<RunTestClasses>d__9[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestClasses>d__9<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.TestCollectionRunner`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestClasses(System.__Canon, System.Exception)
+     at Xunit.v3.CoreTestCollectionRunner`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<>n__0(System.__Canon, System.Exception)
+     at Xunit.v3.CoreTestCollectionRunner`4+<RunTestClasses>d__1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.CoreTestCollectionRunner`4+<RunTestClasses>d__1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestClasses>d__1<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.CoreTestCollectionRunner`4+<RunTestClasses>d__1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestClasses>d__1<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.CoreTestCollectionRunner`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestClasses(System.__Canon, System.Exception)
+     at Xunit.v3.XunitTestCollectionRunnerBase`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<>n__2(System.__Canon, System.Exception)
+     at Xunit.v3.XunitTestCollectionRunnerBase`4+<RunTestClasses>d__3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.XunitTestCollectionRunnerBase`4+<RunTestClasses>d__3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestClasses>d__3<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.XunitTestCollectionRunnerBase`4+<RunTestClasses>d__3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunTestClasses>d__3<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.XunitTestCollectionRunnerBase`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestClasses(System.__Canon, System.Exception)
+     at Xunit.v3.TestCollectionRunner`4+<>c__DisplayClass8_0[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<Run>b__1()
+     at Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<Xunit.v3.RunSummary> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.ExceptionAggregator+<RunAsync>d__14`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<RunAsync>d__14`1<Xunit.v3.RunSummary> ByRef)
+     at Xunit.v3.ExceptionAggregator.RunAsync[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](System.Func`1<System.Threading.Tasks.ValueTask`1<Xunit.v3.RunSummary>>, Xunit.v3.RunSummary)
+     at Xunit.v3.TestCollectionRunner`4+<Run>d__8[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.TestCollectionRunner`4+<Run>d__8[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__8<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.TestCollectionRunner`4+<Run>d__8[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__8<System.__Canon,System.__Canon,System.__Canon,System.__Canon> ByRef)
+     at Xunit.v3.TestCollectionRunner`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].Run(System.__Canon)
+     at Xunit.v3.XunitTestCollectionRunner+<Run>d__5.MoveNext()
+     at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[[Xunit.v3.XunitTestCollectionRunner+<Run>d__5, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__5 ByRef)
+     at System.Runtime.CompilerServices.AsyncValueTaskMethodBuilder`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].Start[[Xunit.v3.XunitTestCollectionRunner+<Run>d__5, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]](<Run>d__5 ByRef)
+     at Xunit.v3.XunitTestCollectionRunner.Run(Xunit.v3.IXunitTestCollection, System.Collections.Generic.IReadOnlyCollection`1<Xunit.v3.IXunitTestCase>, Xunit.Sdk.ExplicitOption, Xunit.v3.IMessageBus, Xunit.v3.ExceptionAggregator, System.Threading.CancellationTokenSource, Xunit.Sdk.ParallelMode, Xunit.v3.ExecutionScheduler, Xunit.v3.FixtureMappingManager)
+     at Xunit.v3.XunitTestAssemblyRunnerBaseContext`3[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestCollection(System.__Canon, System.Collections.Generic.IReadOnlyCollection`1<System.__Canon>)
+     at Xunit.v3.CoreTestAssemblyRunner`4[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].RunTestCollection(System.__Canon, System.__Canon, System.Collections.Generic.IReadOnlyCollection`1<System.__Canon>)
+     at Xunit.v3.CoreTestAssemblyRunner`4+<>c__DisplayClass2_1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].<RunTestCollections>g__taskFactory|0()
+     at Xunit.v3.ExecutionScheduler+<>c__DisplayClass12_0`1[[Xunit.v3.RunSummary, xunit.v3.core, Version=4.0.4.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c]].<EnsureParallel>b__1()
+     at System.Threading.Tasks.Task`1[[System.__Canon, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].InnerInvoke()
+     at System.Threading.ExecutionContext.RunFromThreadPoolDispatchLoop(System.Threading.Thread, System.Threading.ExecutionContext, System.Threading.ContextCallback, System.Object)
+     at System.Threading.Tasks.Task.ExecuteWithThreadLocal(System.Threading.Tasks.Task ByRef, System.Threading.Thread)
+     at System.Threading.ThreadPoolWorkQueue.Dispatch()
+     at System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()
+     at System.Threading.Thread.StartCallback()
+
+Test run summary: Zero tests ran
+  error: 1
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 654ms
+Test run completed with non-success exit code: 134 (see: https://aka.ms/testingplatform/exitcodes)
+[exit 134] markers={'Alpha@net10.0': 1}
+
+### exit0 during a test
+$ FIXTURE_ALPHA=exit0 notaro-spike run --force -- dotnet test --project Alpha/Alpha.csproj
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (283ms)
+The following exception occurred when running the test module with RunCommand '/usr/share/dotnet/dotnet' and RunArguments 'exec "~/.nuget/packages/notaro.spike.mtp/0.0.1-spike/build/../tools/launcher/Notaro.Spike.Launcher.dll" eyJwcm9qZWN0IjoiL2hvbWUvdXNlci9ub3Rhcm8vc3Bpa2VzLzAwNC10ZXN0LXBsYXRmb3Jtcy8ud29yay9tdHAtMTAuMC40MDUtZWRnZXMvQWxwaGEvQWxwaGEuY3Nwcm9qIiwidGZtIjoibmV0MTAuMCIsImNvbmZpZ3VyYXRpb24iOiJEZWJ1ZyIsInBsYXRmb3JtIjoiQW55Q1BVIiwicnVubmVyIjoibXRwIiwiYXR0ZXN0Ijp0cnVlLCJpbnN0cnVtZW50ZWQiOnRydWUsInNldHRpbmdzIjp7InByb2plY3RBcmd1bWVudHMiOiIiLCJhcmd1bWVudHMiOiIifSwic2V0dGluZ3NQZW5kaW5nIjp0cnVlLCJjbGlQYXJ0aWFsIjpudWxsLCJwbGFudGVkIjpmYWxzZX0= "$WS/Alpha/bin/Debug/net10.0/Alpha"  --notaro-end ':
+
+System.InvalidOperationException: A test session start event was received without a corresponding test session end.
+   at Microsoft.DotNet.Cli.Commands.Test.TestApplication.RunAsync()
+   at Microsoft.DotNet.Cli.Commands.Test.TestApplication.RunAsync()
+   at Microsoft.DotNet.Cli.Commands.Test.TestApplicationActionQueue.Read(BuildOptions buildOptions, TestOptions testOptions, TestResultsDirectoryResolver resultsDirectoryResolver, TerminalTestReporter output, Action`1 onHelpRequested)
+
+Test run summary: Zero tests ran
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 516ms
+Test run completed with non-success exit code: 1 (see: https://aka.ms/testingplatform/exitcodes)
+[exit 1] markers={'Alpha@net10.0': 1}
+
+### cancellation (SIGINT to the process group)
+$ FIXTURE_ALPHA=hang notaro-spike run --force -- dotnet test --project Alpha/Alpha.csproj
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+
+Canceling the test session...
+
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) Zero tests ran (20s 358ms)
+Exit code: 3
+
+Test run summary: Aborted
+  error: 1
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 20s 607ms
+Test run completed with non-success exit code: 3 (see: https://aka.ms/testingplatform/exitcodes)
+[exit 3] markers={'Alpha@net10.0': 1}
+
+### zero tests
+$ notaro-spike run -- dotnet test --project Empty/Empty.csproj
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran (144ms)
+Exit code: 8
+
+Test run summary: Zero tests ran
+  error: 1
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 383ms
+Test run completed with non-success exit code: 8 (see: https://aka.ms/testingplatform/exitcodes)
+[exit 8] markers={}
+
+### filter bypasses existing evidence
+$ notaro-spike run -- dotnet test --project Alpha/Alpha.csproj --filter-method *One
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (394ms)
+
+Test run summary: Passed!
+  total: 1
+  failed: 0
+  succeeded: 1
+  skipped: 0
+  duration: 643ms
+[exit 0] markers={'Alpha@net10.0': 1}
+
+### filter matching nothing, evidence present
+$ notaro-spike run -- dotnet test --project Alpha/Alpha.csproj --filter-method *None
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) Zero tests ran (212ms)
+Exit code: 8
+
+Test run summary: Zero tests ran
+  error: 1
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 428ms
+Test run completed with non-success exit code: 8 (see: https://aka.ms/testingplatform/exitcodes)
+[exit 8] markers={}
+
+### reused part next to a genuinely empty project
+$ notaro-spike run -- dotnet test --solution WithEmpty.slnx
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+Running tests from $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (106ms)
+$WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran (128ms)
+Exit code: 8
+
+Test run summary: Zero tests ran
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (106ms)
+  $WS/Empty/bin/Debug/net10.0/Empty.dll (net10.0|x64) Zero tests ran (128ms)
+
+  error: 1
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 349ms
+Test run completed with non-success exit code: 8 (see: https://aka.ms/testingplatform/exitcodes)
+[exit 8] markers={}
+
+### artifact on execution
+$ notaro-spike run -- dotnet test --project Delta/Delta.csproj
+Running tests from $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64)
+$WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (155ms)
+
+  In process file artifacts produced:
+    - $WS/TestResults/Delta-linux-net10.0-report.html
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 464ms
+[exit 0] markers={'Delta@net10.0': 2}
+
+### artifact on reuse (limitation)
+$ notaro-spike run -- dotnet test --project Delta/Delta.csproj
+Running tests from $WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64)
+$WS/Delta/bin/Debug/net10.0/Delta.dll (net10.0|x64) passed (68ms)
+
+Test run summary: Zero tests ran
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 213ms
+[exit 0] markers={}
+
+### --minimum-expected-tests disables reuse
+$ notaro-spike run -- dotnet test --project Alpha/Alpha.csproj --minimum-expected-tests 1
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (310ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 518ms
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### candidate: exit 0 inside the module
+$ NOTARO_SPIKE_PROBE=exit0 notaro-spike run --force -- dotnet test --project Alpha/Alpha.csproj
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0) Zero tests ran
+Exit code: 0
+
+Test run summary: Failed!
+  error: 1
+
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 95ms
+Test run completed with non-success exit code: 1 (see: https://aka.ms/testingplatform/exitcodes)
+
+Handshake failures:
+  $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0)
+Exit code: 0
+[exit 1] markers={}
+
+### response file bypasses reuse
+$ notaro-spike run -- dotnet test --project Alpha/Alpha.csproj @one.rsp
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (313ms)
+
+Test run summary: Passed!
+  total: 1
+  failed: 0
+  succeeded: 1
+  skipped: 0
+  duration: 529ms
+[exit 0] markers={'Alpha@net10.0': 1}
+
+### direct executable, xUnit v3
+$ notaro-spike run -- Alpha/bin/Debug/net10.0/Alpha
+xUnit.net v3 In-Process Runner v4.0.4+bc682a7565 (64-bit .NET 10.0.16)
+[37m  Discovering: Alpha
+[0m[37m  Discovered:  Alpha
+[0m[37m  Starting:    Alpha
+[0m[37m  Finished:    Alpha (ID = 'cf92aa903bb3ba38bed09a49dfd0e72c5721c87ef22cbc31379d6b3836a4a4fa')
+[0m[37m=== TEST EXECUTION SUMMARY ===
+[0m[37m   Alpha  Total: 2, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 0.123s
+[0m[0m
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### direct executable, MSTest
+$ notaro-spike run -- Beta/bin/Debug/net10.0/Beta
+Test run summary: Passed! - $WS/Beta/bin/Debug/net10.0/Beta.dll (net10.0|x64)
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 153ms
+[exit 0] markers={'Beta@net10.0': 2}
+
+### --test-modules
+$ notaro-spike run -- dotnet test --test-modules **/bin/Debug/net10.0/Alpha.dll
+Running tests from $WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Debug/net10.0/Alpha.dll (net10.0|x64) passed (300ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 470ms
+[exit 0] markers={'Alpha@net10.0': 2}
+
+### dotnet run on a test project
+$ notaro-spike run -- dotnet run --project Alpha/Alpha.csproj
+Test run summary: Zero tests ran - ~/.nuget/packages/notaro.spike.mtp/0.0.1-spike/tools/launcher/Notaro.Spike.Launcher.dll (net10.0|x64)
+  total: 0
+  failed: 0
+  succeeded: 0
+  skipped: 0
+  duration: 29ms
+[exit 0] markers={}
+
+### configuration is part of identity
+$ notaro-spike run -- dotnet test --project Alpha/Alpha.csproj -c Release
+Running tests from $WS/Alpha/bin/Release/net10.0/Alpha.dll (net10.0|x64)
+$WS/Alpha/bin/Release/net10.0/Alpha.dll (net10.0|x64) passed (323ms)
+
+Test run summary: Passed!
+  total: 2
+  failed: 0
+  succeeded: 2
+  skipped: 0
+  duration: 536ms
+[exit 0] markers={'Alpha@net10.0': 2}

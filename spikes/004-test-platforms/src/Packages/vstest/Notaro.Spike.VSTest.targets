@@ -1,0 +1,33 @@
+<Project>
+  <Import Project="Notaro.Spike.Describe.targets" />
+  <Import Project="Notaro.Spike.ProjectScope.targets" />
+  <UsingTask TaskName="Notaro.Spike.Tasks.BeginVSTest" AssemblyFile="$(NotaroSpikeTasks)" />
+  <UsingTask TaskName="Notaro.Spike.Tasks.CompleteVSTest" AssemblyFile="$(NotaroSpikeTasks)" />
+
+  <Target Name="_NotaroBeforeVSTest" BeforeTargets="VSTest" DependsOnTargets="_NotaroDescribe"
+          Condition="'$(NOTARO_SPIKE_ENDPOINT)' != '' and '$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true'">
+    <Notaro.Spike.Tasks.BeginVSTest Part="@(_NotaroDescribed)">
+      <Output TaskParameter="PartId" PropertyName="_NotaroPartId" />
+      <Output TaskParameter="Decision" PropertyName="_NotaroDecision" />
+    </Notaro.Spike.Tasks.BeginVSTest>
+
+    <!-- Execute: leave VSTest alone, only add an observing logger. -->
+    <PropertyGroup Condition="'$(_NotaroDecision)' != 'reuse' and '$(_NotaroPartId)' != ''">
+      <VSTestLogger>$(VSTestLogger);notaro-spike%3BPart=$(_NotaroPartId)</VSTestLogger>
+      <VSTestTestAdapterPath>$(VSTestTestAdapterPath);$(MSBuildThisFileDirectory)../tools/logger</VSTestTestAdapterPath>
+    </PropertyGroup>
+
+    <!-- Reuse: still build as VSTest would have (callers may rely on outputs), then make the VSTest target a no-op. -->
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Condition="'$(_NotaroDecision)' == 'reuse' and '$(VSTestNoBuild)' != 'true'" />
+    <PropertyGroup Condition="'$(_NotaroDecision)' == 'reuse'">
+      <IsTestProject>false</IsTestProject>
+    </PropertyGroup>
+    <Message Importance="High" Condition="'$(_NotaroDecision)' == 'reuse'"
+             Text="Notaro: reused attestation for $(MSBuildProjectName) ($(TargetFramework)); tests were not executed." />
+  </Target>
+
+  <!-- Runs only when VSTest succeeded; its absence is the "process failed" signal. -->
+  <Target Name="_NotaroAfterVSTest" AfterTargets="VSTest" Condition="'$(_NotaroPartId)' != '' and '$(_NotaroDecision)' != 'reuse'">
+    <Notaro.Spike.Tasks.CompleteVSTest PartId="$(_NotaroPartId)" />
+  </Target>
+</Project>

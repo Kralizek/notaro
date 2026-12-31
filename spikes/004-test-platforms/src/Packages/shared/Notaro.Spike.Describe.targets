@@ -1,0 +1,31 @@
+<Project>
+  <!-- Describes one project (one item per TFM). Also injected by the root hook into projects that do not
+       reference any Notaro package, so uninstrumented test projects are still visible. -->
+  <Target Name="_NotaroDescribe" Returns="@(_NotaroDescribed)">
+    <PropertyGroup>
+      <_NotaroRunner>none</_NotaroRunner>
+      <_NotaroRunner Condition="'$(IsTestProject)' == 'true'">vstest</_NotaroRunner>
+      <_NotaroRunner Condition="'$(IsTestingPlatformApplication)' == 'true'">mtp</_NotaroRunner>
+      <_NotaroRunSettings>$(VSTestSetting)</_NotaroRunSettings>
+      <_NotaroRunSettings Condition="'$(_NotaroRunSettings)' == ''">$(RunSettingsFilePath)</_NotaroRunSettings>
+    </PropertyGroup>
+    <ItemGroup>
+      <_NotaroDescribed Remove="@(_NotaroDescribed)" />
+      <_NotaroDescribed Include="$(MSBuildProjectFullPath)|$(TargetFramework)">
+        <Project>$(MSBuildProjectFullPath)</Project>
+        <Tfm>$(TargetFramework)</Tfm>
+        <Configuration>$(Configuration)</Configuration>
+        <Platform>$(Platform)</Platform>
+        <Rid>$(RuntimeIdentifier)</Rid>
+        <Runner>$(_NotaroRunner)</Runner>
+        <Attest>$(NotaroAttestationEnabled)</Attest>
+        <Instrumented>$(NotaroSpikeInstrumented)</Instrumented>
+        <Filter>$(VSTestTestCaseFilter)</Filter>
+        <RunSettings>$(_NotaroRunSettings)</RunSettings>
+        <CliRunSettings>$(VSTestCLIRunSettings)</CliRunSettings>
+        <ListTests>$(VSTestListTests)</ListTests>
+        <ProjectArguments>$(TestingPlatformCommandLineArguments)</ProjectArguments>
+      </_NotaroDescribed>
+    </ItemGroup>
+  </Target>
+</Project>

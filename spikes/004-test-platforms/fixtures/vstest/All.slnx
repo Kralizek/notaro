@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="Alpha/Alpha.csproj" />
+  <Project Path="Beta/Beta.csproj" />
+  <Project Path="Gamma/Gamma.csproj" />
+  <Project Path="OptOut/OptOut.csproj" />
+  <Project Path="Multi/Multi.csproj" />
+  <Project Path="Lib/Lib.csproj" />
+</Solution>

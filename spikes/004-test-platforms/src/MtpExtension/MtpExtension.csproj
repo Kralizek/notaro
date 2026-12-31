@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>Notaro.Spike.MtpExtension</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/Channel.cs" />
+    <PackageReference Include="Microsoft.Testing.Platform" Version="2.5.3" />
+  </ItemGroup>
+</Project>

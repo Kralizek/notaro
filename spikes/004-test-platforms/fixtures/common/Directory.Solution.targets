@@ -1,0 +1,3 @@
+<Project>
+  <Import Project="Sdk.targets" Sdk="Notaro.Spike.Root" Version="0.0.1-spike" Condition="'$(NoRootHook)' != 'true'" />
+</Project>

@@ -1,0 +1,15 @@
+<Project>
+  <!-- Imported once from the repository's Directory.Solution.targets. Asks every project the solution build
+       selected to describe itself, before anything is built or tested. -->
+  <UsingTask TaskName="Notaro.Spike.Tasks.DeclareScope" AssemblyFile="$(MSBuildThisFileDirectory)../tools/tasks/Notaro.Spike.Tasks.dll" />
+  <Target Name="_NotaroDeclareSolution" BeforeTargets="VSTest;_MTPBuild" Condition="'$(NOTARO_SPIKE_ENDPOINT)' != ''">
+    <MSBuild Projects="@(ProjectReference)" Targets="_NotaroDescribe" BuildInParallel="true"
+             SkipNonexistentTargets="true" ContinueOnError="WarnAndContinue"
+             Properties="BuildingSolutionFile=true;CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileDirectory)Notaro.Spike.Describe.targets;CustomAfterMicrosoftCommonCrossTargetingTargets=$(MSBuildThisFileDirectory)Notaro.Spike.Describe.CrossTargeting.targets">
+      <Output TaskParameter="TargetOutputs" ItemName="_NotaroSolutionPart" />
+    </MSBuild>
+    <PropertyGroup><_NotaroQuerySucceeded>$(MSBuildLastTaskResult)</_NotaroQuerySucceeded></PropertyGroup>
+    <Notaro.Spike.Tasks.DeclareScope Kind="solution" Path="$(SolutionPath)" QuerySucceeded="$(_NotaroQuerySucceeded)"
+                                     Projects="@(ProjectReference)" Described="@(_NotaroSolutionPart)" />
+  </Target>
+</Project>

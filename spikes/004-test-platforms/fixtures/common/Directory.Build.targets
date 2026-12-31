@@ -1,0 +1,7 @@
+<Project>
+  <ItemGroup Condition="'$(IsFixture)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)common/Fixture.cs" />
+  </ItemGroup>
+  <!-- A traversal project is a root of its own: the same one-line root hook applies. -->
+  <Import Project="Sdk.targets" Sdk="Notaro.Spike.Root" Version="0.0.1-spike" Condition="'$(IsTraversal)' == 'true' and '$(NoTraversalHook)' != 'true'" />
+</Project>

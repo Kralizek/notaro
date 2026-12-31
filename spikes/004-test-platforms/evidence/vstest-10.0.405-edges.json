@@ -1,0 +1,418 @@
+[
+ {
+  "experiment": "every part reused",
+  "command": "notaro-spike run -- dotnet test Pair.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Beta@net10.0": "hit reused none total=None failed=None exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Beta@net10.0": "started"
+   }
+  },
+  "checks": {
+   "nothing executed": true,
+   "exit 0": true,
+   "both reused": true
+  }
+ },
+ {
+  "experiment": "crash during a test",
+  "command": "FIXTURE_ALPHA=crash notaro-spike run --force -- dotnet test Alpha/Alpha.csproj",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "force aborted none total=0 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "outer command failed": true,
+   "not a definitive outcome": true,
+   "existing evidence untouched": true
+  }
+ },
+ {
+  "experiment": "exit0 during a test",
+  "command": "FIXTURE_ALPHA=exit0 notaro-spike run --force -- dotnet test Alpha/Alpha.csproj",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "force aborted none total=0 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "outer command failed": true,
+   "not a definitive outcome": true,
+   "existing evidence untouched": true
+  }
+ },
+ {
+  "experiment": "cancellation (SIGINT to the process group)",
+  "command": "FIXTURE_ALPHA=hang notaro-spike run --force -- dotnet test Alpha/Alpha.csproj",
+  "exit": 1,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "force incomplete none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "test had started": true,
+   "outer command failed": true,
+   "not a definitive outcome": true,
+   "existing evidence untouched": true
+  }
+ },
+ {
+  "experiment": "zero tests",
+  "command": "notaro-spike run -- dotnet test Empty/Empty.csproj",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss no-tests none total=0 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Empty@net10.0": "started"
+   }
+  },
+  "checks": {
+   "no evidence": true,
+   "exit 0": true
+  }
+ },
+ {
+  "experiment": "filter bypasses existing evidence",
+  "command": "notaro-spike run -- dotnet test Alpha/Alpha.csproj --filter FullyQualifiedName~One",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "partial: filter succeeded none total=1 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "partial (filtered) invocation"
+  },
+  "checks": {
+   "exit 0": true,
+   "one test executed": true,
+   "treated as partial, no evidence": true,
+   "no composition": true
+  }
+ },
+ {
+  "experiment": "filter matching nothing, evidence present",
+  "command": "notaro-spike run -- dotnet test Alpha/Alpha.csproj --filter FullyQualifiedName~None",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "partial: filter no-tests none total=0 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "partial (filtered) invocation"
+  },
+  "checks": {
+   "same exit code as without Notaro": true,
+   "no evidence": true
+  }
+ },
+ {
+  "experiment": "reused part next to a genuinely empty project",
+  "command": "notaro-spike run -- dotnet test WithEmpty.slnx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Empty@net10.0": "miss no-tests none total=0 failed=0 exit=None",
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "solution",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started",
+    "Empty@net10.0": "started"
+   }
+  },
+  "checks": {
+   "without Notaro: exit 0; with reuse: exit 0": true,
+   "no evidence for the empty project": true
+  }
+ },
+ {
+  "experiment": "test assembly passed directly",
+  "command": "notaro-spike run -- dotnet test Alpha/bin/Debug/net10.0/Alpha.dll",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no scope declared"
+  },
+  "checks": {
+   "executed despite evidence": true,
+   "no participation": true
+  }
+ },
+ {
+  "experiment": "runsettings changes identity",
+  "command": "notaro-spike run -- dotnet test Alpha/Alpha.csproj --settings plain.runsettings",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "miss, executed": true,
+   "different identity": true
+  }
+ },
+ {
+  "experiment": "runsettings filter is partial",
+  "command": "notaro-spike run -- dotnet test Alpha/Alpha.csproj --settings filter.runsettings",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 1
+  },
+  "parts": {
+   "Alpha@net10.0": "partial: runsettings filter succeeded none total=1 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": false,
+   "reason": "partial (filtered) invocation"
+  },
+  "checks": {
+   "one test executed": true,
+   "no evidence": true
+  }
+ },
+ {
+  "experiment": "trx on execution",
+  "command": "notaro-spike run --force -- dotnet test Alpha/Alpha.csproj --logger trx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "force succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "trx written, user logger preserved": true,
+   "Notaro logger still reported": true
+  }
+ },
+ {
+  "experiment": "trx on reuse (limitation)",
+  "command": "notaro-spike run -- dotnet test Alpha/Alpha.csproj --logger trx",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "reused": true,
+   "exit 0": true,
+   "no trx produced": true
+  }
+ },
+ {
+  "experiment": "VSTestTask2 path (terminal logger): execute",
+  "command": "notaro-spike run -- dotnet test Alpha/Alpha.csproj --tl:on -p:VsTestUseMSBuildOutput=true",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "executed": true,
+   "terminal logger test summary shown": true,
+   "outcome observed": true
+  }
+ },
+ {
+  "experiment": "VSTestTask2 path (terminal logger): reuse",
+  "command": "notaro-spike run -- dotnet test Alpha/Alpha.csproj --tl:on -p:VsTestUseMSBuildOutput=true",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {
+   "Alpha@net10.0": "hit reused none total=None failed=None exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "not executed": true,
+   "exit 0": true
+  }
+ },
+ {
+  "experiment": "candidate B: VSTestConsolePath",
+  "command": "dotnet test Alpha/Alpha.csproj -p:VSTestConsolePath=$SPIKE/src/Probes/ConsoleStub/bin/Release/net10.0/ConsoleStub.dll",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "replacement ran": true,
+   "tests did not run": true,
+   "exit 0": true
+  }
+ },
+ {
+  "experiment": "candidate C: VSTestTaskAssemblyFile",
+  "command": "dotnet test Alpha/Alpha.csproj -p:VSTestTaskAssemblyFile=$SPIKE/src/Probes/TaskStub/bin/Release/net10.0/TaskStub.dll",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "replacement ran": true,
+   "tests did not run": true,
+   "exit 0": true
+  }
+ },
+ {
+  "experiment": "candidate C under the terminal logger",
+  "command": "dotnet test Alpha/Alpha.csproj --tl:on -p:VsTestUseMSBuildOutput=true -p:VSTestTaskAssemblyFile=$SPIKE/src/Probes/TaskStub/bin/Release/net10.0/TaskStub.dll",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {},
+  "parts": {},
+  "composition": {
+   "registered": false,
+   "reason": "no summary"
+  },
+  "checks": {
+   "test phase reported as succeeded": true,
+   "tests did not run": true
+  }
+ },
+ {
+  "experiment": "configuration is part of identity",
+  "command": "notaro-spike run -- dotnet test Alpha/Alpha.csproj -c Release",
+  "exit": 0,
+  "asExpected": true,
+  "markers": {
+   "Alpha@net10.0": 2
+  },
+  "parts": {
+   "Alpha@net10.0": "miss succeeded recorded total=2 failed=0 exit=None"
+  },
+  "composition": {
+   "registered": true,
+   "scope": "project",
+   "excluded": [],
+   "parts": {
+    "Alpha@net10.0": "started"
+   }
+  },
+  "checks": {
+   "miss, executed": true
+  }
+ }
+]
