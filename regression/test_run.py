@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """The gate itself: a case that is lost must fail it. Needs no packages."""
-import importlib, pathlib, unittest
+import importlib, os, pathlib, tempfile, unittest
+from unittest import mock
 
 import run
-from harness import SDKS
+from harness import SDKS, Tools, Workspace
 
 for module in sorted(pathlib.Path(__file__).parent.glob("scenarios_*.py")):
     importlib.import_module(module.stem)
@@ -35,6 +36,19 @@ class Coverage(unittest.TestCase):
         some = run.SCENARIOS[:3]
         self.assertEqual(run.unfinished(some, [result(c) for c in some]), [])
         self.assertEqual(run.unfinished(some, [result(some[0]), result(some[1], passed=False)]), [run.describe(c) for c in some[1:]])
+
+
+class Packages(unittest.TestCase):
+    def test_a_machine_without_a_package_cache_can_run_the_scenarios(self):
+        """The release accepts its files on machines that have never built anything."""
+        with tempfile.TemporaryDirectory() as folder:
+            for cache, expected in ((folder, True), (folder + "/missing", False)):
+                with mock.patch.dict(os.environ, {"NUGET_PACKAGES": cache}):
+                    w = Workspace(Tools(folder), SDKS[0], "vstest")
+                try:
+                    self.assertEqual("fallbackPackageFolders" in (w.root / "nuget.config").read_text(), expected)
+                finally:
+                    w.close()
 
 
 if __name__ == "__main__":
