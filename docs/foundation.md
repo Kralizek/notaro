@@ -2,127 +2,58 @@
 
 **Validate once. Verify anywhere.**
 
-Notaro is a proposed technology-agnostic system for recording, sharing, and verifying evidence of software validations, so that humans, AI agents, and CI can avoid repeating work that has already been done against equivalent inputs.
+Notaro is a technology-agnostic, content-based validation evidence cache. Humans, agents and CI can share evidence and avoid repeating independent validations against equivalent relevant inputs. It does not schedule work, manage dependencies, or replace a validator.
 
-The project is at the design stage. The commands and configuration examples below are intended interfaces, not implemented functionality.
+This is the agreed 0.1.0 design, not an implemented product. [Design specification](design.md) defines the behavior; [acceptance specification](acceptance.md) defines how it must be demonstrated. [Issue #2](https://github.com/Kralizek/notaro/issues/2) is the decision history, including the [review reconciliation](https://github.com/Kralizek/notaro/issues/2#issuecomment-8251700168). Later approved decisions supersede older snapshots.
 
-## Motivation
+## Motivation and principles
 
-Local development and CI frequently perform the same validation work. As agents accelerate development and generate more commits and pull requests, duplicating this work can increase feedback latency, runner congestion, and compute costs.
+Repeated tests, lint, compilation checks and analyses consume local and CI compute and delay feedback. Reuse an actual successful validation only when its identity and every relevant input are equivalent. Branch, commit, timestamp and producer are not the cache key. Prefer fresh work over false evidence. Keep original provenance; reuse is not execution. Adoption should not require a configuration file, hosted service or replacement of CI workflows. Explicit force is required when fresh execution or its artifacts are necessary.
 
-Notaro separates validation execution from the decision to accept its results. Tests, linting, compilation checks, static analysis, and other validations can all be candidates for reuse when their relevant inputs and evidence are satisfactory.
+## Concepts
 
-## Objectives
+- **Validation:** opaque stable identity and optional target; an execution context identifies its working directory.
+- **Fingerprint:** deterministic digest of the validation identity and named input contributions.
+- **Attestation:** immutable evidence of a definitive successful execution.
+- **Composition:** a complete structural description of constituent validations; it is not itself positive evidence. Verify each constituent independently, and an opted-out part prevents full verification.
+- **Store:** at most one current record per fingerprint, including none. Internal reconciliation metadata prevents stale records from reviving invalidated evidence. No consumer history API.
+- **Input provider:** computes a contribution; **store provider:** manages validation records; **integration:** owns the validator execution, using the core/runtime.
 
-- Eliminate redundant validation execution, locally and in CI.
-- Share validation results across developers, agents, and execution environments.
-- Preserve confidence in the results when execution and verification happen in different environments.
-- Reduce compute costs and feedback times without significantly changing existing development workflows.
+## User experience
 
-## Guiding principles
-
-- **Technology agnostic:** the core does not know about .NET, test frameworks, or a particular CI provider.
-- **Transparent by design:** prefer native integrations that preserve ordinary commands; provide a wrapper as a universal fallback.
-- **Content-based validity:** evidence is applicable when all relevant inputs are equivalent, not merely when branch names or commit IDs match.
-- **Explicit dependencies:** every input that can affect the outcome must contribute to the fingerprint. When equivalence cannot be established, do not reuse evidence.
-- **Time independence:** elapsed time alone does not invalidate evidence. Time can be an explicit input when it matters.
-- **Preserved provenance:** reuse does not change the original executor, execution timestamp, or assurance of the evidence.
-- **Cooperative trust:** start with collaborative humans and agents, with stronger assurance where practical.
-- **Conservative reuse:** missing, invalid, or unacceptable evidence requires fresh validation or rejection, according to the caller's policy.
-- **Progressive adoption:** require no replacement of existing CI workflows, mandatory configuration file, central service, or external plugin runtime.
-- **Transparency of results:** distinguish reused results from freshly executed validations.
-
-## Basic concepts
-
-| Concept | Definition |
-| --- | --- |
-| Validation | A unit of work whose outcome can be evaluated. |
-| Input | Anything that can influence the outcome of a validation. |
-| Fingerprint | A deterministic representation of a validation definition and its relevant inputs. |
-| Attestation | Evidence of actual execution against a particular fingerprint, including its outcome and original provenance. |
-| Input provider | A component responsible for calculating the fingerprint contribution of an input. |
-| Attestation store | A component responsible for storing and retrieving attestations. |
-
-The primary lookup is by validation fingerprint, not by producer, branch, or commit.
-
-## Execution model
-
-1. A validation is requested, either through the wrapper or a native integration.
-2. The relevant input providers determine the fingerprint.
-3. Notaro queries the attestation store.
-4. If acceptable evidence exists, Notaro reuses it.
-5. Otherwise, Notaro requests or performs fresh execution when permitted, recording the resulting evidence.
-6. A verifier-only caller rejects a request when acceptable evidence is absent.
-
-A validation may only be reused if the evidence covers the requested work and the inputs actually used during execution match the declared fingerprint. An attestation is not a substitute for required output artifacts or intentional side effects.
-
-## CLI and integrations
-
-The CLI is the primary integration boundary. The intended implementation is .NET, with a self-contained executable as the preferred distribution model.
+Intended commands (not yet implemented):
 
 ```sh
-# Reuse acceptable evidence, or execute and record the result.
 notaro run -- dotnet test
-
-# Require acceptable evidence without executing the validator.
 notaro verify -- dotnet test
-
-# Execute regardless of reusable evidence and record the result.
 notaro run --force -- dotnet test
-
-# Other validators use the same model.
 notaro run -- dotnet format --verify-no-changes
-notaro run -- terraform validate
-notaro run -- npm run lint
+notaro refresh
+notaro publish
 ```
 
-The wrapper controls execution of a validator; native integrations instead retain control and use the CLI's machine-readable contract to prepare and complete validations. For .NET, VSTest and Microsoft.Testing.Platform are the intended integration levels, rather than coupling the core to NUnit, xUnit, or MSTest. Integrations should be able to submit batches of validations to avoid spawning a process per test.
+Verify never executes; run reuses admissible evidence or executes. Generic commands are opaque. VSTest and Microsoft.Testing.Platform integrations augment ordinary commands, independently attesting project/TFM validations and, for eligible successful wrapped commands, registering a complete root composition. Default native reuse is at constituent level; full-command composition reuse/verification requires explicit opt-in and suitable input configuration. Native standalone invocations fail open for execution. Explicit evidence commands report Notaro failures separately from child outcomes.
 
-A team may accept evidence on pull requests while requiring a fresh validation on its main branch. Evidence produced by either local development or CI is eligible for subsequent use if accepted by the consumer's policy. Accepting a local attestation in CI does **not** make it a CI-executed validation.
+All relevant inputs must be observed before any relevant compilation and rechecked for consistency. Unsupported/no-build or unproven provenance disables evidence where detectable; standalone solution runs require a root hook. Not a build/artifact cache; transient input edits restored before rechecking and stale incremental outputs are known limitations.
 
-## Extensibility and configuration
+## Local-first collaboration
 
-There are two primary provider extension points: **input providers** and **attestation stores**.
+Default in a Git repository: fingerprint actual tracked and relevant untracked repository contents plus OS/architecture; use one atomic local file envelope per fingerprint. Git is the explicit sharing transport via a configurable conventional orphan branch (default `notaro/store`) and remote. Local reads/writes work offline; refresh joins incoming events/records, publish merges and pushes append-only snapshots, detects rewritten remote history, and does not run pre-push hooks. Outside Git: use filesystem inputs plus platform metadata and a local store outside input scope. Explicit config replaces presets. No daemon or automatic network operation.
 
-- Built-in implementations may be ordinary .NET components.
-- External implementations should use a language-independent JSON request/response contract over standard input and output.
-- Deno is a supported direction for source-based TypeScript plugins, not a required runtime or the implementation platform of the CLI.
-- Begin with a simple per-invocation protocol; defer long-lived RPC, WebAssembly, and other plugin hosts until justified.
+## Configuration and extensibility
 
-Inputs may be Git source snapshots, project dependencies, a certificate, a test database snapshot, a calendar period, or other domain-specific state. Multiple providers may contribute to a fingerprint. Calendar-dependent validations can use a provider returning the year, month, day, or other explicitly selected period instead of a general time-to-live.
+One `notaro.yaml` root configuration (schema version 1), resolved upward from invocation directory, including across Git boundaries; one workspace/repository only. Trusted CI can specify an external configuration and separate workspace root. Two provider roles; built-in Git/filesystem and generic executable-input, JSON/stdio plugin and managed local gRPC service adapters. External processes are trusted executables; no Deno dependency in the CLI (TypeScript plugins may use it). No nested config, multi-root/repo, or independent hosted service kind in MVP.
 
-Notaro should have a single canonical configuration format, available to all integrations, but zero-configuration usage should remain possible. The working filename is `notaro.yaml`, with `NOTARO_` as the environment variable prefix.
+## Trust
 
-Configuration describes how the engine is composed: providers, their settings, and stores. It is not a replacement for a CI workflow or a validation orchestration language. Shared configuration and inheritance may be useful; detailed syntax and resolution rules are not yet established.
+0.1.0 is a cooperative store-level trust system. Record writers can fabricate evidence or structure, and a claimed attester name is not authenticated. Fingerprint equivalence is not cryptographic proof of execution. A trusted CI policy must choose trustworthy configuration, providers and write permissions; do not make untrusted code a publisher of trusted evidence. Fresh CI execution remains available for releases, main branch, audit or unsuitable inputs. Signing, attester authentication and richer policy are later work.
 
-Local storage is a natural default candidate. A Git-backed shared store (including a dedicated orphan branch) is an infrastructure-free candidate for collaboration. Git Notes, object storage, and other backends are possible alternatives, not requirements of the core.
+## Delivery and scope
 
-## Trust and correctness
+.NET 11/C# 15 development, self-contained CLI, compatible native integrations for validated .NET 10/11 SDK hosts; platform-neutral core, runtime composition, language-independent provider/IPC contracts, independent native platform packages and shared root hook. GitHub release artifacts and checksums, Dev Container Feature, optional lightweight GitHub setup Action. Text/JSON results and optional Hooksmith-compatible event stream. Validate advertised OS/architecture support before release.
 
-Notaro records attestations; it does not claim cryptographic proof that arbitrary computation was performed correctly. Trust depends on the producer, the evidence, and the receiving policy. A signature can establish integrity and attribution, but does not independently establish that a claimed execution happened.
+No workflow scheduler, artifact restoration, individual test dependency graph, automatic dependency-impact analysis, full build provenance, arbitrary nested wrapper support, strong attestation trust, automatic archival/expiry/compaction, hook installation or automatic publication. Measurements must compare actual work and outcomes; cost savings remain hypotheses until a controlled trial.
 
-The central acceptance policy remains authoritative even if a local hook is bypassed. In particular, CI should not silently trust executable plugin definitions or weakened validation requirements introduced by an untrusted pull request.
+## Status
 
-Time-independent validity does not imply permanent storage. Evicting evidence should cause a cache miss, not make equivalent inputs inherently invalid. Auditing, signing, retention, and synchronization require separate design decisions.
-
-## Non-objectives
-
-- Replace CI/CD platforms, build systems, or testing frameworks.
-- Schedule distributed tasks.
-- Implement automatic individual-test dependency impact analysis as an initial requirement.
-- Create a universal validation orchestration or rule-selection language.
-- Defend against fully compromised execution environments.
-- Achieve cryptographically provable arbitrary computation.
-
-## Open design decisions
-
-- Exact domain contracts, attestation format, and signing strategy.
-- Validation granularity and the dependency-discovery capabilities of native integrations.
-- Configuration schema, discovery, inheritance, and precedence.
-- Store implementations, synchronization, concurrent updates, and retention.
-- Git hooks and CI integration details, including independent auditing and acceptance policies.
-- MVP scope, compatibility, distribution, and performance measurements.
-
-## Project status
-
-Design only. Implementation, packaging, and release plans are not yet established.
+The six design packages were reconciled after independent review. The [feasibility spike #4](https://github.com/Kralizek/notaro/issues/4) and [follow-up draft PR #6](https://github.com/Kralizek/notaro/pull/6) provide Linux-only feasibility/model evidence, not product validation. Implementation, release, merging and real-repository trials require separate authorization.
