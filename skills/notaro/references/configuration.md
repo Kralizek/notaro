@@ -20,7 +20,7 @@ The file is found from the current directory upwards, and its folder is the work
 
 | Kind | Contributes |
 | --- | --- |
-| `git` | Every file of the repository that is tracked or not ignored, as it is on disk |
+| `git` | Every tracked file, even if `.gitignore` names it, and every other file that is not ignored, as it is on disk |
 | `filesystem` | Every file below the root. Leave out folders with `settings.exclude: [bin, obj]` |
 | `platform` | Operating system and architecture |
 | `executable` | The exact standard output of a command |
@@ -87,6 +87,8 @@ aliases:
     compositionReuse: true      # Or only for this one
 ```
 
-It has no effect on a command with an opted-out project (`NotaroAttestationEnabled=false`) or one without the package. Such a command always starts, `verify` for it always exits with 1, and its other projects are still reused.
+It has no effect on a command that contains an opted-out project (`NotaroAttestationEnabled=false`), or test projects of which only some have the package. Such a command always starts, `verify` for it always exits with 1, and its other projects are still reused.
+
+A command without any instrumented project is not affected by all this: it is reused as one unit.
 
 `integration` (`optional`, `expected`, `required`; also `--integration`) says whether the command must contain instrumented tests. With `required`, a run without them exits with 2.

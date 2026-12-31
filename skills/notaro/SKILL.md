@@ -7,7 +7,7 @@ description: Avoid repeating validations (tests, lint, format checks, analyses) 
 
 Guidance for repositories that use Notaro 0.1, not for changing Notaro itself.
 
-A successful validation leaves an **attestation** for a **fingerprint**: a digest of its identity and all configured inputs. Equal fingerprint means reuse, anything else means a fresh run. A later failure with the same fingerprint removes the evidence.
+A successful validation leaves an **attestation** for a **fingerprint**: a digest of its identity and all configured inputs. Equal fingerprint means reuse, anything else means a fresh run. If the validator later fails with the same fingerprint, the evidence is removed. A run that was cancelled or whose inputs changed, and errors of Notaro itself, prove nothing and leave it as it was.
 
 ## Commands
 

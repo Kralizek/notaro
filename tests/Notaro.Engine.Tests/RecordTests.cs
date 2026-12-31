@@ -83,4 +83,8 @@ public class RecordTests
 
     private static IEnumerable<TestCaseData> Structures() => Vectors.Read("fingerprints.json", "structures")
         .Select(v => new TestCaseData(v.GetProperty("parts").GetRawText(), v.Text("digest")).SetArgDisplayNames(v.Text("name")));
+
+    [Test]
+    public void A_null_target_is_not_an_absent_one()
+        => Assert.That(() => RecordJson.Read(CanonicalJson.Parse(Composite("""[{"validation":"a","workingDirectory":".","attestationEnabled":true,"target":null}]"""))), Throws.TypeOf<NotaroException>());
 }

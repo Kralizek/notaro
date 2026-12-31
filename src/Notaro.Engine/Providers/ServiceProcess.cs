@@ -110,6 +110,9 @@ internal sealed class ServiceProcess : IAsyncDisposable
             catch (Exception e) when (e is OperationCanceledException or IOException)
             {
                 ProcessRunner.Kill(process);
+
+                // Until it is gone, Windows does not let anybody delete its socket.
+                await process.WaitForExitAsync(CancellationToken.None).WaitAsync(s_shutdown).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
 
             process.Dispose();

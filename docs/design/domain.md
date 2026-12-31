@@ -27,8 +27,8 @@ public interface IValidationStore
 }
 public interface IValidationStoreSynchronization
 {
-    Task RefreshAsync(CancellationToken cancellationToken);
-    Task PublishAsync(CancellationToken cancellationToken);
+    Task<SynchronizationResult> RefreshAsync(CancellationToken cancellationToken);
+    Task<SynchronizationResult> PublishAsync(CancellationToken cancellationToken);
 }
 public interface INotaro
 {

@@ -42,8 +42,11 @@ internal sealed class GitSandbox : IDisposable
         Git(repository, "commit", "-q", "--allow-empty", "-m", message);
     }
 
-    public static string Git(string directory, params string[] arguments) => TryGit(directory, arguments) is (0, var output, _) ? output
-        : throw new InvalidOperationException($"git {string.Join(' ', arguments)}: {TryGit(directory, arguments).Error}");
+    public static string Git(string directory, params string[] arguments)
+    {
+        (int exitCode, string output, string error) = TryGit(directory, arguments);
+        return exitCode == 0 ? output : throw new InvalidOperationException($"git {string.Join(' ', arguments)}: {error}");
+    }
 
     public static (int ExitCode, string Output, string Error) TryGit(string directory, params string[] arguments)
     {

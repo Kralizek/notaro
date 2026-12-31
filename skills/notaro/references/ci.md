@@ -27,7 +27,7 @@ jobs:
 
 - **Content counts, not commits.** Another clone reuses evidence as soon as its files are the same, including `notaro.yaml`. `publish` shares evidence only, never your commits.
 - **Line endings are content.** Add `* text=auto eol=lf` to `.gitattributes` before sharing between machines.
-- **Publish after a failure as well.** Only then does a failure invalidate an earlier success for everybody else.
+- **Publish after a failure as well.** Only then does a failed validation invalidate an earlier success for everybody else. Aborted runs and exit codes 2 and 3 invalidate nothing.
 - **A shallow checkout is enough.**
 - `publish` never forces and never runs Git hooks. If others publish at the same time, it merges and tries again; after too much competition it exits with 2, and repeating it is safe.
 - Protect the store branch against force pushes and deletion. Allow direct, unsigned pushes to it.

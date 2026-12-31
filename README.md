@@ -24,7 +24,7 @@ The executable needs no .NET. It supports Linux x64 and arm64 with glibc and Ope
 
 ## Use
 
-- **No configuration needed.** In a Git repository, every tracked and untracked file that is not ignored counts, together with the operating system and architecture. Any change means a fresh run. Commits, branches and timestamps do not matter.
+- **No configuration needed.** In a Git repository, every tracked file counts, and every other file that is not ignored, together with the operating system and architecture. Any change means a fresh run. Commits, branches and timestamps do not matter.
 - **`dotnet test` per project.** Add `Notaro.VSTest` or `Notaro.MTP` to test projects and `Notaro.Build` to the solution. A plain `dotnet test` then skips projects with evidence and says so. See [.NET tests](skills/notaro/references/dotnet.md).
 - **Share evidence.** `notaro publish` pushes it to the branch `notaro/store` of your remote, and `notaro refresh` fetches it. Nothing else uses the network.
 - **Always run once more.** Use `--force`, or `NOTARO_FORCE=true` for `dotnet test`, for example when you need a new coverage report. Reuse restores no files.

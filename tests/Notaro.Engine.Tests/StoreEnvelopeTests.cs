@@ -131,7 +131,8 @@ public class StoreEnvelopeTests
         Assert.That(EnvelopeJson.Write(EnvelopeJson.Read(bytes, s_key)), Is.EqualTo(bytes));
         string text = Encoding.UTF8.GetString(bytes);
         foreach (string damaged in (string[])[text[..^5], "", text.Replace("invalidation", "other"), text.Replace("\"version\":1}\n", "\"version\":2}\n"),
-            text.Replace($"\"selection\":\"{state.Current!.Selection}", $"\"selection\":\"{Id()}"), text.Replace("\"events\"", "\"evens\"")])
+            text.Replace($"\"selection\":\"{state.Current!.Selection}", $"\"selection\":\"{Id()}"), text.Replace("\"events\"", "\"evens\""),
+            text.Replace(state.Current.Selection, Guid.NewGuid().ToString("D"))])
         {
             Assert.That(damaged, Is.Not.EqualTo(text));
             Assert.That(() => EnvelopeJson.Read(Encoding.UTF8.GetBytes(damaged), s_key), Throws.TypeOf<NotaroException>(), damaged);

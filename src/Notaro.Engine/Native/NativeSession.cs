@@ -105,7 +105,7 @@ internal sealed record NativeSession(string Entry, string StartupDirectory, stri
     {
         JsonElement json = CanonicalJson.Parse(Encoding.UTF8.GetBytes(text));
         json.RequireVersion(1, Code);
-        return new NativeSession(json.RequiredString("entry", Code), json.RequiredString("startupDirectory", Code), json.OptionalString("obstacle", Code), json.OptionalString("planObstacle", Code),
+        return new NativeSession(json.RequiredString("entry", Code), json.RequiredString("startupDirectory", Code), json.NullableString("obstacle", Code), json.NullableString("planObstacle", Code),
             [.. json.RequiredArray("parts", Code).Select(ReadPart)]);
     }
 

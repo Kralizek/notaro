@@ -21,8 +21,13 @@ internal static class JsonReading
             : throw new NotaroException(code, $"Property '{name}' must be a string.");
     }
 
+    /// <summary>Absent is the only way to omit it: an explicit null is an invalid value.</summary>
     public static string? OptionalString(this JsonElement element, string name, string code)
-        => element.Optional(name) is { ValueKind: not JsonValueKind.Null } ? element.RequiredString(name, code) : null;
+        => element.Optional(name) is null ? null : element.RequiredString(name, code);
+
+    /// <summary>For private formats, which write an absent value as null.</summary>
+    public static string? NullableString(this JsonElement element, string name, string code)
+        => element.Optional(name) is { ValueKind: JsonValueKind.Null } ? null : element.OptionalString(name, code);
 
     public static bool RequiredBoolean(this JsonElement element, string name, string code)
         => element.Required(name, code).ValueKind switch

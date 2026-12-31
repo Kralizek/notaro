@@ -29,7 +29,7 @@ internal static partial class MaterializedTree
         try
         {
             using FileStream stream = Open(physical);
-            if (!stream.CanSeek)
+            if (!IsRegular(stream))
             {
                 throw Snapshot.Unsupported(path, "it is not a regular file");
             }
@@ -146,12 +146,32 @@ internal static partial class MaterializedTree
             return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0);
         }
 
-        int flags = OperatingSystem.IsMacOS() ? 0x4 | 0x1000000 : 0x800 | 0x80000; // O_NONBLOCK | O_CLOEXEC
+        // O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW: it was no link a moment ago, and must still be none.
+        int flags = OperatingSystem.IsMacOS() ? 0x4 | 0x1000000 | 0x100
+            : 0x800 | 0x80000 | (RuntimeInformation.ProcessArchitecture is Architecture.Arm64 or Architecture.Arm ? 0x8000 : 0x20000);
         int descriptor = OpenDescriptor(path, flags);
         return descriptor >= 0
             ? new FileStream(new SafeFileHandle(descriptor, ownsHandle: true), FileAccess.Read, bufferSize: 0)
             : throw new IOException(Marshal.GetLastPInvokeErrorMessage());
     }
+
+    /// <summary>A device such as /dev/zero can be sought and has no end.</summary>
+    private static bool IsRegular(FileStream stream)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return stream.CanSeek;
+        }
+
+        // struct statx is the same on every architecture. Its field stx_mode is at offset 28.
+        Span<byte> status = stackalloc byte[256];
+        return Statx((int)stream.SafeFileHandle.DangerousGetHandle(), "", 0x1000, 1, ref MemoryMarshal.GetReference(status)) == 0
+            ? (MemoryMarshal.Read<ushort>(status[28..]) & 0xF000) == 0x8000
+            : throw new IOException(Marshal.GetLastPInvokeErrorMessage());
+    }
+
+    [LibraryImport("libc", EntryPoint = "statx", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int Statx(int descriptor, string path, int flags, uint mask, ref byte status);
 
     [LibraryImport("libc", EntryPoint = "open", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     private static partial int OpenDescriptor(string path, int flags);

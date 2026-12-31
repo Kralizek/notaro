@@ -57,7 +57,7 @@ internal static class ConfigurationReader
     private static ProviderDeclaration ReadProvider(JsonElement json, string where)
     {
         Allow(json, where + ".", "kind", "settings");
-        JsonElement settings = json.Optional("settings") is { ValueKind: not JsonValueKind.Null } declared ? declared : CanonicalJson.ToElement(new JsonObject());
+        JsonElement settings = json.Optional("settings") ?? CanonicalJson.ToElement(new JsonObject());
         return settings.ValueKind == JsonValueKind.Object
             ? new ProviderDeclaration(json.RequiredString("kind", Code), settings)
             : throw Invalid($"'{where}.settings' must be a mapping.");
