@@ -32,8 +32,7 @@ internal sealed class GitInput : IInputProvider
         Task<ProcessResult> trackedTask = _git.RunAsync(["ls-files", "-z", "--cached", "--stage"], cancellationToken);
         // Only the repository's own .gitignore files. A personal exclude must not hide a file from the fingerprint.
         Task<ProcessResult> untrackedTask = _git.RunAsync(["ls-files", "-z", "--others", "--exclude-per-directory=.gitignore"], cancellationToken);
-        Task<ProcessResult> fileModeTask = _git.TryRunAsync(["config", "--type=bool", "--get", "core.fileMode"], cancellationToken);
-        await Task.WhenAll(trackedTask, untrackedTask, fileModeTask).ConfigureAwait(false);
+        await Task.WhenAll(trackedTask, untrackedTask).ConfigureAwait(false);
 
         // Paths and their mode in the index, null when untracked.
         var paths = new Dictionary<string, string?>(StringComparer.Ordinal);
@@ -44,19 +43,28 @@ internal sealed class GitInput : IInputProvider
             paths[path] = mode != "160000" ? mode : throw Snapshot.Unsupported(path, "submodules are not supported");
         }
 
-        foreach (string path in Lines((await untrackedTask.ConfigureAwait(false)).Output))
+        ProcessResult untracked = await untrackedTask.ConfigureAwait(false);
+        if (untracked.Error.Split('\n').FirstOrDefault(static l => l.Contains("could not open directory", StringComparison.Ordinal)) is { } unreadable)
+        {
+            // Git leaves out whatever is below it and still succeeds.
+            throw new NotaroException(DiagnosticCodes.InputUnsupported, $"The repository cannot be read completely: {unreadable.Trim()}");
+        }
+
+        foreach (string path in Lines(untracked.Output))
         {
             paths[path] = path[^1] != '/' ? null : throw Snapshot.Unsupported(path, "it is another Git repository. Remove it or ignore it in .gitignore");
         }
 
-        bool trustsDisk = !OperatingSystem.IsWindows() && (await fileModeTask.ConfigureAwait(false)).OutputText.Trim() != "false";
         var entries = new ConcurrentBag<SnapshotEntry>();
         await Parallel.ForEachAsync(paths, cancellationToken, (item, _) =>
         {
             (string path, string? indexMode) = item;
-            SnapshotEntry entry = MaterializedTree.Read(_repository, path, disk => trustsDisk ? disk == true : indexMode == "100755");
-            entries.Add(indexMode == "120000" && entry is FileEntry
-                ? throw Snapshot.Unsupported(path, "Git checked out a symbolic link as a regular file")
+            SnapshotEntry entry = MaterializedTree.Read(_repository, path,
+                // 'core.fileMode=false' only tells Git to ignore the mode. The system still decides by it what can be executed.
+                disk => disk ?? indexMode == "100755", paths.ContainsKey);
+            entries.Add(indexMode == "120000" && entry is FileEntry ? throw Snapshot.Unsupported(path, "Git checked out a symbolic link as a regular file")
+                : entry is AbsentEntry && Directory.Exists(MaterializedTree.Physical(_repository, path)) && !paths.Keys.Any(p => p.StartsWith(path + "/", StringComparison.Ordinal))
+                    ? throw Snapshot.Unsupported(path, "the file became a folder of which Git lists no content")
                 : entry);
             return ValueTask.CompletedTask;
         }).ConfigureAwait(false);

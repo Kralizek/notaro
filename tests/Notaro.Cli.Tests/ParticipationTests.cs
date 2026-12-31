@@ -182,6 +182,14 @@ public sealed class ParticipationTests : IDisposable
     }
 
     [Test]
+    public async Task A_retried_later_declaration_gets_its_first_answer()
+    {
+        await _cli.Native("declare:all:a begin:a end:a:Succeeded");
+        (_, string[] log) = await _cli.Native("declare:all:b declare:all:a#2 begin:a#3:noreuse end:a#3:Failed declare:all:a#2 declare:all:a#4");
+        Assert.That(log.Where(static l => l.StartsWith("plan a", StringComparison.Ordinal)), Is.EqualTo(new[] { "plan a#2=Verified", "plan a#2=Verified", "plan a#4=NotVerified" }));
+    }
+
+    [Test]
     public async Task Repeated_executions_are_separate_and_a_later_failure_counts()
     {
         (CliResult result, _) = await _cli.Native("declare:all:a#1 begin:a#1 end:a#1:Succeeded declare:all:a#2 begin:a#2:noreuse end:a#2:Failed");

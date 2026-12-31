@@ -70,8 +70,11 @@ internal sealed class PluginInput(PluginProcess plugin) : IInputProvider
         return plugin.Read("getContribution", () =>
         {
             JsonElement provenance = response.Required("provenance", PluginProcess.Code);
-            return new FingerprintContribution(response.Required("value", PluginProcess.Code), new ProviderProvenance(
-                provenance.RequiredString("identity", PluginProcess.Code), provenance.RequiredString("version", PluginProcess.Code)));
+            string identity = provenance.RequiredString("identity", PluginProcess.Code), version = provenance.RequiredString("version", PluginProcess.Code);
+            // Protobuf cannot tell an empty string from a missing one, so neither protocol accepts it.
+            return identity.Length > 0 && version.Length > 0
+                ? new FingerprintContribution(response.Required("value", PluginProcess.Code), new ProviderProvenance(identity, version))
+                : throw new NotaroException(PluginProcess.Code, "The provenance needs an identity and a version that are not empty.");
         });
     }
 }

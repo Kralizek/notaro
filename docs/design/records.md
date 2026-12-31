@@ -38,6 +38,8 @@ Composition (same record union, no stored constituent fingerprints):
 
 Nonempty, complete, explicitly enabled/disabled parts; reject duplicate identities, invalid paths, cycles, unknown record kinds. Structural equivalence is order-independent canonical digest of complete descriptors (sort by stable identity, include target, directory, opt-out), independent of record selection ID. Recursive verification computes constituent fingerprints in portable contexts, never assumes producer child hashes; disabled means no lookup or input contribution for that part; all recursively evaluated verified plus admissibility policy required. A composition is structure, not proof.
 
+One verification judges one state: all levels use the same observation of the inputs that do not depend on the validation. If other inputs exist, the whole command is observed again at the end, and a difference means that nothing is verified. So evidence of parts for a newer state never confirms the structure of an older one.
+
 ## Related specifications
 
 - [Domain model and engine contracts](domain.md)

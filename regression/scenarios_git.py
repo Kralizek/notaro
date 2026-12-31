@@ -10,7 +10,7 @@ unit("D01", SUITE, "Without_a_remote_evidence_is_local_and_synchronization_fails
 unit("D02", SUITE, "Published_evidence_reaches_another_clone_without_touching_the_source_repository")
 unit("D03", SUITE, "Competing_publishers_lose_nothing", "Changes_during_a_publication_wait_for_the_next_one", "Concurrent_synchronizations_of_worktrees_are_serialized")
 unit("D04", SUITE, "A_killed_synchronization_never_accepts_more_than_it_imported", "A_lost_local_store_needs_a_refresh_that_warns", "A_refresh_restores_a_single_lost_envelope_although_the_tip_is_unchanged")
-unit("D05", SUITE, "Shallow_checkouts_stay_shallow_and_complete_ones_stay_complete", "An_invalid_remote_is_refused_and_changes_nothing")
+unit("D05", SUITE, "Shallow_checkouts_stay_shallow_and_complete_ones_stay_complete", "An_invalid_remote_is_refused_and_changes_nothing", "Local_substitutes_for_history_do_not_hide_a_rewritten_remote")
 unit("D06", SUITE, "A_rejecting_or_unreachable_remote_keeps_local_evidence")
 unit("D07", SUITE, "A_shared_invalidation_blocks_an_earlier_success_everywhere")
 STORE = "refs/heads/notaro/store"

@@ -27,7 +27,8 @@ def rejected(w, context, *options, **kwargs):
 
 unit("A01", "Notaro.Engine.Tests", "Fingerprints_match_the_golden_vectors", "Command_identities_match_the_golden_vectors", "Valid_documents_have_the_golden_form", "Ambiguous_documents_are_rejected",
      "Invalid_utf8_is_rejected", "Constructed_strings_with_lone_surrogates_are_rejected_instead_of_replaced", "A_missing_value_is_an_error_and_not_null", "Inputs_must_exist_and_have_unique_names", "Structure_digests_match_the_golden_vectors")
-unit("A03", "Notaro.Engine.IntegrationTests", "Covered_links_contribute_their_text", "Links_that_escape_the_snapshot_are_rejected", "Special_unreadable_and_colliding_entries_are_rejected")
+unit("A03", "Notaro.Engine.IntegrationTests", "Covered_links_contribute_their_text", "Links_that_escape_the_snapshot_are_rejected", "Special_unreadable_and_colliding_entries_are_rejected",
+     "The_executable_mode_counts_even_if_git_ignores_it", "A_folder_that_became_a_link_counts_only_through_a_covered_link", "A_link_behind_an_uncovered_link_is_rejected_as_well", "A_file_that_became_a_folder_is_absent_only_if_git_lists_the_content", "What_cannot_be_examined_is_not_absent")
 unit("A05", "Notaro.Engine.Tests", "An_ancestor_configuration_wins_across_a_git_boundary", "The_closest_configuration_must_be_valid_and_is_never_merged", "Invalid_configurations_are_rejected", "Invalid_input_settings_are_rejected")
 unit("A06", "Notaro.Engine.IntegrationTests", "Malformed_plugin_responses_are_protocol_errors", "Executable_output_is_hashed_exactly_and_failure_is_an_error", "A_failing_plugin_is_an_error")
 unit("A07", "Notaro.Engine.IntegrationTests", "Store_plugins_are_checked_and_may_not_support_synchronization", "Missing_store_operations_are_errors_but_missing_synchronization_is_not", "Find_returns_every_distinct_key_once", "Records_survive_the_transport_unchanged")
@@ -247,3 +248,35 @@ def services_in_another_language(tools):
         rejected(w, "a service with the wrong role")
         w.configure(inputs={"i": {"kind": "service", "settings": {"command": [sys.executable, "-c", "raise SystemExit(3)"]}}})
         rejected(w, "a service that ends at once")
+
+
+@generic("A03")
+def a_warm_hit_does_not_survive_a_lost_execute_permission(tools):
+    with Shell(tools) as w:
+        w.write("check.sh", f"#!/bin/sh\nexec {' '.join(CHILD)} exit 0\n")
+        (w.root / "check.sh").chmod(0o755)
+        w.commit()
+        w.git("config", "core.fileMode", "false")
+        first, warm = w.notaro("run", command=["./check.sh"]), w.notaro("run", command=["./check.sh"])
+        expect((first.exit_code, first.executed, warm.exit_code, warm.executed), (0, 1, 0, 0), "warm hit", warm)
+        (w.root / "check.sh").chmod(0o644)
+        expect((w.git("ls-files", "--stage", "check.sh")[:6], w.git("status", "--porcelain")), ("100755", ""), "Git does not see the change")
+        after = w.notaro("run", command=["./check.sh"])
+        expect((after.exit_code != 0, after.executed), (True, 0), "a command that cannot be executed is not reported as passed", after)
+        expect(w.notaro("verify", command=["./check.sh"]).exit_code != 0, True, "nor verified")
+
+
+@generic("A03")
+def content_behind_an_ignored_link_is_never_fingerprinted_as_absent(tools):
+    with Shell(tools) as w:
+        w.write(".gitignore", "ignored/\ndir\n")
+        w.write("dir/file.txt", "tracked")
+        w.git("add", "-f", "dir/file.txt")
+        w.commit()
+        outside = w.base / "outside"
+        (w.root / "dir").rename(outside)
+        (w.root / "dir").symlink_to(outside)
+        for content in ("one", "two"):
+            (outside / "file.txt").write_text(content)
+            r = w.notaro("run")
+            expect((r.exit_code, r.executed, codes(r)), (2, 0, ["input.unsupported-entry"]), "the link hides what the command reads", r)

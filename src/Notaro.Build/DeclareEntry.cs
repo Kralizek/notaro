@@ -32,14 +32,15 @@ public sealed class DeclareEntry : NativeTask
     private protected override async Task RunAsync()
     {
         ImmutableArray<PartDescription> tests = PartDescription.ReadTests(Described, GlobalProperties);
-        string directory = CorrelationId.Length > 0 ? NativeSession.PathOf(CorrelationId) : "";
-        if (CorrelationId.Length > 0 && !IsSolution && NativeSession.ReadAll(directory).Any(s => tests.All(t => s.Find(t.Key) is not null)))
+        // Without a name, no process that runs a test can know that this observation was made for it.
+        string? run = CorrelationId.Length > 0 ? CorrelationId : TestRun.Find();
+        if (run is not null && !IsSolution && NativeSession.ReadAll(NativeSession.PathOf(run)).Any(s => tests.All(t => s.Find(t.Key) is not null)))
         {
             // The target frameworks of one project, whose outer build has declared them already.
             return;
         }
 
-        directory = NativeSession.CreateDirectory(CorrelationId.Length > 0 ? CorrelationId : null);
+        string directory = NativeSession.CreateDirectory(run);
         if (!NativeLink.HasInvocation && tests.Any(static t => !t.IsMtp))
         {
             new UserNotes(directory).PrintAtEnd(BuildEngine4);

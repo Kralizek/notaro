@@ -10,20 +10,31 @@ internal sealed class NotaroEngine(InputSet inputs, IValidationStore store, stri
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
     public async Task<VerificationResult> VerifyAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken)
-        => (await VerifyAsync([(validation, context)], [], recursive: true, cancellationToken).ConfigureAwait(false))[0];
+        => await ConfirmAsync((await VerifyAsync([(validation, context)], [], inputs.ObserveSharedAsync(cancellationToken), recursive: true, cancellationToken).ConfigureAwait(false))[0], cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Observes the inputs and the store revision without evaluating a composition. A forced execution needs no more, and
     /// must be able to replace a composition that cannot be evaluated.
     /// </summary>
     public async Task<VerificationResult> ObserveAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken)
-        => (await VerifyAsync([(validation, context)], [], recursive: false, cancellationToken).ConfigureAwait(false))[0];
+        => (await VerifyAsync([(validation, context)], [], inputs.ObserveSharedAsync(cancellationToken), recursive: false, cancellationToken).ConfigureAwait(false))[0];
 
     /// <summary>Verifies against inputs that were observed earlier, before a build could change them.</summary>
     public async Task<VerificationResult> VerifyAsync(Validation validation, ValidationContext context, InputObservation captured, bool recursive, CancellationToken cancellationToken)
     {
         ValidationLookup lookup = await store.FindAsync(captured.Fingerprint, cancellationToken).ConfigureAwait(false);
-        return await EvaluateAsync(validation, context, captured, lookup, [], recursive, cancellationToken).ConfigureAwait(false);
+        Task<InputSet.SharedInputs> snapshot = Task.FromResult(InputSet.SharedInputs.None);
+        if (recursive && lookup.Record is { } record && record is CompositeValidation)
+        {
+            // The parts are observed now, so the structure must still be the one of this moment.
+            snapshot = inputs.ObserveSharedAsync(cancellationToken);
+            if ((await inputs.ObserveAsync(validation, context, snapshot, cancellationToken).ConfigureAwait(false)).Fingerprint != captured.Fingerprint)
+            {
+                return new VerificationResult(validation, context, captured.Fingerprint, lookup, new AttestationMissing()) { Providers = captured.Providers };
+            }
+        }
+
+        return await ConfirmAsync(await EvaluateAsync(validation, context, captured, lookup, [], snapshot, recursive, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -99,18 +110,27 @@ internal sealed class NotaroEngine(InputSet inputs, IValidationStore store, stri
             };
     }
 
+    /// <summary>
+    /// All levels share one observation of the shared inputs. Inputs that depend on the validation are observed level by level,
+    /// so evidence of the parts may belong to a newer state than the structure. Then nothing is verified.
+    /// </summary>
+    private async Task<VerificationResult> ConfirmAsync(VerificationResult result, CancellationToken cancellationToken)
+        => inputs.IsShareable || !result.IsVerified || result.Outcome is not CompositeVerification || await IsUnchangedAsync(result, cancellationToken).ConfigureAwait(false)
+            ? result
+            : result with { Outcome = new AttestationMissing() };
+
     /// <summary>Verifies siblings together, so that a store is asked once per level and not once per part.</summary>
     private async Task<ImmutableArray<VerificationResult>> VerifyAsync(
-        ImmutableArray<(Validation Validation, ValidationContext Context)> requests, ImmutableArray<ValidationIdentity> ancestors, bool recursive, CancellationToken cancellationToken)
+        ImmutableArray<(Validation Validation, ValidationContext Context)> requests, ImmutableArray<ValidationIdentity> ancestors, Task<InputSet.SharedInputs> snapshot, bool recursive, CancellationToken cancellationToken)
     {
-        InputObservation[] observations = await Task.WhenAll(requests.Select(r => inputs.ObserveAsync(r.Validation, r.Context, cancellationToken))).ConfigureAwait(false);
+        InputObservation[] observations = await Task.WhenAll(requests.Select(r => inputs.ObserveAsync(r.Validation, r.Context, snapshot, cancellationToken))).ConfigureAwait(false);
         IReadOnlyDictionary<ValidationFingerprint, ValidationLookup> lookups = await store.FindAsync([.. observations.Select(static o => o.Fingerprint)], cancellationToken).ConfigureAwait(false);
         return [.. await Task.WhenAll(requests.Select((request, i) =>
-            EvaluateAsync(request.Validation, request.Context, observations[i], lookups[observations[i].Fingerprint], ancestors, recursive, cancellationToken))).ConfigureAwait(false)];
+            EvaluateAsync(request.Validation, request.Context, observations[i], lookups[observations[i].Fingerprint], ancestors, snapshot, recursive, cancellationToken))).ConfigureAwait(false)];
     }
 
     private async Task<VerificationResult> EvaluateAsync(Validation validation, ValidationContext context, InputObservation observation, ValidationLookup lookup,
-        ImmutableArray<ValidationIdentity> ancestors, bool recursive, CancellationToken cancellationToken)
+        ImmutableArray<ValidationIdentity> ancestors, Task<InputSet.SharedInputs> snapshot, bool recursive, CancellationToken cancellationToken)
     {
         VerificationOutcome outcome = lookup.Record switch
         {
@@ -118,14 +138,14 @@ internal sealed class NotaroEngine(InputSet inputs, IValidationStore store, stri
             { } record => record switch
             {
                 Attestation a => new AttestationFound(a),
-                CompositeValidation c when recursive => await VerifyPartsAsync(c, ancestors.Add(validation.Identity), cancellationToken).ConfigureAwait(false),
+                CompositeValidation c when recursive => await VerifyPartsAsync(c, ancestors.Add(validation.Identity), snapshot, cancellationToken).ConfigureAwait(false),
                 CompositeValidation => new AttestationMissing(),
             },
         };
         return new VerificationResult(validation, context, observation.Fingerprint, lookup, outcome) { Providers = observation.Providers };
     }
 
-    private async Task<CompositeVerification> VerifyPartsAsync(CompositeValidation composition, ImmutableArray<ValidationIdentity> ancestors, CancellationToken cancellationToken)
+    private async Task<CompositeVerification> VerifyPartsAsync(CompositeValidation composition, ImmutableArray<ValidationIdentity> ancestors, Task<InputSet.SharedInputs> snapshot, CancellationToken cancellationToken)
     {
         if (composition.Parts.FirstOrDefault(p => ancestors.Contains(p.Validation)) is { } repeated)
         {
@@ -135,7 +155,7 @@ internal sealed class NotaroEngine(InputSet inputs, IValidationStore store, stri
         // A disabled part gets no input contribution and no lookup.
         ImmutableArray<ValidationPart> enabled = [.. composition.Parts.Where(static p => p.AttestationEnabled)];
         ImmutableArray<VerificationResult> results = enabled.IsEmpty ? []
-            : await VerifyAsync([.. enabled.Select(static p => (new Validation(p.Validation, p.Target), new ValidationContext(p.WorkingDirectory)))], ancestors, true, cancellationToken).ConfigureAwait(false);
+            : await VerifyAsync([.. enabled.Select(static p => (new Validation(p.Validation, p.Target), new ValidationContext(p.WorkingDirectory)))], ancestors, snapshot, true, cancellationToken).ConfigureAwait(false);
         return new CompositeVerification(composition,
             [.. composition.Parts.Select(p => p.AttestationEnabled ? (PartVerification)new EvaluatedPart(p, results[enabled.IndexOf(p)]) : new DisabledPart(p))]);
     }

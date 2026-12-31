@@ -11,9 +11,12 @@
     <_NotaroMessagesVisible Condition="'$(_MSBUILDTLENABLED)' == '1' or $(VSTestVerbosity.StartsWith('q'))">false</_NotaroMessagesVisible>
   </PropertyGroup>
 
-  <Target Name="_NotaroBeginVSTest" BeforeTargets="VSTest" DependsOnTargets="_NotaroDescribe" Condition="'$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true'">
-    <!-- What VSTest does first anyway. The decision comes after it, and it also happens when the tests are not needed. -->
-    <CallTarget Targets="BuildProject" Condition="'$(VSTestNoBuild)' != 'true'" />
+  <!-- What VSTest does first anyway. The decision comes after it, and it also happens when the tests are not needed. -->
+  <Target Name="_NotaroBuildForVSTest" Condition="'$(VSTestNoBuild)' != 'true'">
+    <CallTarget Targets="BuildProject" />
+  </Target>
+
+  <Target Name="_NotaroBeginVSTest" BeforeTargets="VSTest" DependsOnTargets="_NotaroBuildForVSTest;_NotaroDescribeAgain" Condition="'$(IsTestProject)' == 'true' and '$(IsTestingPlatformApplication)' != 'true'">
     <Notaro.Build.BeginVSTest Part="@(_NotaroDescribed)" StartupDirectory="$(MSBuildStartupDirectory)" CorrelationId="$(VSTestSessionCorrelationId)"
                               NoBuild="$([MSBuild]::ValueOrDefault('$(VSTestNoBuild)', 'false'))" MessagesVisible="$(_NotaroMessagesVisible)">
       <Output TaskParameter="Reuse" PropertyName="_NotaroReuse" />

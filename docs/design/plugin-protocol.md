@@ -13,7 +13,7 @@ The message shapes are [plugin.schema.json](../../protocols/json/plugin.schema.j
 {"version":1,"operation":"getContribution","validation":{"identity":"vstest:example","target":"tests/Api.Tests.csproj"},"context":{"workingDirectory":"/workspace/repo"}}
 {"version":1,"value":{"schema":"abc","data":"def"},"provenance":{"identity":"database","version":"1.0.0"}}
 ```
-Target optional (root-relative string, as in protobuf and portable records), explicit null contribution valid.
+Target optional (root-relative string, as in protobuf and portable records), explicit null contribution valid. `identity` and `version` of the provenance are nonempty strings, in both protocols: protobuf cannot tell an empty string from a missing one.
 
 ### Store operations
 

@@ -21,7 +21,7 @@ internal sealed class FilesystemInput(string root, ImmutableArray<string> exclud
         {
             await Parallel.ForEachAsync(Walk("", cancellationToken), cancellationToken, (path, _) =>
             {
-                entries.Add(MaterializedTree.Read(root, path, static disk => disk == true));
+                entries.Add(MaterializedTree.Read(root, path, static disk => disk == true, static _ => false));
                 return ValueTask.CompletedTask;
             }).ConfigureAwait(false);
         }

@@ -10,7 +10,7 @@ EventDocument catalog, sequence, delivery semantics and privacy.
 
 Optional --events-output NDJSON Hooksmith EventDocument type,timestamp,source{kind:notaro,id:invocationId}, subject (validation identity/non-secret store id), metadata{version:1,invocationId,sequence}, data (same machine outcomes, no secrets/argv/revision).
 
-The shape is [event.schema.json](../../protocols/json/event.schema.json). `subject` is `{kind, id}`: `validation` with its identity or `store` with the store kind. Events are appended to an existing file; `metadata.invocationId` separates invocations.
+The shape is [event.schema.json](../../protocols/json/event.schema.json). `subject` is `{kind, id}`: `validation` with its identity or `store` with the store kind. Events are appended to an existing file, one whole line at a time, so several invocations may write to it at once; `metadata.invocationId` separates them. Network file systems may not guarantee this.
 
 ### Catalog
 

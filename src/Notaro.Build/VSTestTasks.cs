@@ -56,13 +56,27 @@ public sealed class BeginVSTest : NativeTask
         NativeLink link = await NativeLink.OpenAsync(session?.StartupDirectory ?? StartupDirectory).ConfigureAwait(false);
         try
         {
+            // VSTest runs with the settings of now, whatever was declared.
+            ValidationPart actual = test.ToPart(link.Root);
+            if (declared is not null && declared.Part != actual)
+            {
+                obstacle ??= PartDescription.Changed;
+            }
+
+            if (!NativeLink.HasInvocation && obstacle is not null)
+            {
+                await link.DisposeAsync().ConfigureAwait(false);
+                Report($"no evidence is used or recorded, because {obstacle}.");
+                return;
+            }
+
             if (declared is not null)
             {
                 link.Restore(declared);
             }
 
             string partId = declared?.PartId ?? Guid.NewGuid().ToString("N");
-            Proto.BeginResponse begun = await link.BeginAsync(partId, declared?.Part ?? test.ToPart(link.Root), partial is not null,
+            Proto.BeginResponse begun = await link.BeginAsync(partId, actual, partial is not null,
                 reuseAllowed: NativeLink.HasInvocation || notes.WillBePrinted || MessagesVisible, evidenceEligible: obstacle is null).ConfigureAwait(false);
             if (begun.Decision == Proto.ExecutionDecision.Reuse)
             {

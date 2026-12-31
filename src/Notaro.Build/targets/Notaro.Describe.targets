@@ -29,4 +29,26 @@
       </_NotaroDescribed>
     </ItemGroup>
   </Target>
+
+  <!-- MSBuild runs a target once per project. Before a test starts, this describes again whatever a target may have changed since. -->
+  <Target Name="_NotaroDescribeAgain" DependsOnTargets="_NotaroDescribe">
+    <PropertyGroup>
+      <_NotaroRunSettings>$(VSTestSetting)</_NotaroRunSettings>
+      <_NotaroRunSettings Condition="'$(_NotaroRunSettings)' == ''">$(RunSettingsFilePath)</_NotaroRunSettings>
+    </PropertyGroup>
+    <ItemGroup>
+      <_NotaroDescribed>
+        <Configuration>$(Configuration)</Configuration>
+        <Platform>$(Platform)</Platform>
+        <RuntimeIdentifier>$(RuntimeIdentifier)</RuntimeIdentifier>
+        <AttestationEnabled>$(NotaroAttestationEnabled)</AttestationEnabled>
+        <AllowSkippedTests>$(NotaroAllowSkippedTests)</AllowSkippedTests>
+        <Filter>$(VSTestTestCaseFilter)</Filter>
+        <ListTests>$(VSTestListTests)</ListTests>
+        <RunSettings>$(_NotaroRunSettings)</RunSettings>
+        <InlineRunSettings>$(VSTestCLIRunSettings)</InlineRunSettings>
+        <PlatformArguments>$(TestingPlatformCommandLineArguments)</PlatformArguments>
+      </_NotaroDescribed>
+    </ItemGroup>
+  </Target>
 </Project>

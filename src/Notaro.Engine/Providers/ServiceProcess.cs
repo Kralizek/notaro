@@ -203,7 +203,7 @@ internal sealed class ServiceInput(ServiceProcess service) : IInputProvider
                 (channel, options) => new Proto.InputProvider.InputProviderClient(channel).GetContributionAsync(request, options), cancellationToken).ConfigureAwait(false);
             return service.Read(() => response.Provenance is { Identity.Length: > 0, Version.Length: > 0 } provenance
                 ? new FingerprintContribution(CanonicalJson.Parse(response.Value.Span), new ProviderProvenance(provenance.Identity, provenance.Version))
-                : throw new NotaroException(DiagnosticCodes.ProviderProtocol, "The provenance is missing."));
+                : throw new NotaroException(DiagnosticCodes.ProviderProtocol, "The provenance needs an identity and a version that are not empty."));
         }
         catch (RpcException e)
         {

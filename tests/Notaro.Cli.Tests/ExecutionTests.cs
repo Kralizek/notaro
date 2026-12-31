@@ -195,6 +195,24 @@ public sealed class ExecutionTests : IDisposable
     }
 
     [Test]
+    public async Task Concurrent_invocations_append_whole_events_to_one_file()
+    {
+        string events = _cli.Path("events");
+        await File.WriteAllTextAsync(events, "{\"type\":\"earlier\"}\n");
+        CliResult[] results = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => _cli.Json("run", ["--events-output", events], "arguments", $"{i}")));
+
+        JsonElement[] all = [.. File.ReadAllLines(events).Select(static l => JsonElement.Parse(l))];
+        Assert.That(all[0].GetProperty("type").GetString(), Is.EqualTo("earlier"));
+        var invocations = all.Skip(1).ToLookup(static e => e.GetProperty("metadata").GetProperty("invocationId").GetString());
+        Assert.That(invocations.Select(static i => i.Key), Is.EquivalentTo(results.Select(static r => r.Text("invocationId"))));
+        foreach (var invocation in invocations)
+        {
+            Assert.That(invocation.Select(static e => e.GetProperty("metadata").GetProperty("sequence").GetInt32()), Is.EqualTo(Enumerable.Range(1, 4)));
+            Assert.That(invocation.Last().GetProperty("type").GetString(), Is.EqualTo("invocation.completed"));
+        }
+    }
+
+    [Test]
     public async Task An_unusable_event_destination_stops_before_and_a_broken_one_only_warns()
     {
         CliResult unusable = await _cli.Json("run", ["--events-output", _cli.Path("missing/events")], "exit", "0");
@@ -239,6 +257,29 @@ public sealed class ExecutionTests : IDisposable
         int child = int.Parse(File.ReadAllText(_cli.Marker), System.Globalization.CultureInfo.InvariantCulture);
         Assert.That(Process.GetProcesses().Any(p => p.Id == child), Is.False);
         Assert.That((await _cli.Json("verify", s_none, "wait")).ExitCode, Is.EqualTo(1));
+    }
+
+    /// <summary>Several requests may share an input that does not depend on the validation. The end of the invocation still ends it.</summary>
+    [TestCase("root")]
+    [TestCase("current")]
+    public async Task Cancellation_ends_the_program_of_an_input(string directory)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Windows cannot send this signal to one process.");
+            return;
+        }
+
+        string started = _cli.Path("started"), command = string.Join(", ", CliSandbox.Validator("slow-input", started).Select(static a => JsonSerializer.Serialize(a)));
+        GitSandbox.Write(_cli.Repository, "notaro.yaml", $"version: 1\nroot: true\ninputs: {{slow: {{kind: executable, settings: {{command: [{command}], workingDirectory: {directory}}}}}}}\nstore: {{kind: git}}\n");
+        using Process process = _cli.Start(["run", "--format", "json", "--", .. CliSandbox.Validator("exit", "0")]);
+        Assert.That(() => File.Exists(started) && File.ReadAllText(started).EndsWith('\n'), Is.True.After(20_000, 50));
+        process.Signal(PosixSignal.SIGTERM);
+        CliResult result = await CliSandbox.Complete(process);
+
+        Assert.That((result.ExitCode, result.Codes[0], _cli.Executions), Is.EqualTo((2, "invocation.cancelled", 0)));
+        int[] inputs = [.. File.ReadAllLines(started).Select(static l => int.Parse(l, System.Globalization.CultureInfo.InvariantCulture))];
+        Assert.That(() => Process.GetProcesses().Any(p => inputs.Contains(p.Id)), Is.False.After(5_000, 50));
     }
 
     [Test]

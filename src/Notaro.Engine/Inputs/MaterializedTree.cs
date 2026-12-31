@@ -11,23 +11,28 @@ internal static partial class MaterializedTree
     private const int MaximumLinks = 40;
 
     /// <param name="executable">Decides the mode of a regular file. The argument is the mode on disk, null on Windows.</param>
-    public static SnapshotEntry Read(string scope, string path, Func<bool?, bool> executable)
+    /// <param name="isEntry">Whether a path belongs to the snapshot itself.</param>
+    public static SnapshotEntry Read(string scope, string path, Func<bool?, bool> executable, Func<string, bool> isEntry)
     {
         string physical = Physical(scope, path);
-        FileSystemInfo info = new FileInfo(physical);
-        if (info.LinkTarget is { } target)
-        {
-            return new LinkEntry(path, OperatingSystem.IsWindows() ? target.Replace('\\', '/') : target);
-        }
-
-        // A parent that became a link would make this path mean something outside the scope.
-        if (!info.Exists || HasLinkedParent(scope, path))
-        {
-            return new AbsentEntry(path);
-        }
-
         try
         {
+            // Below a link there is nothing of the scope, not even another link. What it leads to counts only through its own entry.
+            if (FindLinkedParent(scope, path) is { } parent)
+            {
+                return isEntry(parent) ? new AbsentEntry(path) : throw Snapshot.Unsupported(path, $"its folder '{parent}' is a link that the snapshot does not cover");
+            }
+
+            if (new FileInfo(physical).LinkTarget is { } target)
+            {
+                return new LinkEntry(path, OperatingSystem.IsWindows() ? target.Replace('\\', '/') : target);
+            }
+
+            if (IsMissing(physical))
+            {
+                return new AbsentEntry(path);
+            }
+
             using FileStream stream = Open(physical);
             if (!IsRegular(stream))
             {
@@ -125,17 +130,31 @@ internal static partial class MaterializedTree
 
     public static string Physical(string scope, string path) => Path.Combine(scope, OperatingSystem.IsWindows() ? path.Replace('/', '\\') : path);
 
-    private static bool HasLinkedParent(string scope, string path)
+    /// <summary>The outermost one. Everything below it is somewhere else.</summary>
+    private static string? FindLinkedParent(string scope, string path)
     {
-        for (int slash = path.LastIndexOf('/'); slash > 0; slash = path.LastIndexOf('/', slash - 1))
+        for (int slash = path.IndexOf('/'); slash > 0; slash = path.IndexOf('/', slash + 1))
         {
             if (new DirectoryInfo(Physical(scope, path[..slash])).LinkTarget is not null)
             {
-                return true;
+                return path[..slash];
             }
         }
 
-        return false;
+        return null;
+    }
+
+    /// <summary>Only what certainly does not exist, or became a folder, is missing. Anything that cannot be examined throws.</summary>
+    private static bool IsMissing(string physical)
+    {
+        try
+        {
+            return File.GetAttributes(physical).HasFlag(FileAttributes.Directory);
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return true;
+        }
     }
 
     // Opening a named pipe normally would wait for a writer.
@@ -174,5 +193,5 @@ internal static partial class MaterializedTree
     private static partial int Statx(int descriptor, string path, int flags, uint mask, ref byte status);
 
     [LibraryImport("libc", EntryPoint = "open", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
-    private static partial int OpenDescriptor(string path, int flags);
+    internal static partial int OpenDescriptor(string path, int flags);
 }

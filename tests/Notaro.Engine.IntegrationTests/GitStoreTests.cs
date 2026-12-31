@@ -250,6 +250,38 @@ public sealed class GitStoreTests : IDisposable
         Assert.That(await Holds(store, Key(1)), Is.True);
     }
 
+    [TestCase("replace")]
+    [TestCase("graft")]
+    public async Task Local_substitutes_for_history_do_not_hide_a_rewritten_remote(string substitute)
+    {
+        CreateRemote();
+        string a = Clone("a"), editor = Clone("editor");
+        GitStore store = await Open(a);
+        await Put(store, Key(1));
+        await store.PublishAsync(default);
+        string accepted = RemoteTip();
+
+        GitSandbox.Git(editor, "fetch", "-q", "origin", Branch);
+        GitSandbox.Git(editor, "checkout", "-q", "FETCH_HEAD");
+        GitSandbox.Git(editor, "checkout", "-q", "--orphan", "unrelated");
+        GitSandbox.Commit(editor);
+        GitSandbox.Git(editor, "push", "-q", "--force", "origin", $"HEAD:refs/heads/{Branch}");
+        string rewritten = RemoteTip();
+
+        GitSandbox.Git(a, "fetch", "-q", "origin", Branch);
+        if (substitute == "replace")
+        {
+            GitSandbox.Git(a, "replace", rewritten, GitSandbox.Git(a, "commit-tree", $"{rewritten}^{{tree}}", "-p", accepted, "-m", "pretended").Trim());
+        }
+        else
+        {
+            GitSandbox.Write(a, ".git/info/grafts", $"{rewritten} {accepted}\n");
+        }
+
+        Assert.That(GitSandbox.TryGit(a, "merge-base", "--is-ancestor", accepted, rewritten).ExitCode, Is.Zero, "Git itself is deceived");
+        Assert.That(async () => await store.RefreshAsync(default), Fails(DiagnosticCodes.SyncHistoryRewritten));
+    }
+
     [TestCase("rewrite", DiagnosticCodes.SyncHistoryRewritten)]
     [TestCase("delete", DiagnosticCodes.SyncHistoryRewritten)]
     [TestCase("recreate", DiagnosticCodes.SyncHistoryRewritten)]

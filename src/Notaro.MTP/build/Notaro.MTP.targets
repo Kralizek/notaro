@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <!-- ComputeRunArguments is the documented place to change RunCommand and RunArguments. -->
-  <Target Name="_NotaroPrepareModule" AfterTargets="ComputeRunArguments" DependsOnTargets="_NotaroDescribe" Condition="'$(IsTestingPlatformApplication)' == 'true'">
+  <Target Name="_NotaroPrepareModule" AfterTargets="ComputeRunArguments" DependsOnTargets="_NotaroDescribeAgain" Condition="'$(IsTestingPlatformApplication)' == 'true'">
     <Notaro.Build.PrepareModule Part="@(_NotaroDescribed)" StartupDirectory="$(MSBuildStartupDirectory)">
       <Output TaskParameter="Envelope" PropertyName="_NotaroEnvelope" />
       <Output TaskParameter="IgnoredExitCodes" PropertyName="_NotaroIgnoredExitCodes" />

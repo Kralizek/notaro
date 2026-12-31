@@ -91,7 +91,7 @@ internal static class ServiceFixture
             };
             if (settings.Mode != "no-provenance")
             {
-                response.Provenance = new Proto.ProviderProvenance { Identity = "fixture", Version = "1.0.0" };
+                response.Provenance = new Proto.ProviderProvenance { Identity = settings.Mode == "empty-identity" ? "" : "fixture", Version = settings.Mode == "empty-version" ? "" : "1.0.0" };
             }
 
             return response;
