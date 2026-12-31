@@ -22,6 +22,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="notaro" />
+    <InternalsVisibleTo Include="Notaro.Cli.Tests" />
     <InternalsVisibleTo Include="Notaro.Engine.Tests" />
     <InternalsVisibleTo Include="Notaro.Engine.IntegrationTests" />
   </ItemGroup>

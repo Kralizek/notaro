@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- The assembly is also the wrapped validator of the tests, see Program.cs. -->
+    <GenerateProgramFile>false</GenerateProgramFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../Notaro.Engine.IntegrationTests/GitSandbox.cs" />
+    <Content Include="../../protocols/**/*.json" LinkBase="protocols" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../src/Notaro.Cli/Notaro.Cli.csproj" />
+  </ItemGroup>
+
+</Project>

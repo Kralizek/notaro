@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Kralizek/notaro/protocols/json/event.schema.json",
+  "title": "Notaro event, version 1",
+  "description": "One line of the event stream: a Hooksmith event document.",
+  "type": "object",
+  "required": [
+    "type",
+    "timestamp",
+    "source",
+    "subject",
+    "metadata",
+    "data"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "validation.verified",
+        "validation.executed",
+        "validation.reused",
+        "attestation.created",
+        "attestation.invalidated",
+        "composition.recorded",
+        "store.refreshed",
+        "store.published",
+        "invocation.completed"
+      ]
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "description": "kind 'notaro', id is the invocation."
+    },
+    "subject": {
+      "type": "object",
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "description": "kind 'validation' with its identity, or kind 'store' with the store kind."
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "version",
+        "invocationId",
+        "sequence"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "invocationId": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "data": {
+      "type": "object"
+    }
+  }
+}

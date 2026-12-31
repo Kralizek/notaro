@@ -1,0 +1,491 @@
+{
+  "opencli": "0.1-draft",
+  "info": {
+    "title": "notaro",
+    "version": "1",
+    "summary": "Reuses evidence of successful validations.",
+    "license": {
+      "identifier": "MIT"
+    }
+  },
+  "conventions": {
+    "groupOptions": false,
+    "optionSeparator": " "
+  },
+  "options": [
+    {
+      "name": "--help",
+      "aliases": [
+        "-h"
+      ],
+      "description": "Print help."
+    },
+    {
+      "name": "--version",
+      "aliases": [
+        "-v"
+      ],
+      "description": "Print the version."
+    }
+  ],
+  "commands": [
+    {
+      "name": "run",
+      "description": "Run a validator unless equivalent evidence exists.",
+      "options": [
+        {
+          "name": "--config",
+          "description": "Use this configuration instead of searching for notaro.yaml.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--root",
+          "description": "Use this workspace root.",
+          "arguments": [
+            {
+              "name": "DIRECTORY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "description": "Report format. The default is text.",
+          "arguments": [
+            {
+              "name": "FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "acceptedValues": [
+                "text",
+                "json"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--quiet",
+          "description": "Leave out informational text. Warnings and errors are still printed."
+        },
+        {
+          "name": "--events-output",
+          "description": "Append Hooksmith events as newline-delimited JSON to this file or pipe.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--alias",
+          "description": "Require the command to match this alias.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--integration",
+          "description": "Native integration policy.",
+          "arguments": [
+            {
+              "name": "POLICY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "acceptedValues": [
+                "optional",
+                "expected",
+                "required"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--force",
+          "description": "Execute even when evidence exists. NOTARO_FORCE=true does the same."
+        },
+        {
+          "name": "--preserve-exit-code",
+          "description": "Return the exit code of a failed validator instead of 1."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "COMMAND",
+          "required": true,
+          "arity": {
+            "minimum": 1
+          },
+          "description": "Executable and arguments after '--', forwarded exactly as given."
+        }
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "description": "Succeeded or reused."
+        },
+        {
+          "code": 1,
+          "description": "The validator failed. With --preserve-exit-code, its own exit code."
+        },
+        {
+          "code": 2,
+          "description": "Operational error."
+        },
+        {
+          "code": 3,
+          "description": "The inputs changed during the execution."
+        }
+      ]
+    },
+    {
+      "name": "verify",
+      "description": "Check whether evidence exists for a validator. Never starts it.",
+      "options": [
+        {
+          "name": "--config",
+          "description": "Use this configuration instead of searching for notaro.yaml.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--root",
+          "description": "Use this workspace root.",
+          "arguments": [
+            {
+              "name": "DIRECTORY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "description": "Report format. The default is text.",
+          "arguments": [
+            {
+              "name": "FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "acceptedValues": [
+                "text",
+                "json"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--quiet",
+          "description": "Leave out informational text. Warnings and errors are still printed."
+        },
+        {
+          "name": "--events-output",
+          "description": "Append Hooksmith events as newline-delimited JSON to this file or pipe.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--alias",
+          "description": "Require the command to match this alias.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--integration",
+          "description": "Native integration policy.",
+          "arguments": [
+            {
+              "name": "POLICY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "acceptedValues": [
+                "optional",
+                "expected",
+                "required"
+              ]
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "COMMAND",
+          "required": true,
+          "arity": {
+            "minimum": 1
+          },
+          "description": "Executable and arguments after '--', forwarded exactly as given."
+        }
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "description": "Evidence exists."
+        },
+        {
+          "code": 1,
+          "description": "No evidence."
+        },
+        {
+          "code": 2,
+          "description": "Operational error."
+        }
+      ]
+    },
+    {
+      "name": "refresh",
+      "description": "Import shared evidence into the local store.",
+      "options": [
+        {
+          "name": "--config",
+          "description": "Use this configuration instead of searching for notaro.yaml.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--root",
+          "description": "Use this workspace root.",
+          "arguments": [
+            {
+              "name": "DIRECTORY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "description": "Report format. The default is text.",
+          "arguments": [
+            {
+              "name": "FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "acceptedValues": [
+                "text",
+                "json"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--quiet",
+          "description": "Leave out informational text. Warnings and errors are still printed."
+        },
+        {
+          "name": "--events-output",
+          "description": "Append Hooksmith events as newline-delimited JSON to this file or pipe.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "description": "Completed, or not supported by the store."
+        },
+        {
+          "code": 2,
+          "description": "Operational error."
+        }
+      ]
+    },
+    {
+      "name": "publish",
+      "description": "Share local evidence through the store's remote.",
+      "options": [
+        {
+          "name": "--config",
+          "description": "Use this configuration instead of searching for notaro.yaml.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--root",
+          "description": "Use this workspace root.",
+          "arguments": [
+            {
+              "name": "DIRECTORY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "description": "Report format. The default is text.",
+          "arguments": [
+            {
+              "name": "FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "acceptedValues": [
+                "text",
+                "json"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--quiet",
+          "description": "Leave out informational text. Warnings and errors are still printed."
+        },
+        {
+          "name": "--events-output",
+          "description": "Append Hooksmith events as newline-delimited JSON to this file or pipe.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "description": "Completed, or not supported by the store."
+        },
+        {
+          "code": 2,
+          "description": "Operational error."
+        }
+      ]
+    },
+    {
+      "name": "version",
+      "description": "Print the version.",
+      "options": [],
+      "exitCodes": [
+        {
+          "code": 0,
+          "description": "Printed."
+        }
+      ]
+    },
+    {
+      "name": "help",
+      "description": "Print help for Notaro or one command.",
+      "options": [],
+      "arguments": [
+        {
+          "name": "COMMAND",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "description": "Printed."
+        }
+      ]
+    }
+  ]
+}
