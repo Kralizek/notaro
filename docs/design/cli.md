@@ -18,6 +18,8 @@ The formal definition is [notaro.json](../../protocols/opencli/notaro.json) (Ope
 | expected | execute; silence warns | never |
 | required | execute; silence operational error 2 | never |
 
+"Never" means that generic evidence neither replaces an execution nor is created. A definitive failure with unchanged inputs still removes existing evidence for the command, under every policy: it was wrong for whoever reads it with `optional`.
+
 ### Signals
 
 The first termination signal cancels: Notaro forwards it to the child, waits up to 10 seconds, kills what is left and exits 2 without changing evidence. A second signal ends the wait. A child that is terminated by a signal has no definitive result either.

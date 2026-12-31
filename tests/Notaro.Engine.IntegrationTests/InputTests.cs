@@ -115,6 +115,86 @@ public sealed class InputTests : IDisposable
     }
 
     [Test]
+    public async Task The_executable_mode_counts_even_if_git_ignores_it()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Windows has no such modes.");
+            return;
+        }
+
+        string repository = Repository(), script = Path.Combine(repository, "file.txt");
+        File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        Commit(repository);
+        Git(repository, "config", "core.fileMode", "false");
+        string executable = await Source(repository);
+
+        File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+
+        Assert.That(Git(repository, "ls-files", "--stage", "file.txt"), Does.StartWith("100755"));
+        Assert.That(await Source(repository), Is.Not.EqualTo(executable));
+    }
+
+    [Test]
+    [Platform("Linux,MacOsX")]
+    public async Task A_folder_that_became_a_link_counts_only_through_a_covered_link()
+    {
+        string repository = Repository();
+        Write(repository, "dir/file.txt", "tracked");
+        Commit(repository);
+        string before = await Source(repository);
+        Directory.Move(Path.Combine(repository, "dir"), Path.Combine(repository, "moved"));
+        Link(repository, "dir", "moved");
+        string covered = await Source(repository);
+        Write(repository, "moved/file.txt", "edited");
+        Assert.That((covered == before, await Source(repository) == covered), Is.EqualTo((false, false)));
+
+        // Git lists the tracked file, but neither the ignored link nor what it leads to.
+        Write(repository, ".gitignore", "dir\n");
+        Assert.That(async () => await Source(repository), Unsupported);
+    }
+
+    [Test]
+    public async Task A_file_that_became_a_folder_is_absent_only_if_git_lists_the_content()
+    {
+        string repository = Repository();
+        File.Delete(Path.Combine(repository, "file.txt"));
+        Write(repository, "file.txt/inner.log", "1");
+        string listed = await Source(repository);
+        Write(repository, "file.txt/inner.log", "2");
+        Assert.That(await Source(repository), Is.Not.EqualTo(listed));
+
+        Write(repository, ".gitignore", "*.log\n");
+        Assert.That(async () => await Source(repository), Unsupported);
+    }
+
+    [TestCase("dir/tracked.txt")]
+    [TestCase("other/new.txt")]
+    public void What_cannot_be_examined_is_not_absent(string path)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Windows has no such modes.");
+            return;
+        }
+
+        Assume.That(Environment.UserName, Is.Not.EqualTo("root"));
+        string repository = Repository(), folder = Path.Combine(repository, Path.GetDirectoryName(path)!);
+        Write(repository, "dir/tracked.txt", "tracked");
+        Commit(repository);
+        Write(repository, path, "content");
+        File.SetUnixFileMode(folder, UnixFileMode.None);
+        try
+        {
+            Assert.That(async () => await Source(repository), Unsupported);
+        }
+        finally
+        {
+            File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    [Test]
     public async Task Covered_links_contribute_their_text()
     {
         Assume.That(OperatingSystem.IsWindows(), Is.False);
@@ -269,7 +349,7 @@ public sealed class InputTests : IDisposable
     [Test]
     [Platform("Linux")]
     public void A_device_is_not_read_as_a_file()
-        => Assert.That(() => MaterializedTree.Read("/dev", "zero", static mode => mode == true), Unsupported);
+        => Assert.That(() => MaterializedTree.Read("/dev", "zero", static mode => mode == true, static _ => false), Unsupported);
 
     /// <summary>The flag for this has different values on x64 and arm64.</summary>
     [Test]

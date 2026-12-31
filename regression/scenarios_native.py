@@ -57,23 +57,38 @@ def cold_warm_mixed_and_forced(tools, sdk, platform):
         expect(w.test("All.slnx").executed, {}, "standalone after wrapped")
 
 
+PAUSE = """<Target Name="_Pause{0}" AfterTargets="{0}" Condition="'$(PAUSE_AFTER)' == '{0}' and '$(MSBuildProjectName)' != 'Lib'"><Exec Command="touch $(PAUSE_FILE).reached; for i in %24(seq 600); do [ -e $(PAUSE_FILE).go ] &amp;&amp; exit 0; sleep 0.1; done; exit 1" /></Target>"""
+
+
 @scenario("E01", platforms=["mtp"])
-def a_finished_run_is_not_a_concurrent_one(tools, sdk, platform):
+def a_concurrent_run_of_the_same_command_is_another_one(tools, sdk, platform):
+    """The first run observed nothing before its build. While it builds, the sources change and a second one observes them."""
     with Case(tools, sdk, platform) as w:
-        w.project("A").commit()
-        w.test("A/A.csproj")
-        finished = list((w.base / "data/notaro/sessions").iterdir())
-        expect(len(finished), 1, "what the first run left")
-        # The start time of a process is not exact, so the finished run may seem to be younger than the next one.
-        later = time.time() + 600
-        os.utime(finished[0], (later, later))
-        second = w.test("A/A.csproj")
-        expect((second.exit_code, second.executed), (0, {}), "reuse directly after another run", second)
-        # An unclaimed one may belong to a concurrent run of the same command.
-        (finished[0] / "claimed").unlink()
-        os.utime(finished[0], (later, later))
-        third = w.test("A/A.csproj")
-        expect((third.exit_code, names(third.executed), "another run of the same command" in third.output), (0, ["A"], True), "ambiguous", third)
+        w.project("A").solution("All", "A")
+        w.write("Directory.Solution.targets", (w.root / "Directory.Solution.targets").read_text().replace("<Import ", """<Import Condition="'$(UNHOOKED)' == ''" """).replace("</Project>", PAUSE.format("_NotaroDeclareSolution") + "</Project>"))
+        w.write("Directory.Build.targets", "<Project>" + PAUSE.format("Build") + "</Project>")
+        w.commit()
+        command = w.test_command("All.slnx")
+
+        def start(name, **env):
+            process = subprocess.Popen(command, cwd=w.root, env=w.env | {"PAUSE_FILE": str(w.base / name)} | env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            deadline = time.monotonic() + 100
+            while not (w.base / f"{name}.reached").exists():
+                expect(process.poll() is None and time.monotonic() < deadline, True, f"the {name} run pauses", process.stdout.read() if process.poll() is not None else "")
+                time.sleep(0.05)
+            return process
+
+        first = start("first", UNHOOKED="true", PAUSE_AFTER="Build")
+        w.write("Lib/Shared.cs", 'public static class Shared { public const string Text = "new"; public static string Value => Text; }\n')
+        second = start("second", PAUSE_AFTER="_NotaroDeclareSolution")
+        (w.base / "first.go").touch()
+        output = first.communicate(timeout=100)[0]
+        ran = [f.read_text() for f in w.markers.rglob("*") if f.is_file()]
+        expect((first.returncode, set(ran), w.leaves()), (0, {"old"}, []), "the first run tested the old sources", output)
+        w.executed()
+        (w.base / "second.go").touch()
+        output = second.communicate(timeout=100)[0]
+        expect((second.returncode, names(w.executed()), w.leaves()), (0, ["A"], [f"A[{w.framework}]"]), "the second run has its own evidence", output)
 
 
 @scenario("E01")
@@ -359,6 +374,28 @@ def identity_and_options(tools, sdk, platform):
             count = len(w.leaves())
             w.test("A/A.csproj", "--settings", "filter.runsettings")
             expect(len(w.leaves()), count, "a filter in the run settings")
+
+
+LATE = {"vstest": "<VSTestSetting>$(MSBuildProjectDirectory)/late.runsettings</VSTestSetting>", "mtp": "<TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --no-progress</TestingPlatformCommandLineArguments>"}
+
+
+@scenario("E09")
+def settings_changed_by_a_target_after_the_description(tools, sdk, platform):
+    with Case(tools, sdk, platform) as w:
+        hook = {"vstest": 'AfterTargets="Build"', "mtp": 'BeforeTargets="ComputeRunArguments"'}[platform]
+        w.project("A", "mstest").solution("All", "A")
+        w.write("A/late.runsettings", "<RunSettings><RunConfiguration><MaxCpuCount>1</MaxCpuCount></RunConfiguration></RunSettings>")
+        w.write("A/A.csproj", (w.root / "A/A.csproj").read_text().replace("</Project>", f"""<Target Name="_Late" {hook} Condition="'$(LATE)' == 'true'"><PropertyGroup>{LATE[platform]}</PropertyGroup></Target></Project>"""))
+        w.commit()
+        for target in ("All.slnx", "A/A.csproj"):
+            for runner in (w.test, w.wrapped):
+                before = w.evidence()
+                late = runner(target, env={"LATE": "true"})
+                expect((late.exit_code, names(late.executed), w.leaves()), (0, ["A"], [f"A[{w.framework}]"] if before else []), f"{target}: tests run, without evidence for the declared settings", late)
+                expect({k: v for k, v in w.evidence().items() if "framework=" in k}, {k: v for k, v in before.items() if "framework=" in k}, f"{target}: evidence is untouched", late)
+            expect("settings of its test run changed" in w.test(target, env={"LATE": "true"}).output, True, "the reason is shown")
+            w.test(target)
+            expect(w.test(target).executed, {}, f"{target}: the declared settings are reused")
 
 
 @scenario("E10")

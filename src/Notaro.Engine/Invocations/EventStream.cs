@@ -17,11 +17,11 @@ internal sealed class EventStream : IAsyncDisposable
     private readonly Lock _lock = new();
     private readonly string _invocationId;
     private readonly DiagnosticBag _diagnostics;
-    private readonly Stream? _destination;
+    private readonly EventDestination? _destination;
     private readonly Task _writer;
     private int _sequence;
 
-    private EventStream(Stream? destination, string invocationId, DiagnosticBag diagnostics)
+    private EventStream(EventDestination? destination, string invocationId, DiagnosticBag diagnostics)
     {
         (_destination, _invocationId, _diagnostics) = (destination, invocationId, diagnostics);
         _writer = destination is null ? Task.CompletedTask : Task.Run(WriteAsync);
@@ -37,18 +37,7 @@ internal sealed class EventStream : IAsyncDisposable
 
         try
         {
-            // Opening a named pipe waits for its reader.
-            Stream stream = await Task.Run(() =>
-            {
-                var file = new FileStream(path, new FileStreamOptions { Mode = FileMode.OpenOrCreate, Access = FileAccess.Write, Share = FileShare.ReadWrite | FileShare.Delete, BufferSize = 0 });
-                if (file.CanSeek)
-                {
-                    file.Seek(0, SeekOrigin.End);
-                }
-
-                return file;
-            }, cancellationToken).WaitAsync(s_opening, cancellationToken).ConfigureAwait(false);
-            return new EventStream(stream, invocationId, diagnostics);
+            return new EventStream(await Task.Run(() => EventDestination.Open(path), cancellationToken).WaitAsync(s_opening, cancellationToken).ConfigureAwait(false), invocationId, diagnostics);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or TimeoutException)
         {
@@ -95,7 +84,7 @@ internal sealed class EventStream : IAsyncDisposable
 
     private async Task WriteAsync()
     {
-        await using Stream destination = _destination!;
+        await using EventDestination destination = _destination!;
         await foreach (byte[] line in _pending.Reader.ReadAllAsync().ConfigureAwait(false))
         {
             await destination.WriteAsync(line).ConfigureAwait(false);

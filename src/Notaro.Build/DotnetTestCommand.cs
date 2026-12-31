@@ -88,18 +88,17 @@ internal sealed class DotnetTestCommand
 
     /// <summary>
     /// The MSBuild server does not know the command it works for, but VSTest's correlation ID starts with the process ID of
-    /// the client. Only Linux lets another process read the exact arguments.
+    /// the client.
     /// </summary>
     public static DotnetTestCommand? OfCorrelation(string correlationId)
-    {
-        if (!OperatingSystem.IsLinux() || !int.TryParse(correlationId.Split('_')[0], NumberStyles.None, CultureInfo.InvariantCulture, out int client))
-        {
-            return null;
-        }
+        => int.TryParse(correlationId.Split('_')[0], NumberStyles.None, CultureInfo.InvariantCulture, out int client) ? OfProcess(client) : null;
 
+    /// <summary>Only Linux lets another process read the exact arguments.</summary>
+    public static DotnetTestCommand? OfProcess(int process)
+    {
         try
         {
-            return Parse(File.ReadAllText($"/proc/{client}/cmdline").TrimEnd('\0').Split('\0'));
+            return OperatingSystem.IsLinux() ? Parse(File.ReadAllText($"/proc/{process}/cmdline").TrimEnd('\0').Split('\0')) : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

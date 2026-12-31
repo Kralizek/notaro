@@ -11,9 +11,9 @@ internal static class InputFactory
 {
     private const string Code = DiagnosticCodes.ConfigurationInvalid;
 
-    /// <summary>Creates every declared input. Settings are validated here, before anything runs.</summary>
+    /// <summary>Creates every declared input. Settings are validated here, before anything runs. The scope ends them.</summary>
     public static InputSet Create(WorkspaceConfiguration configuration, ProviderScope scope)
-        => new([.. configuration.Inputs.Select(input => Create(configuration, scope, input.Key, input.Value))]);
+        => scope.Add(new InputSet([.. configuration.Inputs.Select(input => Create(configuration, scope, input.Key, input.Value))]));
 
     private static NamedInput Create(WorkspaceConfiguration configuration, ProviderScope scope, string name, ProviderDeclaration declaration)
     {

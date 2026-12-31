@@ -37,6 +37,10 @@ internal sealed partial class GitCli(string directory)
 
         // Messages are matched in a few places, and nobody can answer a prompt.
         start.Environment["LC_ALL"] = "C";
+
+        // A local replacement or graft shows another history and other content than the remote has.
+        start.Environment["GIT_NO_REPLACE_OBJECTS"] = "1";
+        start.Environment["GIT_GRAFT_FILE"] = "/dev/null";
         start.Environment["GIT_TERMINAL_PROMPT"] = "0";
         start.Environment["GIT_OPTIONAL_LOCKS"] = "0";
         foreach ((string name, string value) in environment ?? new Dictionary<string, string>())

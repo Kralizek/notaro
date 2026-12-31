@@ -34,6 +34,8 @@ internal static class PluginFixture
             "null" => $"{{\"version\":1,\"value\":null,{provenance}}}",
             "missing" => $"{{\"version\":1,{provenance}}}",
             "no-provenance" => "{\"version\":1,\"value\":1}",
+            "empty-identity" => "{\"version\":1,\"value\":1,\"provenance\":{\"identity\":\"\",\"version\":\"1\"}}",
+            "empty-version" => "{\"version\":1,\"value\":1,\"provenance\":{\"identity\":\"fixture\",\"version\":\"\"}}",
             "version" => $"{{\"version\":2,\"value\":1,{provenance}}}",
             "duplicate" => $"{{\"version\":1,\"value\":1,\"value\":2,{provenance}}}",
             "garbage" => "not json",

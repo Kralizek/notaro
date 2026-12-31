@@ -20,7 +20,7 @@ The contract is [invocation.proto](../../protocols/proto/notaro/invocation/v1/in
 - **Compatibility:** every call carries the metadata `notaro-protocol: 1`. Any other value is rejected and makes the explicit invocation fail with exit code 2. An integration that does not support the announced version still makes one call, so that its presence is not mistaken for silence.
 - **Early capture:** the coordinator observes shared inputs before it starts the child. If an input depends on the validation, only parts whose descriptor was declared before the build are captured. `Begin` of any other part is not eligible.
 - **Plan:** `DeclareResponse` contains the expected decision per part, because one platform must know all of them before its first launch. It never replaces `Begin`.
-- **Repeated declarations:** an identical request is a retry. A second, different manifest means that there is no authoritative scope, so no composition is registered.
+- **Repeated declarations:** an identical request is a retry and gets the answer of the first one, for every declaration of the invocation. A new occurrence needs new part IDs. A second, different manifest means that there is no authoritative scope, so no composition is registered.
 - **Nested wrapper:** `notaro run` below an active invocation declares an incomplete scope to its parent, starts nothing and exits 2.
 - **Drain:** calls that are in progress when the child exits get 5 seconds.
 ### Reporting and decision semantics

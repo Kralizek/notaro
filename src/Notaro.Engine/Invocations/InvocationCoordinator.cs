@@ -23,7 +23,7 @@ internal sealed class InvocationCoordinator(NotaroEngine engine, InputSet inputs
     private readonly Dictionary<string, Part> _executions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Declared> _declared = new(StringComparer.Ordinal);
     private Proto.DeclareRequest? _manifest;
-    private Task<Proto.DeclareResponse>? _declaration;
+    private readonly List<(Proto.DeclareRequest Request, Task<Proto.DeclareResponse> Response)> _declarations = [];
     private bool _scopeIsUnknown;
     private bool _closed;
 
@@ -65,9 +65,10 @@ internal sealed class InvocationCoordinator(NotaroEngine engine, InputSet inputs
                 throw Reject(Code, "A declaration needs 'complete' and a unique ID for each part.");
             }
 
-            if (_declaration is not null && request.Equals(_manifest))
+            // Every genuine declaration has part IDs of its own, so an identical one is a retry and gets the same answer.
+            if (_declarations.FirstOrDefault(d => d.Request.Equals(request)).Response is { } answered)
             {
-                return _declaration;
+                return answered;
             }
 
             // Two manifests cannot both describe the whole command.
@@ -98,7 +99,7 @@ internal sealed class InvocationCoordinator(NotaroEngine engine, InputSet inputs
             }
 
             Task<Proto.DeclareResponse> response = PlanAsync(captured);
-            _declaration ??= response;
+            _declarations.Add((request, response));
             return response;
         }
     }

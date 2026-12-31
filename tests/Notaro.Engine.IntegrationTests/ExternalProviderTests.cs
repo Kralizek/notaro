@@ -35,6 +35,8 @@ public sealed class ExternalProviderTests : IDisposable
 
     [TestCase("missing")]
     [TestCase("no-provenance")]
+    [TestCase("empty-identity")]
+    [TestCase("empty-version")]
     [TestCase("version")]
     [TestCase("duplicate")]
     [TestCase("garbage")]
@@ -78,6 +80,8 @@ public sealed class ExternalProviderTests : IDisposable
     [TestCase("store", DiagnosticCodes.ProviderProtocol)]
     [TestCase("empty", DiagnosticCodes.ProviderProtocol)]
     [TestCase("no-provenance", DiagnosticCodes.ProviderProtocol)]
+    [TestCase("empty-identity", DiagnosticCodes.ProviderProtocol)]
+    [TestCase("empty-version", DiagnosticCodes.ProviderProtocol)]
     [TestCase("exit", DiagnosticCodes.ProviderFailed)]
     [TestCase("die", DiagnosticCodes.ProviderFailed)]
     public async Task Misbehaving_services_are_errors(string mode, string code)

@@ -15,6 +15,13 @@ if (args is ["plugin-input"])
     return 0;
 }
 
+if (args is ["slow-input", var started])
+{
+    File.AppendAllText(started, $"{Environment.ProcessId}\n");
+    Thread.Sleep(60_000);
+    return 0;
+}
+
 // A validator that does what its first argument says, and records each start in the file named by MARKER.
 File.AppendAllText(Environment.GetEnvironmentVariable("MARKER")!, $"{Environment.ProcessId}\n");
 switch (args)

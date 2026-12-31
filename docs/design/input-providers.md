@@ -37,8 +37,10 @@ Both snapshot inputs contribute the SHA-256 of one canonical JSON array. It has 
 
 The contributions are `{"schema":"git/1","workspace":".","entries":"<sha256>"}` and `{"schema":"filesystem/1","entries":"<sha256>"}`. Golden vectors are in `protocols/vectors`.
 
-- `executable` is the owner's execute permission on disk. On Windows, or with `core.fileMode=false`, it is the mode in the index, and false for untracked files.
-- `absent` only occurs for tracked paths without a file on disk. Empty directories have no entry.
+- `executable` is the owner's execute permission on disk, whatever `core.fileMode` says: that setting only tells Git to ignore the mode, and the system still decides by it. Windows has no such permission, so there it is the mode in the index, and false for untracked files.
+- `absent` only occurs for tracked paths that certainly have no file on disk. If that cannot be established, for example without permission to look, the input fails. Empty directories have no entry.
+- A tracked path below a folder that became a link is absent if the snapshot contains the link itself, which must then lead to covered content. Otherwise it is rejected, and so is a tracked file that became a folder of which Git lists no content.
+- A folder that Git cannot open is rejected, although Git only warns and leaves its content out.
 - Link text uses `/` on every platform. Absolute links are rejected: their text and target depend on the checkout.
 - A link to a directory requires at least one covered entry below it.
 - Paths that differ only in case or Unicode normalization, untracked nested repositories, submodules, named pipes, sockets and paths that are not valid UTF-8 are rejected.

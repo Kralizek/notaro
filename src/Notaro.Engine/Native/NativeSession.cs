@@ -49,9 +49,6 @@ internal sealed record NativeSession(string Entry, string StartupDirectory, stri
         return CreatePrivate(PathOf(name ?? Guid.NewGuid().ToString("N")));
     }
 
-    /// <summary>The folders of all invocations that still exist.</summary>
-    public static string[] GetDirectories() => Directory.Exists(Home) ? Directory.GetDirectories(Home) : [];
-
     /// <summary>The folder may not exist.</summary>
     public static string PathOf(string name) => Path.Combine(Home, string.Concat(name.Select(static c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_')));
 

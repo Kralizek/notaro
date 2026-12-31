@@ -89,6 +89,27 @@ public sealed class EngineTests
         Assert.That((await Verify("root")).IsVerified, Is.False);
     }
 
+    /// <summary>Evidence of the parts for a newer state says nothing about the structure of the older one.</summary>
+    [Test]
+    public async Task A_composition_and_its_parts_are_judged_for_the_same_state([Values] bool dependsOnValidation, [Values] bool captured)
+    {
+        var inputs = new InputSet([new NamedInput("source", _input, dependsOnValidation)]);
+        var engine = new NotaroEngine(inputs, _store, "tester");
+        (Validation root, var context) = (new Validation(new ValidationIdentity("root")), new ValidationContext(PortablePath.Root));
+        await engine.RegisterCompositionAsync(await engine.ObserveAsync(root, context, default), [Part("a")], default);
+        InputObservation before = await inputs.ObserveAsync(root, context, default);
+        _input.Value++;
+        var part = new Validation(new ValidationIdentity("a"));
+        await engine.ReportAsync(await engine.VerifyAsync(part, context, default), new Succeeded(null), default);
+        _input.Value--;
+
+        _store.LookedUp = () => _input.Value = 1;
+        VerificationResult result = captured ? await engine.VerifyAsync(root, context, before, recursive: true, default) : await engine.VerifyAsync(root, context, default);
+
+        Assert.That(result.Lookup.Record is { } record && record is CompositeValidation, Is.True);
+        Assert.That(result.IsVerified, Is.False);
+    }
+
     [Test]
     public async Task Siblings_are_looked_up_together()
     {
@@ -136,13 +157,17 @@ public sealed class EngineTests
 
         public int Lookups { get; set; }
 
+        /// <summary>Called after every lookup.</summary>
+        public Action? LookedUp { get; set; }
+
         public int Mutations { get; private set; }
 
         public Task<IReadOnlyDictionary<ValidationFingerprint, ValidationLookup>> FindAsync(IReadOnlyCollection<ValidationFingerprint> fingerprints, CancellationToken cancellationToken)
         {
             Lookups++;
-            return Task.FromResult<IReadOnlyDictionary<ValidationFingerprint, ValidationLookup>>(fingerprints.Distinct().ToDictionary(static f => f,
-                f => new ValidationLookup(Get(f).Current?.Record, RevisionToken.Issue("memory", Get(f)))));
+            var lookups = fingerprints.Distinct().ToDictionary(static f => f, f => new ValidationLookup(Get(f).Current?.Record, RevisionToken.Issue("memory", Get(f))));
+            LookedUp?.Invoke();
+            return Task.FromResult<IReadOnlyDictionary<ValidationFingerprint, ValidationLookup>>(lookups);
         }
 
         public Task<StoreMutationResult> PutAsync(ValidationRecord record, StoreRevision observedRevision, CancellationToken cancellationToken)

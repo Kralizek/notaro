@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 using Microsoft.Build.Framework;
@@ -16,7 +15,6 @@ namespace Notaro.Build;
 /// </summary>
 public sealed partial class PrepareModule : NativeTask
 {
-    private const string ClaimName = "claimed";
     private static readonly Lock s_lock = new();
     private static (NativeSession? Session, string Directory, string? Obstacle)? s_run;
 
@@ -52,9 +50,11 @@ public sealed partial class PrepareModule : NativeTask
         (NativeSession? session, string directory, string? noSession) = FindRun(command);
         SessionPart? declared = session?.Find(test.Key);
         bool wrapped = NativeLink.HasInvocation;
+        string root = wrapped ? InvocationDescriptor.FromEnvironment()!.Root : ConfigurationResolver.Resolve(StartupDirectory).Root;
+        ValidationPart? actual = declared is null ? null : test.ToPart(root);
         string? partial = command.HasPassedArguments ? "arguments for the test platform" : command.Foreign ?? test.GetPartialReason();
         string? obstacle = command.NoBuild ? "'--no-build' does not show which inputs the tests were built from" : IsWatching ? "'dotnet watch' is not supported"
-            : session is not null ? session.Obstacle ?? (declared is null ? "the project was not declared before the build" : null)
+            : session is not null ? session.Obstacle ?? (declared is null ? "the project was not declared before the build" : declared.Part != actual ? PartDescription.Changed : null)
             : wrapped ? null : noSession;
 
         // SDK 11 fails a run in which no test was executed, unless every module ignores that. Evidence exists only for a part
@@ -82,16 +82,15 @@ public sealed partial class PrepareModule : NativeTask
             return;
         }
 
-        string root = wrapped ? InvocationDescriptor.FromEnvironment()!.Root : ConfigurationResolver.Resolve(StartupDirectory).Root;
-        var envelope = new ModuleEnvelope(test.Name, session?.StartupDirectory ?? StartupDirectory, directory, declared ?? new SessionPart(test.Key, Guid.NewGuid().ToString("N"), test.ToPart(root), null, false),
+        // The module runs with the settings of now, whatever was declared.
+        var envelope = new ModuleEnvelope(test.Name, session?.StartupDirectory ?? StartupDirectory, directory, declared is null ? new SessionPart(test.Key, Guid.NewGuid().ToString("N"), test.ToPart(root), null, false) : declared with { Part = actual! },
             useful, partial is not null, obstacle is null, planObstacle is null && (!test.HasWholeRunVerdict || declared?.Reuse == true), test.AllowSkippedTests);
         Envelope = envelope.Write(directory);
     }
 
     /// <summary>
-    /// Finds what the entry of this command left before the build, which may have happened in another process. MTP offers no
-    /// identification, so it is recognized by the command, the start directory and the time. Two candidates are two concurrent
-    /// runs of the same command, and neither can be trusted to be this one. A claimed one belongs to its run, which may just have ended.
+    /// Finds what the entry of this command left before the build. It is stored under the name of this process, because
+    /// a concurrent run of the same command may have observed other inputs.
     /// </summary>
     private (NativeSession? Session, string Directory, string? Obstacle) FindRun(DotnetTestCommand command)
     {
@@ -102,34 +101,12 @@ public sealed partial class PrepareModule : NativeTask
                 return known;
             }
 
-            DateTime started = Process.GetCurrentProcess().StartTime.ToUniversalTime();
-            string startup = PhysicalPath.Resolve(StartupDirectory);
-            var candidates = new List<(NativeSession Session, string Directory)>();
-            if (!command.NoBuild)
-            {
-                foreach (string directory in NativeSession.GetDirectories().Where(d => Directory.GetLastWriteTimeUtc(d) >= started && !File.Exists(Path.Combine(d, ClaimName))))
-                {
-                    candidates.AddRange(NativeSession.ReadAll(directory).Where(s => PhysicalPath.Resolve(s.StartupDirectory) == startup && command.IsEntry(s.Entry, StartupDirectory)).Select(s => (s, directory)));
-                }
-            }
-
-            s_run = candidates.Count == 1 && Claim(candidates[0].Directory) ? (candidates[0].Session, candidates[0].Directory, null)
-                : (null, NativeSession.CreateDirectory(), candidates.Count > 0 ? "another run of the same command is active" : "the inputs were not observed before the build. Import Notaro.Build in Directory.Solution.targets");
+            string directory = NativeSession.CreateDirectory(TestRun.Find()), startup = PhysicalPath.Resolve(StartupDirectory);
+            NativeSession[] entries = command.NoBuild ? []
+                : [.. NativeSession.ReadAll(directory).Where(s => PhysicalPath.Resolve(s.StartupDirectory) == startup && command.IsEntry(s.Entry, StartupDirectory))];
+            s_run = entries.Length == 1 ? (entries[0], directory, null)
+                : (null, directory, entries.Length > 0 ? "the command was declared more than once" : "the inputs were not observed before the build by this command. Import Notaro.Build in Directory.Solution.targets");
             return s_run.Value;
-        }
-    }
-
-    /// <summary>A run that started later must not find the observation of this one.</summary>
-    private static bool Claim(string directory)
-    {
-        try
-        {
-            using var claim = new FileStream(Path.Combine(directory, ClaimName), FileMode.CreateNew);
-            return true;
-        }
-        catch (IOException)
-        {
-            return false;
         }
     }
 
