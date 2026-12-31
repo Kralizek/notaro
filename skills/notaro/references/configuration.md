@@ -89,6 +89,10 @@ aliases:
 
 It has no effect on a command that contains an opted-out project (`NotaroAttestationEnabled=false`), or test projects of which only some have the package. Such a command always starts, `verify` for it always exits with 1, and its other projects are still reused.
 
-A command without any instrumented project is not affected by all this: it is reused as one unit.
+A script that contains `dotnet test` always starts as well, because Notaro cannot know what else it does. Its projects are still reused.
+
+A command without any instrumented project is reused as one unit, even without `compositionReuse`. The same warning applies: without the packages and without such an input, `Configuration=Release notaro run -- dotnet test` is reused after a success in Debug.
+
+Variables are compared exactly, while MSBuild ignores the case of their names: an input that reads `Configuration` misses `CONFIGURATION`. Use one spelling.
 
 `integration` (`optional`, `expected`, `required`; also `--integration`) says whether the command must contain instrumented tests. With `required`, a run without them exits with 2.

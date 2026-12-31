@@ -17,7 +17,7 @@ record nothing.
 | `NotaroAllowSkippedTests=true` | A successful run counts as evidence although some tests were skipped. |
 
 A project that is not executed produces no new test report or coverage. Set the environment variable `NOTARO_FORCE=true` when you
-need one.
+need one. Below `notaro run`, set it for that command or use `notaro run --force`: setting it inside a wrapped script has no effect.
 
 Notaro is an evidence engine for validations. See [the repository](https://github.com/Kralizek/notaro) for its
 documentation. Use the same version of all Notaro packages and of the `notaro` executable.
