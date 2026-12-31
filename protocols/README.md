@@ -5,6 +5,7 @@ Language-independent contracts of Notaro 0.1.0. The [design specifications](../d
 | Path | Content |
 | --- | --- |
 | `json/` | JSON Schemas (draft 2020-12) |
+| `proto/` | Protocol Buffers of the managed services |
 | `vectors/` | Golden vectors every implementation must reproduce |
 | `tools/verify-vectors.py` | Independent check of the vectors, using only the Python standard library |
 

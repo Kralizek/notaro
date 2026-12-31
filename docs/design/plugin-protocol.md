@@ -8,7 +8,7 @@ One-operation transport, input/store messages, discovery and optional sync.
 
 ### Transport and input contribution
 
-Plugin reads one UTF-8 JSON request stdin, writes one strict JSON response stdout, stderr diagnostic; nonzero error, unknown required enum/op/version/missing required fields error, ignore additive optional response properties. Example contribution:
+The message shapes are [plugin.schema.json](../../protocols/json/plugin.schema.json). Plugin reads one UTF-8 JSON request stdin, writes one strict JSON response stdout, stderr diagnostic; nonzero error, unknown required enum/op/version/missing required fields error, ignore additive optional response properties. Example contribution:
 ```json
 {"version":1,"operation":"getContribution","validation":{"identity":"vstest:example","target":"tests/Api.Tests.csproj"},"context":{"workingDirectory":"/workspace/repo"}}
 {"version":1,"value":{"schema":"abc","data":"def"},"provenance":{"identity":"database","version":"1.0.0"}}
