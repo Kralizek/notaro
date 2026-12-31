@@ -1,0 +1,56 @@
+---
+name: notaro
+description: Avoid repeating validations (tests, lint, format checks, analyses) that already succeeded with the same inputs, using the notaro command and the Notaro packages for dotnet test. Use when a repository contains notaro.yaml or references Notaro packages, when asked to add Notaro, share validation evidence, write a Notaro provider, or explain why a validation did or did not run.
+---
+
+# Using Notaro
+
+Guidance for repositories that use Notaro 0.1, not for changing Notaro itself.
+
+A successful validation leaves an **attestation** for a **fingerprint**: a digest of its identity and all configured inputs. Equal fingerprint means reuse, anything else means a fresh run. A later failure with the same fingerprint removes the evidence.
+
+## Commands
+
+| Goal | Command |
+| --- | --- |
+| Validate, reusing evidence | `notaro run -- COMMAND ARG...` |
+| Check only, never execute | `notaro verify -- COMMAND ARG...` |
+| Execute in any case | `notaro run --force -- COMMAND ARG...` |
+| Get or share evidence | `notaro refresh`, `notaro publish` |
+
+`--` is required, and everything after it is the exact command. It is started directly, without a shell: for pipes or `&&`, wrap a script. Another argument or directory is another validation.
+
+Use `--format json` to decide something in a program; it is the only standard output then. Read `outcome`, `validation.execution` and `diagnostics[].code`, never the text. For a command with .NET tests, `validation.parts[]` has the same fields per project. `verification` is `verified`, `missing`, `disabled` (opted out), `notEvaluated` or `error`.
+
+| Exit code | Meaning | What to do |
+| --- | --- | --- |
+| 0 | Passed, executed or reused | Continue |
+| 1 | The validator failed, or `verify` found no evidence | See `childExitCode`. After `verify`, use `run`. If `verify` still misses, look at `validation.parts[]`: one `disabled` project means that the whole command is never verified |
+| 2 | Notaro could not do its job. This says nothing about the validated code | Read `diagnostics`; see [troubleshooting](references/troubleshooting.md) |
+| 3 | The command passed, but the inputs changed meanwhile | Run it once more. If it repeats, the command writes a file that counts: see `git status` |
+
+## Adding Notaro to a repository
+
+1. Try `notaro run -- COMMAND` twice without any configuration. The second run must be reused.
+2. If it is not, the command changes files that count. Ignore generated files in `.gitignore`, including test reports such as `TestResults/`. Do not exclude sources to get more reuse.
+3. Ask what else can change the result: the version of the SDK, interpreter or tool, environment variables, a database, a network service. Declare it as an input in `notaro.yaml`; see [configuration](references/configuration.md). If you cannot, do not use Notaro for that validation.
+4. If evidence is shared between machines, fix the line endings: `* text=auto eol=lf` in `.gitattributes`. Notaro compares the bytes on disk.
+5. For `dotnet test`, prefer the packages over wrapping alone: they reuse per project. See [.NET tests](references/dotnet.md).
+6. Prove it: change a relevant input and confirm a fresh run, then undo it and confirm reuse.
+
+## Rules
+
+- Never report a reused result as an execution. Say that evidence was reused.
+- Never delete files below `.git/notaro`, edit the store branch or its refs, or force-push it to solve a problem.
+- Never make an input less precise, or remove one, just to get a hit.
+- Do not run `notaro publish` unless the user or the repository's rules allow sharing. Never give a job that runs untrusted code permission to publish.
+- Use `--force` when you need files that the command creates, or when the user asks for a real run. Reuse restores nothing.
+- Do not wrap a command that already runs `notaro run`, and do not add `--no-build` or test filters to evidence runs: they never give evidence.
+
+## Read when needed
+
+- [Configuration](references/configuration.md): inputs, aliases, reuse of whole commands
+- [.NET tests](references/dotnet.md): packages, solution hook, opt-outs
+- [CI and sharing](references/ci.md): publishing, read-only jobs, trust
+- [Providers](references/providers.md): own inputs and stores
+- [Troubleshooting](references/troubleshooting.md): unexpected runs, diagnostics, recovery

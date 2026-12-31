@@ -1,0 +1,40 @@
+# Troubleshooting
+
+Start with `notaro verify --format json -- COMMAND`. It is safe: it starts and changes nothing. Compare `validation.identity` and `validation.fingerprint` between the two situations that should be equal.
+
+## It runs although nothing changed
+
+| Observation | Cause |
+| --- | --- |
+| Another `identity` | Other arguments, directory or alias definition; for .NET also configuration, platform, SDK or build properties |
+| Another `fingerprint`, same `identity` | An input differs. Look at `git status`: the command may write a file that is not ignored. Then check every configured input |
+| Same `fingerprint`, no evidence | It never succeeded, or failed later, or was not published or refreshed |
+| `evidence` is `notEligible` | A run that proves too little: skipped tests, a filter, `--no-build`, a missing solution hook. The output of `dotnet test` gives the reason |
+| `verify` misses, all diagnostics are empty, and a part is `disabled` | That project is opted out, so the whole command can never be verified. The other parts are still reused |
+| `composition.reuse-disabled` | All projects have evidence, but skipping the whole command needs `compositionReuse: true` |
+
+Files that a command generates belong into `.gitignore`.
+
+Line endings count as well, and `git status` does not show such a difference. `git ls-files --eol` does. Add `* text=auto eol=lf` to `.gitattributes`. Files that are already checked out keep their old endings until Git writes them again, so use a new clone.
+
+## Diagnostics
+
+| Code | Meaning and remedy |
+| --- | --- |
+| `inputs.changed` | Files changed during the run, for example through a formatter or an editor. Run again; if the command itself writes them, ignore them or commit the result |
+| `input.unsupported-entry` | A submodule, a nested repository, or a link that is broken or leaves the repository. Remove it, or use a `filesystem` input that excludes it |
+| `input.failed`, `provider.failed`, `provider.protocol` | An input or store program failed or answered wrongly. Its error output is shown before the report |
+| `configuration.invalid`, `usage.invalid`, `alias.mismatch` | The message names the setting |
+| `store.recovery-required` | The local store was deleted. Run `notaro refresh`. Unpublished failures are lost, so use `--force` for important validations |
+| `store.corrupt`, `sync.remote-corrupt` | Do not edit or delete files. Tell the user |
+| `sync.no-remote`, `sync.remote-unavailable`, `sync.push-rejected` | Remote, credentials or branch rules. Local evidence is safe |
+| `sync.history-rewritten` | The store branch was force-pushed or replaced. Only the user can decide which history is right |
+| `sync.contention` | Many publishers. Repeat `notaro publish` |
+| `invocation.nested` | The command itself uses `notaro run`. Use only one of them |
+| `integration.silent` | The command contained no instrumented tests, but the policy expects them. Check the packages |
+| `integration.incompatible` | Different versions of `notaro` and the packages |
+| `environment.unsupported` | OpenSSL is missing. Install `libssl3` |
+
+## It was reused, but should not have been
+
+Something relevant is not an input. Run with `--force` now, then declare it in `notaro.yaml` ([configuration](configuration.md)). A forced run that fails removes the wrong evidence; publish it if the evidence was shared.

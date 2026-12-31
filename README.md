@@ -2,8 +2,40 @@
 
 **Validate once. Verify anywhere.**
 
-Notaro aims to eliminate redundant software validation by recording, sharing, and verifying evidence of previous successful executions.
+Notaro records that a validation succeeded, and for which exact inputs. When the same validation is due again for the same inputs, on your machine, a colleague's or in CI, it reuses that evidence instead of running it again. It works with any command, and per test project with `dotnet test`.
 
-Currently in the design stage. See the [project foundation](docs/foundation.md).
+```sh
+notaro run -- dotnet format --verify-no-changes   # runs, and records the success
+notaro run -- dotnet format --verify-no-changes   # nothing changed: reused, not executed
+notaro verify -- dotnet format --verify-no-changes  # only checks: exit code 0 or 1, never runs anything
+```
 
-For the local toolchain and authentication, see [local development](docs/development.md).
+It prefers fresh work over false evidence: whatever it cannot prove runs normally and records nothing.
+
+## Install
+
+The executable needs no .NET. It supports Linux x64 and arm64 with glibc and OpenSSL. Other platforms have not passed acceptance yet.
+
+| Where | How |
+| --- | --- |
+| Dev container | `"features": { "ghcr.io/kralizek/notaro/notaro:0.1.0": {} }` |
+| GitHub Actions | `uses: Kralizek/notaro/actions/setup@v0.1.0` with `version: 0.1.0` |
+| By hand | Archive and `SHA256SUMS` from the [releases](https://github.com/Kralizek/notaro/releases) |
+
+## Use
+
+- **No configuration needed.** In a Git repository, every tracked and untracked file that is not ignored counts, together with the operating system and architecture. Any change means a fresh run. Commits, branches and timestamps do not matter.
+- **`dotnet test` per project.** Add `Notaro.VSTest` or `Notaro.MTP` to test projects and `Notaro.Build` to the solution. A plain `dotnet test` then skips projects with evidence and says so. See [.NET tests](skills/notaro/references/dotnet.md).
+- **Share evidence.** `notaro publish` pushes it to the branch `notaro/store` of your remote, and `notaro refresh` fetches it. Nothing else uses the network.
+- **Always run once more.** Use `--force`, or `NOTARO_FORCE=true` for `dotnet test`, for example when you need a new coverage report. Reuse restores no files.
+
+## Limits to know
+
+- Environment variables, services, installed tools and ignored files are not inputs by default. If they can change a result, [configure them](skills/notaro/references/configuration.md).
+- Evidence is trusted and not signed. Whoever can write to the store can claim a success. Give that right to people and trusted jobs only. See [CI and sharing](skills/notaro/references/ci.md).
+
+## More
+
+- [Configuration](skills/notaro/references/configuration.md), [CI and sharing](skills/notaro/references/ci.md), [own inputs and stores](skills/notaro/references/providers.md), [troubleshooting](skills/notaro/references/troubleshooting.md)
+- [Agent skill](skills/notaro/SKILL.md) for coding agents that use Notaro
+- [Design](docs/design.md), [acceptance scenarios](docs/acceptance.md), [contributing](CONTRIBUTING.md), [security](SECURITY.md)
