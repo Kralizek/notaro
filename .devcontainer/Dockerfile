@@ -1,8 +1,10 @@
 FROM mcr.microsoft.com/devcontainers/base:bookworm
 
+# Shared with .github/workflows/copilot-setup-steps.yml.
+COPY apt-packages.txt /tmp/apt-packages.txt
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends clang zlib1g-dev jq shellcheck \
-    && rm -rf /var/lib/apt/lists/*
+    && xargs apt-get install -y --no-install-recommends < /tmp/apt-packages.txt \
+    && rm -rf /var/lib/apt/lists/* /tmp/apt-packages.txt
 
 ENV GH_CONFIG_DIR=/home/vscode/.local/share/notaro/gh \
     CLAUDE_CONFIG_DIR=/home/vscode/.local/share/notaro/claude \
