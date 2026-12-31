@@ -20,7 +20,7 @@ A successful validation leaves an **attestation** for a **fingerprint**: a diges
 
 `--` is required, and everything after it is the exact command. It is started directly, without a shell: for pipes or `&&`, wrap a script. Another argument or directory is another validation.
 
-Use `--format json` to decide something in a program; it is the only standard output then. Read `outcome`, `validation.execution` and `diagnostics[].code`, never the text. For a command with .NET tests, `validation.parts[]` has the same fields per project. `evidence` says what happened to the record: `created`, `invalidated`, `unchanged`, `superseded`, `inputsChanged`, `notEligible`, `notAttempted` or `error`. `verification` is `verified`, `missing`, `disabled` (opted out), `notEvaluated` or `error`.
+Use `--format json` to decide something in a program; it is the only standard output then. Read `outcome`, `validation.execution` and `diagnostics[].code`, never the text. For a command with .NET tests, `validation.parts[]` has the same fields per project. `evidence` says what happened to the record: `created`, `invalidated`, `unchanged`, `superseded`, `inputsChanged`, `notEligible`, `notAttempted` or `error`. `invalidated` means that no earlier success for these inputs counts any more, whether or not there was one. `verification` is `verified`, `missing`, `disabled` (opted out), `notEvaluated` or `error`.
 
 | Exit code | Meaning | What to do |
 | --- | --- | --- |

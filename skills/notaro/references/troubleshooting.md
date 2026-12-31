@@ -2,6 +2,8 @@
 
 Start with `notaro verify --format json -- COMMAND`. It is safe: it starts and changes nothing. Compare `validation.identity` and `validation.fingerprint` between the two situations that should be equal.
 
+For .NET projects, compare `validation.parts[]` of two reports of `notaro run --format json` instead. `verify` does not start the build, so it only knows the projects that an earlier complete run registered. It lists none without one, for example after a failure or a skipped test, and does not notice another configuration that comes from the environment.
+
 ## It runs although nothing changed
 
 | Observation | Cause |
@@ -10,7 +12,7 @@ Start with `notaro verify --format json -- COMMAND`. It is safe: it starts and c
 | Another `fingerprint`, same `identity` | An input differs. Look at `git status`: the command may write a file that is not ignored. Then check every configured input |
 | `composition` is reported, and only some `parts` are `reused` | Normal with the .NET packages: the command starts, and each project decides for itself. Look at the parts that ran |
 | Same `fingerprint`, no evidence | It never succeeded, or failed later, or was not published or refreshed |
-| `evidence` is `notEligible` | A run that proves too little: skipped tests, a filter, `--no-build`, a missing solution hook. The output of `dotnet test` gives the reason |
+| `evidence` is `notEligible` | A run that proves too little: skipped tests, a filter, `--no-build`, a missing solution hook. A plain `dotnet test` names the reason for `--no-build` and a missing hook. For filters, skipped tests and wrapped runs, compare with [the list](dotnet.md#never-evidence) |
 | `verify` misses, all diagnostics are empty, and a part is `disabled` | That project is opted out, so the whole command can never be verified. The other parts are still reused |
 | `composition.reuse-disabled` | All projects have evidence, but skipping the whole command needs `compositionReuse: true` |
 
@@ -31,6 +33,8 @@ Line endings count as well, and `git status` does not show such a difference. `g
 | `sync.no-remote`, `sync.remote-unavailable`, `sync.push-rejected` | Remote, credentials or branch rules. Local evidence is safe |
 | `sync.history-rewritten` | The store branch was force-pushed or replaced. Only the user can decide which history is right |
 | `sync.contention` | Many publishers. Repeat `notaro publish` |
+| `composition.incomplete` | Not every project of the command could prove a success, so the command as a whole has no evidence. Projects with `created` or `reused` are not affected. Look at the others |
+| `process.start-failed` | The command does not exist or cannot be executed. It is started without a shell |
 | `invocation.nested` | The command itself uses `notaro run`. Use only one of them |
 | `integration.silent` | The command contained no instrumented tests, but the policy expects them. Check the packages |
 | `integration.incompatible` | Different versions of `notaro` and the packages |

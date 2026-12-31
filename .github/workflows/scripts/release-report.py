@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the acceptance results of a release as Markdown, and fails unless every architecture passed every required case.
 
-release-report.py FOLDER    contains one result.json of regression/run.py per job
+release-report.py FOLDER COMMIT    the folder contains one result.json of regression/run.py per job
 """
 import json, pathlib, sys
 
@@ -21,8 +21,8 @@ for document in documents:
             failed.append(f"{ARCHITECTURES[architecture]}: failed {name}")
 
 problems = sorted(failed) + [f"{ARCHITECTURES[a]}: no passing result for {n}" for a in ARCHITECTURES for n in required if n not in passed[a]]
-if len(commits) != 1:
-    problems.append(f"the results belong to {len(commits)} commits instead of one")
+if commits != {sys.argv[2]}:
+    problems.append(f"the results belong to {', '.join(sorted(commits)) or 'no commit'}, but the release to {sys.argv[2]}")
 
 print("## Acceptance\n")
 print(f"Commit {', '.join(sorted(commits)) or 'unknown'}, tested with the published files.\n")

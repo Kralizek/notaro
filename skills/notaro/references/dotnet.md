@@ -28,7 +28,7 @@ Supports `dotnet test` with the .NET 10 and 11 SDKs. Evidence is kept per test p
 
 5. Run `dotnet test` twice. The second run names the projects that were not executed.
 
-Use the same version of all packages and of `notaro`. Without step 3, testing a solution works but gives no evidence, because nothing observed the inputs before the build.
+Use the same version of all packages and of `notaro`. Without step 3, a plain `dotnet test` of a solution works but gives no evidence, because nothing observed the inputs before the build. `notaro run` observes them itself, so there the projects still get evidence, but the command as a whole does not.
 
 ## Plain or wrapped
 

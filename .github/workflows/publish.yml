@@ -165,7 +165,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           status=0
-          python3 .github/workflows/scripts/release-report.py results > acceptance.md || status=$?
+          python3 .github/workflows/scripts/release-report.py results "$GITHUB_SHA" > acceptance.md || status=$?
           {
             echo "# Notaro $VERSION"
             if [[ $DRY_RUN == true ]]; then echo "Dry run on channel \`$CHANNEL\`: nothing is published."; else echo "Channel \`$CHANNEL\`."; fi
