@@ -90,15 +90,18 @@ public sealed class LocalStoreTests : IDisposable
         var acknowledged = new List<string>();
         for (int round = 0; round < 6; round++)
         {
-            Process[] processes = [.. keys.Concat(keys).Select(key => Start("store-writer", _directory, key.Value))];
-            Task<string>[] outputs = [.. processes.Select(p => p.StandardOutput.ReadToEndAsync())];
-            await Task.Delay(random.Next(400, 900));
-            foreach (Process process in processes)
+            int[] delays = [.. Enumerable.Range(0, 2 * keys.Length).Select(_ => random.Next(20, 200))];
+            string[] outputs = await Task.WhenAll(keys.Concat(keys).Zip(delays, async (key, delay) =>
             {
+                using Process process = Start("store-writer", _directory, key.Value);
+                // Killing it during startup would test nothing.
+                string first = await process.StandardOutput.ReadLineAsync() + "\n";
+                Task<string> rest = process.StandardOutput.ReadToEndAsync();
+                await Task.Delay(delay);
                 process.Kill();
-            }
-
-            foreach (string output in await Task.WhenAll(outputs))
+                return first + await rest;
+            }));
+            foreach (string output in outputs)
             {
                 // An unterminated last line was never fully acknowledged.
                 acknowledged.AddRange(output.Split('\n')[..^1]);
@@ -111,7 +114,7 @@ public sealed class LocalStoreTests : IDisposable
             stored.UnionWith((await Open().ReadAsync(key, default)).Events.Keys);
         }
 
-        Assert.That(acknowledged, Has.Count.GreaterThan(20));
+        Assert.That(acknowledged, Has.Count.GreaterThanOrEqualTo(24));
         Assert.That(acknowledged.Except(stored), Is.Empty);
         TestContext.Out.WriteLine($"{acknowledged.Count} acknowledged events, 24 kills");
     }
