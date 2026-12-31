@@ -32,7 +32,12 @@ internal static class ServiceFixture
         builder.Logging.ClearProviders();
         builder.Services.AddGrpc();
         builder.Services.AddSingleton(new Settings(mode, directory));
-        builder.WebHost.ConfigureKestrel(k => k.ListenUnixSocket(Environment.GetEnvironmentVariable(ServiceProcess.EndpointVariable)!["unix:".Length..], o => o.Protocols = HttpProtocols.Http2));
+        builder.WebHost.ConfigureKestrel(k =>
+        {
+            // By default, Kestrel resets a request whose body pauses for 5 seconds, which happens on a busy machine.
+            (k.Limits.MinRequestBodyDataRate, k.Limits.MinResponseDataRate) = (null, null);
+            k.ListenUnixSocket(Environment.GetEnvironmentVariable(ServiceProcess.EndpointVariable)!["unix:".Length..], o => o.Protocols = HttpProtocols.Http2);
+        });
         WebApplication app = builder.Build();
         app.MapGrpcService<Discovery>();
         app.MapGrpcService<Input>();
