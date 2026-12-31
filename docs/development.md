@@ -13,8 +13,9 @@ on host bind mounts without disabling Git's protection for other repositories.
 | --- | --- |
 | .NET SDK 11, 10 and 8 | CLI development, VSTest and Microsoft.Testing.Platform compatibility fixtures |
 | Clang, zlib development headers | Native AOT publishing experiments |
-| Deno | TypeScript external providers and test fixtures |
+| Deno 2.9.10 | TypeScript external providers and test fixtures |
 | Node.js 24 and npm | JavaScript validators and npm test fixtures |
+| Python 3 | Regression and acceptance harnesses |
 | Terraform 1.17.3 | Terraform validation fixtures |
 | Docker Engine and Compose | Isolated integration dependencies, e.g. S3-compatible emulators |
 | Git, GitHub CLI, jq, ShellCheck | Development and validation |
@@ -82,11 +83,26 @@ holds NuGet, Deno, npm and Terraform downloads and can be removed safely.
 
 ```sh
 bash .devcontainer/tests/auth.sh
+bash .devcontainer/tests/toolchain.sh
 bash .devcontainer/tests/smoke.sh
 ```
 
-The first test uses fake credentials only; the second checks installed tools, a .NET
-console build and Native AOT publish, Deno and Node execution, Terraform validation and a
-real nested Docker container. The GitHub Actions Devcontainer workflow runs the smoke test
-without personal credentials. The host-forwarding bridge and Claude OAuth login still
-need an interactive laptop check.
+The first test uses fake credentials only. The second checks installed tools, a .NET
+console build and Native AOT publish, Deno, Node and Python execution, Terraform validation
+and a real Docker container. The third is the full devcontainer check: it runs the first two,
+the workspace trust test and the Claude Code CLI check. The GitHub Actions Devcontainer
+workflow runs the smoke test without personal credentials. The host-forwarding bridge and
+Claude OAuth login still need an interactive laptop check.
+
+## Coding agents
+
+[AGENTS.md](../AGENTS.md) is the canonical guidance for agents that develop Notaro.
+`CLAUDE.md` imports it and `.github/copilot-instructions.md` points to it.
+
+GitHub's Copilot coding agent does not use the devcontainer. The
+[Copilot setup workflow](../.github/workflows/copilot-setup-steps.yml) prepares its Ubuntu
+runner instead, without secrets. It reads the .NET, Deno, Node.js and Terraform versions from
+`devcontainer.json` and the system packages from `.devcontainer/apt-packages.txt`, then runs
+the same `toolchain.sh` check. Change versions and packages in those files only. Copilot uses
+the workflow only once it is on the default branch, and starts work even if a setup step
+failed, so agents should run `toolchain.sh` when a tool seems to be missing.

@@ -1,0 +1,5 @@
+clang
+zlib1g-dev
+jq
+shellcheck
+python3
