@@ -16,6 +16,7 @@ namespace Notaro.Build;
 /// </summary>
 public sealed partial class PrepareModule : NativeTask
 {
+    private const string ClaimName = "claimed";
     private static readonly Lock s_lock = new();
     private static (NativeSession? Session, string Directory, string? Obstacle)? s_run;
 
@@ -90,7 +91,7 @@ public sealed partial class PrepareModule : NativeTask
     /// <summary>
     /// Finds what the entry of this command left before the build, which may have happened in another process. MTP offers no
     /// identification, so it is recognized by the command, the start directory and the time. Two candidates are two concurrent
-    /// runs of the same command, and neither can be trusted to be this one.
+    /// runs of the same command, and neither can be trusted to be this one. A claimed one belongs to its run, which may just have ended.
     /// </summary>
     private (NativeSession? Session, string Directory, string? Obstacle) FindRun(DotnetTestCommand command)
     {
@@ -106,7 +107,7 @@ public sealed partial class PrepareModule : NativeTask
             var candidates = new List<(NativeSession Session, string Directory)>();
             if (!command.NoBuild)
             {
-                foreach (string directory in NativeSession.GetDirectories().Where(d => Directory.GetLastWriteTimeUtc(d) >= started))
+                foreach (string directory in NativeSession.GetDirectories().Where(d => Directory.GetLastWriteTimeUtc(d) >= started && !File.Exists(Path.Combine(d, ClaimName))))
                 {
                     candidates.AddRange(NativeSession.ReadAll(directory).Where(s => PhysicalPath.Resolve(s.StartupDirectory) == startup && command.IsEntry(s.Entry, StartupDirectory)).Select(s => (s, directory)));
                 }
@@ -123,7 +124,7 @@ public sealed partial class PrepareModule : NativeTask
     {
         try
         {
-            using var claim = new FileStream(Path.Combine(directory, "claimed"), FileMode.CreateNew);
+            using var claim = new FileStream(Path.Combine(directory, ClaimName), FileMode.CreateNew);
             return true;
         }
         catch (IOException)
