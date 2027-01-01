@@ -18,15 +18,19 @@ The executable needs no .NET. Other platforms than these have not passed accepta
 
 - **Linux** x64 and arm64 with glibc 2.34 or later and OpenSSL, for example Ubuntu 22.04, Debian 12, RHEL 9 and everything newer.
 - **Windows** x64: Windows 10 version 1809, Windows Server 2019 and everything newer. It is tested on Windows Server 2025.
+- **macOS** 14 and newer on Apple silicon. It is tested on macOS 15.
 
 | Where | How |
 | --- | --- |
 | Dev container | `"features": { "ghcr.io/kralizek/notaro/notaro:0.1.0": {} }` |
 | GitHub Actions | `uses: Kralizek/notaro/actions/setup@v0.1.0` with `version: 0.1.0` |
 | Windows, in PowerShell | `$env:VERSION = "0.1.0"; irm https://raw.githubusercontent.com/Kralizek/notaro/v0.1.0/actions/setup/install.ps1 \| iex` |
+| macOS | `curl -fsSL https://raw.githubusercontent.com/Kralizek/notaro/v0.1.0/features/notaro/install.sh \| VERSION=0.1.0 bash` |
 | By hand | Archive and `SHA256SUMS` from the [releases](https://github.com/Kralizek/notaro/releases) |
 
-The script for Windows checks the SHA-256, installs into `%LOCALAPPDATA%\Programs\notaro` and adds that folder to your `PATH`. The executable is not signed. If you download the archive with a browser instead, Windows SmartScreen may block it: compare its SHA-256 with `SHA256SUMS`, then run `Unblock-File` on the archive before you unpack it.
+Both scripts check the SHA-256. The one for Windows installs into `%LOCALAPPDATA%\Programs\notaro` and adds that folder to your `PATH`. On macOS it is `~/.local/bin`, and the script tells you if that is not on your `PATH`.
+
+The executables are not signed by a registered developer. Windows and macOS may therefore block an archive that you download with a browser. Compare its SHA-256 with `SHA256SUMS`, then release it before you unpack it: `Unblock-File ARCHIVE` in PowerShell, or `xattr -d com.apple.quarantine ARCHIVE` on macOS.
 
 ## Use
 

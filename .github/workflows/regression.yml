@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
         part:
           - { name: Providers and stores, shard: engine }
           - { name: SDK 10, shard: sdk10 }
@@ -45,6 +45,10 @@ jobs:
           deno-version: 2.9.10
       - if: runner.os == 'Windows'
         run: pip install pywinpty==3.0.2
+      - if: runner.os == 'macOS'
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       # There is no 'python3' on Windows.
       - run: python regression/run.py --jobs 3 --output result.json --shard ${{ matrix.part.shard }}
       - uses: actions/upload-artifact@v7

@@ -3,7 +3,7 @@
 import json, pathlib, subprocess, sys, tempfile, unittest
 
 root = pathlib.Path(__file__).resolve().parents[3]
-TARGETS = (("linux", "x64"), ("linux", "arm64"), ("windows", "x64"))
+TARGETS = (("linux", "x64"), ("linux", "arm64"), ("windows", "x64"), ("macos", "arm64"))
 REQUIRED = {s: [line.split()[:4] for line in (root / "regression/coverage.txt").read_text().splitlines() if f"not-on:{s}" not in line] for s, _ in TARGETS}
 
 
@@ -24,7 +24,7 @@ class Report(unittest.TestCase):
         self.assertEqual((r.returncode, "Not accepted" in r.stdout), (0, False), r.stdout + r.stderr)
 
     def test_incomplete_results_are_not(self):
-        for change, text in ((lambda d: d[0]["results"].pop(), "no passing result for F05"), (lambda d: d.pop(), "Windows x64: no passing result"),
+        for change, text in ((lambda d: d[0]["results"].pop(), "no passing result for F05"), (lambda d: d.pop(), "macOS arm64: no passing result"),
                              (lambda d: d[0]["results"][0].update(passed=False), "Linux x64: failed A01"), (lambda d: d[1]["environment"].update(commit="c1"), "belong to c0, c1"),
                              (lambda d: [e["environment"].update(commit="c1") for e in d], "belong to c1, but the release to c0"), (lambda d: d.clear(), "no commit")):
             r = report(change)
