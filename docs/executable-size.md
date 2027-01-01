@@ -28,7 +28,7 @@ Linux x64, .NET SDK 11.0.101, medians of 15 alternating runs of `notaro run -- t
 
 ## macOS
 
-The .NET SDK decides the oldest macOS, currently 14. `command_line_of_the_executable` fails when that changes. Then update `README.md`, `features/notaro/install.sh`, `docs/design/distribution.md` and `CHANGELOG.md` together.
+The .NET SDK decides the oldest macOS, currently 14. `command_line_of_the_executable` fails when that changes. Then update this section, `docs/installation.md`, `features/notaro/install.sh`, `docs/design/distribution.md`, the expected version in the acceptance case and `CHANGELOG.md` together.
 
 ## glibc
 
@@ -40,4 +40,4 @@ Another image, also a new version behind the same label, can raise the requireme
 
 1. Read the requirement of both files: `objdump -T notaro | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1`.
 2. Decide whether losing distributions is acceptable.
-3. Update this section, `README.md`, `features/notaro/README.md`, `features/notaro/install.sh`, `docs/design/distribution.md`, the image in the acceptance case and `CHANGELOG.md` together.
+3. Update this section, `docs/installation.md`, `features/notaro/README.md`, `features/notaro/install.sh`, `docs/design/distribution.md`, the image and message in the acceptance case and `CHANGELOG.md` together.
