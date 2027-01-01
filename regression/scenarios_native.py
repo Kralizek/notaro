@@ -730,7 +730,7 @@ AFTER_NOTARO = {
 def settings_changed_by_a_target_after_notaro(tools, sdk, platform):
     """What really starts is compared with what was described."""
     with Case(tools, sdk, platform) as w:
-        given = {"vstest": "<RunSettingsFilePath>$(MSBuildProjectDirectory)/early.runsettings</RunSettingsFilePath>",
+        given = {"vstest": "<RunSettingsFilePath>$(MSBuildProjectDirectory)/early.runsettings</RunSettingsFilePath><VSTestCLIRunSettings>\n  RunConfiguration.MaxCpuCount=1;\n  MSTest.Parallelize.Workers=1</VSTestCLIRunSettings>",
                  "mtp": "<TestingPlatformCommandLineArguments>--settings &quot;$(MSBuildProjectDirectory)/early.runsettings&quot;</TestingPlatformCommandLineArguments>"}[platform]
         w.project("A", "mstest", properties=given).solution("All", "A")
         for name, count in ("early", 1), ("late", 2):

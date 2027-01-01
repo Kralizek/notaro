@@ -30,6 +30,7 @@ public sealed class StartedSettingsTests
     {
         Assert.That(Start(), Is.EqualTo(StartedSettings.Describe(null, "", false)));
         Assert.That(Start("--settings:" + _file, "--", "A.B=1", "C.D=2"), Is.EqualTo(StartedSettings.Describe(_file, "A.B=1;;C.D=2;", false)));
+        Assert.That(Start("--", "A.B=1", "C.D=2"), Is.EqualTo(StartedSettings.Describe(null, "\r\n  A.B=1\r\n  C.D=2\n", false)), "lines");
     }
 
     [Test]
@@ -40,6 +41,7 @@ public sealed class StartedSettingsTests
         Assert.That(Start(settings, "--", "A.B=1"), Is.EqualTo(described));
         Assert.That(Start("--", "A.B=1"), Is.Not.EqualTo(described), "no file");
         Assert.That(Start(settings, "--", "A.B=2"), Is.Not.EqualTo(described), "another inline setting");
+        Assert.That(Start("--", "A=1B=2"), Is.Not.EqualTo(StartedSettings.Describe(null, "A=1;B=2", false)), "one setting instead of two");
         Assert.That(Start(settings, "--testCaseFilter:X", "--", "A.B=1"), Is.Not.EqualTo(described), "a filter");
         Assert.That(Start(settings, "--listTests", "--", "A.B=1"), Is.Not.EqualTo(described), "a list");
         File.WriteAllText(_file, "<RunSettings></RunSettings>");
