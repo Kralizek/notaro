@@ -380,10 +380,7 @@ internal sealed class GitStore : LocalStore, IValidationStoreSynchronization, IS
 
     private async Task<string> CommitAsync(string parent, string[] keys, CancellationToken cancellationToken)
     {
-        // Each file is replaced atomically, so whatever version Git reads here is complete and at least as new as the scan.
-        string paths = string.Concat(keys.Select(key => PathOf(new ValidationFingerprint(key)) + "\n"));
-        string[] blobs = (await _git.RunAsync(["hash-object", "-w", "--no-filters", "--stdin-paths"], cancellationToken, Encoding.UTF8.GetBytes(paths)).ConfigureAwait(false))
-            .OutputText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        string[] blobs = await WriteBlobsAsync(keys, cancellationToken).ConfigureAwait(false);
 
         // A private index: the user's index, worktree and HEAD are never involved.
         // Its name is unique, because a publication that was killed may have left Git's lock on its own.
@@ -406,6 +403,29 @@ internal sealed class GitStore : LocalStore, IValidationStoreSynchronization, IS
         {
             File.Delete(index);
         }
+    }
+
+    /// <summary>
+    /// Adds the envelopes to the object database. Git flushes many objects as one pack and writes a few as single files. One
+    /// file for each of thousands of envelopes is slow, above all on Windows.
+    /// </summary>
+    private async Task<string[]> WriteBlobsAsync(string[] keys, CancellationToken cancellationToken)
+    {
+        using var input = new MemoryStream();
+        input.Write("feature done\n"u8);
+        foreach (string key in keys)
+        {
+            // Each file is replaced atomically, so whatever version is read here is complete and at least as new as the scan.
+            byte[] content = await DurableFile.ReadAsync(PathOf(new ValidationFingerprint(key)), cancellationToken).ConfigureAwait(false)
+                ?? throw new NotaroException(DiagnosticCodes.StoreUnavailable, $"The envelope of {key} disappeared from the local store while it was being published.");
+            input.Write(Encoding.ASCII.GetBytes(string.Create(CultureInfo.InvariantCulture, $"blob\nmark :1\ndata {content.Length}\n")));
+            input.Write(content);
+            input.Write("\nget-mark :1\n"u8);
+        }
+
+        input.Write("done\n"u8);
+        return (await _git.RunAsync(["fast-import", "--quiet"], cancellationToken, input.GetBuffer().AsMemory(0, (int)input.Length)).ConfigureAwait(false))
+            .OutputText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
     /// <summary>False when another publisher was faster. Never forced, and without the user's pre-push hook.</summary>

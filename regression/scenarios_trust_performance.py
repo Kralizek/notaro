@@ -130,12 +130,13 @@ def large_store(tools):
         w.share()
         w.notaro("run")
         sample = w.envelopes()[0]
-        text, records = sample.read_text(), sample.parent.parent
+        content, records = sample.read_bytes(), sample.parent.parent
         for i in range(35_000):
             key = hashlib.sha256(str(i).encode()).hexdigest()
             folder = records / key[:2]
             folder.mkdir(exist_ok=True)
-            (folder / f"{key}.json").write_text(text.replace(sample.stem, key))
+            # Exactly the bytes that Notaro writes. With other line ends, every refresh would join every envelope again.
+            (folder / f"{key}.json").write_bytes(content.replace(sample.stem.encode(), key.encode()))
         facts = {"records": 35_001, "processors": os.cpu_count()}
         other = w.clone("other")
 

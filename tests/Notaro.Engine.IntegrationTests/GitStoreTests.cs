@@ -495,6 +495,25 @@ public sealed class GitStoreTests : IDisposable
         Assert.That(await StoreFactory.CreateAsync(ConfigurationResolver.Resolve(repository), scope, default), Is.TypeOf<GitStore>());
     }
 
+    [TestCase("sha1")]
+    [TestCase("sha256")]
+    public async Task A_large_publication_is_one_pack_with_the_exact_bytes(string format)
+    {
+        CreateRemote(format);
+        string a = Clone("a");
+        GitStore source = await Open(a), target = await Open(Clone("b"));
+        await Task.WhenAll(Enumerable.Range(0, 300).Select(i => Put(source, Key(i))));
+        await source.PublishAsync(default);
+
+        int loose = int.Parse(GitSandbox.Git(a, "count-objects").Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture);
+        Assert.That(loose, Is.LessThan(300), "only trees, commits and the descriptor are separate files");
+        await target.RefreshAsync(default);
+        foreach (ValidationFingerprint key in source.Enumerate())
+        {
+            Assert.That(File.ReadAllBytes(target.PathOf(key)), Is.EqualTo(File.ReadAllBytes(source.PathOf(key))));
+        }
+    }
+
     /// <summary>Helper process: synchronizes and kills itself at a checkpoint.</summary>
     internal static async Task<int> DieAtAsync(string repository, string operation, string checkpoint)
     {
