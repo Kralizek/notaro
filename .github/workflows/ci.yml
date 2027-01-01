@@ -9,8 +9,10 @@ on:
 permissions:
   contents: read
 
+# A waiting run is replaced by a newer one of its group. Every push has its own group, because a push that changes
+# only documentation must not replace the validation of the code before it.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -18,7 +20,32 @@ env:
   DOTNET_NOLOGO: 1
 
 jobs:
+  scope:
+    name: Classify CI scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # The classifier of the base decides, so a change to the classifier cannot exempt itself. Without one, everything runs.
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n $BASE ]] && git show "$BASE:.github/workflows/scripts/ci-scope.py" > "$RUNNER_TEMP/ci-scope.py"; then
+            python3 "$RUNNER_TEMP/ci-scope.py"
+          else
+            echo "No classifier in the base: full CI required"
+            echo "full=true" >> "$GITHUB_OUTPUT"
+          fi
+
   lint:
+    needs: scope
+    if: ${{ !cancelled() }}
     name: Format and contracts
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -27,17 +54,26 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - run: python3 .github/workflows/scripts/check-guidance.py
+      - run: python3 .github/workflows/scripts/test-ci-scope.py
       - uses: actions/setup-dotnet@v6
+        if: needs.scope.outputs.full != 'false'
         with:
           global-json-file: global.json
-      - run: dotnet format --verify-no-changes
-      - run: python3 protocols/tools/verify-vectors.py
-      - run: python3 .github/workflows/scripts/check-guidance.py
-      - run: python3 regression/test_run.py
-      - run: python3 .github/workflows/scripts/test-release-report.py
-      - run: shellcheck .github/workflows/scripts/*.sh features/notaro/install.sh
+      - if: needs.scope.outputs.full != 'false'
+        run: dotnet format --verify-no-changes
+      - if: needs.scope.outputs.full != 'false'
+        run: python3 protocols/tools/verify-vectors.py
+      - if: needs.scope.outputs.full != 'false'
+        run: python3 regression/test_run.py
+      - if: needs.scope.outputs.full != 'false'
+        run: python3 .github/workflows/scripts/test-release-report.py
+      - if: needs.scope.outputs.full != 'false'
+        run: shellcheck .github/workflows/scripts/*.sh features/notaro/install.sh
 
   test:
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.full != 'false') }}
     name: Build and test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20

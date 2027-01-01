@@ -4,6 +4,7 @@ on:
     paths:
       - '.devcontainer/**'
       - '.github/workflows/devcontainer.yml'
+      - '!**/*.md'
   workflow_dispatch:
 permissions:
   contents: read
