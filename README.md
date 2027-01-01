@@ -2,15 +2,38 @@
 
 **Validate once. Verify anywhere.**
 
-Notaro avoids repeating successful validations: tests, linting, formatting checks, static analysis, and infrastructure checks. It records which inputs a command succeeded with, and reuses that evidence when the same validation is due again on your machine, a colleague's machine, or in CI.
+Stop repeating validations that have already passed.
 
-Notaro is language- and toolchain-independent. Use your existing commands; no application changes or integration packages are needed for generic validation.
+You run your tests and linters before pushing a change. Then CI runs them all again — often against exactly the same files. Notaro lets you reuse the evidence of a successful validation instead of paying to execute it twice.
+
+Notaro works with your existing commands, regardless of language or toolchain. Unlike an artifact cache, it records a successful validation against its configured inputs, not the files the command produced.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Developer or coding agent<br/>Run validation locally"] -->|"notaro publish"| B["Shared Git evidence store"]
+    B -->|"notaro refresh"| C["CI<br/>Check validation inputs"]
+    C --> D{"Matching evidence?"}
+    D -->|Yes| E["Reuse success"]
+    D -->|No| F["Run validation"]
+```
+
+A successful run records an **attestation** against a fingerprint of the validation identity and configured inputs. If the evidence matches, Notaro can reuse it. If it does not, Notaro runs the validation again.
+
+## Quick start
+
+[Install Notaro](#install), then try it in your repository:
 
 ```sh
 notaro run -- npm run lint       # execute and record success
 notaro run -- npm run lint       # matching evidence: skip execution
 notaro verify -- npm run lint    # check evidence only; never execute the command
 ```
+
+To share evidence, push the tested source to your remote and run `notaro publish`. In CI, check out the source, run `notaro refresh` and use the same validation command.
+
+By default, the evidence is stored locally and shared explicitly through your repository's `notaro/store` branch. No separate cache server is required. See [CI and sharing](skills/notaro/references/ci.md) for a complete workflow and trust guidance.
 
 ## Works with your existing tools
 
@@ -24,48 +47,56 @@ notaro verify -- npm run lint    # check evidence only; never execute the comman
 | Terraform | `notaro run -- terraform validate` |
 | .NET | `notaro run -- dotnet test` |
 
-These are examples, not required tools or special adapters. Install the necessary tooling and prepare dependencies as you normally would. For example, initialize Terraform before validation.
+No application changes or integration packages are needed for generic validation. These are illustrative commands, not a list of independently acceptance-tested toolchains. Install their tooling and prepare dependencies as you normally would (for example, initialize Terraform before validation).
 
-Run a self-contained validation locally, then share the evidence with `notaro publish`. In CI, `notaro refresh` retrieves it so the same command can reuse matching evidence without repeating the work.
+## Native .NET integration
 
-A generic attestation records a successful exit for the configured inputs; it does not prove that every internal check ran or restore files produced by the command. Declare inputs that affect the outcome, and keep artifact-producing steps (when their outputs are needed) and checks against changing external data outside reuse.
+Notaro also integrates directly with VSTest and Microsoft.Testing.Platform. Add `Notaro.VSTest` or `Notaro.MTP` to test projects and `Notaro.Build` to the solution. A plain `dotnet test` can then reuse results per test project and target framework, running projects without reusable evidence.
+
+See the [.NET integration guide](skills/notaro/references/dotnet.md) for setup, supported SDKs and eligibility.
+
+## Real-world results
+
+In a controlled local-to-CI rehearsal using a real .NET solution with 11 test projects, the native integrations reused all 11 projects on a merge with matching inputs.
+
+| CI workload | Median |
+| --- | ---: |
+| Existing CI commands | 236 s (230–253 s) |
+| With Notaro, strict build retained | 75 s (64–96 s) |
+
+**68% less execution time** (161 seconds saved on a full hit).
+
+The median of three rounds includes restore, whitespace checks, script tests and strict build, but excludes checkout and tool setup. This was a rehearsal with disposable clones and a local Git remote, on one Linux x64 machine with .NET SDK 10 and VSTest. It was not a production CI run, a cross-platform measurement or a forecast of savings. A fresh run is necessary when evidence does not match; the actual benefit depends on your workload and hit rate.
+
+[Read the experiment and limitations](https://github.com/Kralizek/notaro/issues/34#issuecomment-8274145470) or [measure the impact on your own repository](skills/notaro/references/measuring.md).
 
 ## Install
 
-The executable needs no .NET. Each release runs the acceptance tests on the validated versions. The minimum is what the executable and .NET require; the versions in between are expected to work, but are not tested.
+Notaro is distributed as a standalone executable; no .NET installation is needed for the CLI.
 
-| Platform | Minimum | Validated by the acceptance tests |
-| --- | --- | --- |
-| Linux x64, arm64 | glibc 2.34 and OpenSSL, such as Ubuntu 22.04, Debian 12 or RHEL 9 | Ubuntu 24.04. Only installation and basic use on Debian 12, and only the start on AlmaLinux 9 |
-| Windows x64 | Windows 10 version 1809, Windows Server 2019 | Windows Server 2025 |
-| macOS on Apple silicon | macOS 14 | macOS 15 |
+- Linux (x64 and arm64), Windows (x64) and macOS (Apple silicon): download an archive from [GitHub releases](https://github.com/Kralizek/notaro/releases).
+- Dev containers: install with the Notaro Feature.
+- GitHub Actions: install with the Notaro setup action.
 
-| Where | How |
-| --- | --- |
-| Dev container | `"features": { "ghcr.io/kralizek/notaro/notaro:0.1.0": {} }` |
-| GitHub Actions | `uses: Kralizek/notaro/actions/setup@v0.1.0` with `version: 0.1.0` |
-| Windows, in PowerShell | `$env:VERSION = "0.1.0"; irm https://raw.githubusercontent.com/Kralizek/notaro/v0.1.0/actions/setup/install.ps1 \| iex` |
-| macOS | `curl -fsSL https://raw.githubusercontent.com/Kralizek/notaro/v0.1.0/features/notaro/install.sh \| VERSION=0.1.0 bash` |
-| By hand | Archive and `SHA256SUMS` from the [releases](https://github.com/Kralizek/notaro/releases) |
+See the [installation guide](docs/installation.md) for exact-version examples, supported OS versions, checksums and installer instructions.
 
-Both scripts check the SHA-256. The one for Windows installs into `%LOCALAPPDATA%\Programs\notaro` and adds that folder to your `PATH`. On macOS it is `~/.local/bin`, and the script tells you if that is not on your `PATH`.
+## Trust and limitations
 
-The executables are not signed by a registered developer. Windows and macOS may therefore block an archive that you download with a browser. Compare its SHA-256 with `SHA256SUMS`, then release it before you unpack it: `Unblock-File ARCHIVE` in PowerShell, or `xattr -d com.apple.quarantine ARCHIVE` on macOS.
+- **Inputs define equivalence.** By default, in a Git repository, tracked and non-ignored files, OS and architecture count. A change to those inputs triggers a fresh run. Commit IDs and timestamps themselves do not matter. Stage deletions and moves before validating when sharing evidence for the committed content.
+- **Declare all relevant inputs.** Environment variables, installed tools, external services and ignored files are not included by default. Configure what affects your validation, or run it without reuse if you cannot describe its dependencies reliably.
+- **Evidence is not an artifact cache.** A generic attestation records a successful exit, not that every internal check ran. Reuse restores no outputs. Run artifact-producing steps normally when their outputs are needed, and keep checks against changing external data outside reuse.
+- **Evidence is trusted, not signed.** Anyone who can write to the store can claim a success. Restrict publishing rights to trusted people and jobs.
+- **Always run when you need fresh results.** Use `notaro run --force -- COMMAND` or `NOTARO_FORCE=true` for native `dotnet test`, for example when producing coverage reports.
 
-## Use
+## Documentation
 
-- **No configuration needed.** In a Git repository, every tracked file counts, and every other file that is not ignored, together with the operating system and architecture. Any change means a fresh run. Commits, branches and timestamps do not matter.
-- **`dotnet test` per project.** Add `Notaro.VSTest` or `Notaro.MTP` to test projects and `Notaro.Build` to the solution. A plain `dotnet test` then skips projects with evidence and says so. See [.NET tests](skills/notaro/references/dotnet.md).
-- **Share evidence.** `notaro publish` pushes it to the branch `notaro/store` of your remote, and `notaro refresh` fetches it. Nothing else uses the network.
-- **Always run once more.** Use `--force`, or `NOTARO_FORCE=true` for `dotnet test`, for example when you need a new coverage report. Reuse restores no files.
-
-## Limits to know
-
-- Environment variables, services, installed tools and ignored files are not inputs by default. If they can change a result, [configure them](skills/notaro/references/configuration.md).
-- Evidence is trusted and not signed. Whoever can write to the store can claim a success. Give that right to people and trusted jobs only. See [CI and sharing](skills/notaro/references/ci.md).
-
-## More
-
-- [Configuration](skills/notaro/references/configuration.md), [CI and sharing](skills/notaro/references/ci.md), [own inputs and stores](skills/notaro/references/providers.md), [measuring the impact](skills/notaro/references/measuring.md), [troubleshooting](skills/notaro/references/troubleshooting.md)
+- [Installation](docs/installation.md)
+- [Configuration](skills/notaro/references/configuration.md)
+- [CI and sharing](skills/notaro/references/ci.md)
+- [.NET tests](skills/notaro/references/dotnet.md)
+- [Custom inputs and stores](skills/notaro/references/providers.md)
+- [Measuring the impact](skills/notaro/references/measuring.md)
+- [Troubleshooting](skills/notaro/references/troubleshooting.md)
 - [Agent skill](skills/notaro/SKILL.md) for coding agents that use Notaro
-- [Design](docs/design.md), [acceptance scenarios](docs/acceptance.md), [contributing](CONTRIBUTING.md), [security](SECURITY.md)
+
+For contributors: [design](docs/design.md), [acceptance scenarios](docs/acceptance.md), [contributing](CONTRIBUTING.md) and [security](SECURITY.md).
