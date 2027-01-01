@@ -9,8 +9,10 @@ on:
 permissions:
   contents: read
 
+# A waiting run is replaced by a newer one of its group. Every push has its own group, because a push that changes
+# only documentation must not replace the validation of the code before it.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -29,8 +31,17 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      # The classifier of the base decides, so a change to the classifier cannot exempt itself. Without one, everything runs.
       - id: scope
-        run: python3 .github/workflows/scripts/ci-scope.py
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n $BASE ]] && git show "$BASE:.github/workflows/scripts/ci-scope.py" > "$RUNNER_TEMP/ci-scope.py"; then
+            python3 "$RUNNER_TEMP/ci-scope.py"
+          else
+            echo "No classifier in the base: full CI required"
+            echo "full=true" >> "$GITHUB_OUTPUT"
+          fi
 
   lint:
     needs: scope
