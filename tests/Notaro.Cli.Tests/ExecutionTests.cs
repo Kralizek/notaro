@@ -9,7 +9,7 @@ namespace Notaro.Cli.Tests;
 /// <summary>Behavior of the built executable around a wrapped command.</summary>
 [Parallelizable(ParallelScope.All)]
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
-public sealed class ExecutionTests : IDisposable
+public sealed partial class ExecutionTests : IDisposable
 {
     private static readonly string[] s_none = [];
     private readonly CliSandbox _cli = new();
@@ -302,5 +302,9 @@ public sealed class ExecutionTests : IDisposable
 
     /// <summary>Windows can send only Ctrl+Break to one process, and it reaches everything that the process started as well.</summary>
     private static void Cancel(Process process, PosixSignal signal)
-        => Assert.That(process.Signal(OperatingSystem.IsWindows() ? PosixSignal.SIGQUIT : signal), Is.True);
+        => Assert.That(OperatingSystem.IsWindows() ? SendConsoleEvent(1, process.Id) : process.Signal(signal), Is.True);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "GenerateConsoleCtrlEvent")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SendConsoleEvent(int kind, int group);
 }
