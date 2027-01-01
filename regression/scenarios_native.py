@@ -627,12 +627,16 @@ def retries_and_hang_dumps(tools, sdk, platform):
 @scenario("E08")
 def interrupted(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
-        w.project("A").project("B", "mstest").solution("All", "A", "B").commit()
+        w.project("A").project("B", "mstest").solution("All", "A", "B")
+        if platform == "mtp":
+            with_extensions(w)
+        w.commit()
         w.test("All.slnx")
         before = w.evidence()
-        for prefix in ([], [tools.notaro, "run", "--force", "--"]):
+        wrapper = [tools.notaro, "run", "--force", "--"]
+        for prefix, options in ([], []), (wrapper, []), *([([], ["--report-trx"]), (wrapper, ["--report-trx"])] if platform == "mtp" else []):
             environment = w.env | {"PROBE_A": "hang", "NOTARO_FORCE": "true"}
-            process = subprocess.Popen([str(c) for c in [*prefix, *w.test_command("All.slnx")]], cwd=w.root, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **system.SESSION)
+            process = subprocess.Popen([str(c) for c in [*prefix, *w.test_command("All.slnx", *options)]], cwd=w.root, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **system.SESSION)
             deadline = time.monotonic() + 90
             while not any(d.name.startswith("A@") for d in w.markers.iterdir()) and time.monotonic() < deadline:
                 time.sleep(0.1)
