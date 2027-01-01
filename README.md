@@ -2,15 +2,33 @@
 
 **Validate once. Verify anywhere.**
 
-Notaro records that a validation succeeded, and for which exact inputs. When the same validation is due again for the same inputs, on your machine, a colleague's or in CI, it reuses that evidence instead of running it again. It works with any command, and per test project with `dotnet test`.
+Notaro avoids repeating successful validations: tests, linting, formatting checks, static analysis, and infrastructure checks. It records which inputs a command succeeded with, and reuses that evidence when the same validation is due again on your machine, a colleague's machine, or in CI.
+
+Notaro is language- and toolchain-independent. Use your existing commands; no application changes or integration packages are needed for generic validation.
 
 ```sh
-notaro run -- dotnet format --verify-no-changes   # runs, and records the success
-notaro run -- dotnet format --verify-no-changes   # nothing changed: reused, not executed
-notaro verify -- dotnet format --verify-no-changes  # only checks: exit code 0 or 1, never runs anything
+notaro run -- npm run lint       # execute and record success
+notaro run -- npm run lint       # matching evidence: skip execution
+notaro verify -- npm run lint    # check evidence only; never execute the command
 ```
 
-It prefers fresh work over false evidence: whatever it cannot prove runs normally and records nothing.
+## Works with your existing tools
+
+| Ecosystem | Example validation |
+| --- | --- |
+| JavaScript / TypeScript (Node.js) | `notaro run -- npm run lint` |
+| Deno | `notaro run -- deno test` |
+| Python | `notaro run -- ruff check .` |
+| Go | `notaro run -- go vet ./...` |
+| Rust | `notaro run -- cargo clippy --all-targets -- -D warnings` |
+| Terraform | `notaro run -- terraform validate` |
+| .NET | `notaro run -- dotnet test` |
+
+These are examples, not required tools or special adapters. Install the necessary tooling and prepare dependencies as you normally would. For example, initialize Terraform before validation.
+
+Run a self-contained validation locally, then share the evidence with `notaro publish`. In CI, `notaro refresh` retrieves it so the same command can reuse matching evidence without repeating the work.
+
+A generic attestation records a successful exit for the configured inputs; it does not prove that every internal check ran or restore files produced by the command. Declare inputs that affect the outcome, and keep artifact-producing steps (when their outputs are needed) and checks against changing external data outside reuse.
 
 ## Install
 
