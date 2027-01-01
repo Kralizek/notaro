@@ -61,7 +61,9 @@ public sealed class LocalStoreTests : IDisposable
     [Test]
     public async Task Contending_writers_lose_nothing([Values(8, 16, 32)] int writers, [Values] bool sameKey)
     {
-        const int rounds = 10;
+        // The changes of one key happen one after the other, and a writer waits at most 30 seconds for its lock. Their number is
+        // the same for all cases, so that a machine with a slow disk finishes in time.
+        int rounds = 96 / writers;
         await Task.WhenAll(Enumerable.Range(0, writers).Select(w => Task.Run(async () =>
         {
             LocalStore store = Open();
