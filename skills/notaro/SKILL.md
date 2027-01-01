@@ -1,6 +1,6 @@
 ---
 name: notaro
-description: Avoid repeating validations (tests, lint, format checks, analyses) that already succeeded with the same inputs, using the notaro command and the Notaro packages for dotnet test. Use when a repository contains notaro.yaml or references Notaro packages, when asked to add Notaro, share validation evidence, write a Notaro provider, or explain why a validation did or did not run.
+description: Avoid repeating validations (tests, lint, format checks, analyses) that already succeeded with the same inputs, using the notaro command and the Notaro packages for dotnet test. Use when a repository contains notaro.yaml or references Notaro packages, when asked to add Notaro, share validation evidence, write a Notaro provider, measure whether Notaro would pay off in the user's repository, or explain why a validation did or did not run.
 ---
 
 # Using Notaro
@@ -47,7 +47,7 @@ Use `--format json` to decide something in a program; it is the only standard ou
 - Never make an input less precise, or remove one, just to get a hit.
 - Do not run `notaro publish` unless the user or the repository's rules allow sharing. Never give a job that runs untrusted code permission to publish.
 - Use `--force` when you need files that the command creates, or when the user asks for a real run. Reuse restores nothing.
-- Do not wrap a command that already runs `notaro run`, and do not add `--no-build` or test filters to evidence runs: they never give evidence.
+- Do not wrap a command that already runs `notaro run`, and do not add `--no-build` or test filters to evidence runs. With the .NET packages they never give evidence. Without them they do, and after a reused build `--no-build` tests whatever was built last: the evidence can be **false**.
 
 ## Read when needed
 
@@ -55,4 +55,5 @@ Use `--format json` to decide something in a program; it is the only standard ou
 - [.NET tests](references/dotnet.md): packages, solution hook, opt-outs
 - [CI and sharing](references/ci.md): publishing, read-only jobs, trust
 - [Providers](references/providers.md): own inputs and stores
+- [Measuring the impact](references/measuring.md): rehearse local run to CI, and replay the repository's own commits, to decide whether to adopt Notaro
 - [Troubleshooting](references/troubleshooting.md): unexpected runs, diagnostics, recovery
