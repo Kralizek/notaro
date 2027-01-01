@@ -50,7 +50,7 @@ Use the same version of all packages and of `notaro`. Without step 3, a plain `d
 
 - `dotnet test` reuses and records per project. It never fails because of Notaro.
 - `notaro run -- dotnet test` does the same, adds the report and exit codes, and records which projects belong to the command. If all of them have evidence next time, it does not even start: see [whole commands](configuration.md#reuse-of-whole-commands). Both use the same evidence.
-- A skipped command builds nothing. If a later step needs the build, such as `dotnet publish --no-build`, build in a step of its own without Notaro, or use plain `dotnet test`.
+- A skipped command builds nothing. If a later step needs the build, such as `dotnet publish --no-build`, build in a step of its own without Notaro, or use plain `dotnet test`. Neither does it restore or audit: [run that separately](ci.md#checks-that-must-run-every-time) in CI.
 
 ## Properties and variables
 
