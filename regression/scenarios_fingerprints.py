@@ -134,6 +134,41 @@ def platform_is_an_explicit_input(tools):
         return {"withPlatform": explicit, "withoutPlatform": without}
 
 
+unit("A04", "Notaro.Engine.Tests", "Selected_variables_match_the_golden_vectors", "An_exact_name_is_found_as_the_system_finds_it", "Values_that_cannot_be_told_apart_are_rejected_without_revealing_them")
+
+
+@generic("A04")
+def environment_is_an_explicit_input(tools):
+    with Shell(tools) as w:
+        def seen(names, environment=None, **settings):
+            (w.root / "notaro.yaml").unlink(missing_ok=True)
+            r = w.notaro("run", "--config", configuration(names, **settings), "--root", w.root, env=environment, command=["git", "--version"])
+            expect("secret" in json.dumps(r.report) + "".join(p.read_text() for p in w.envelopes()), False, "no value is reported or stored", r)
+            return r.report["validation"].get("fingerprint") if r.exit_code == 0 else codes(r)
+
+        def configuration(names, **settings):
+            path = w.base / "notaro.yaml"
+            path.write_text(json.dumps({"version": 1, "root": True, "inputs": {"source": {"kind": "git"}, "environment": {"kind": "environment", "settings": {"variables": names} | settings}}, "store": {"kind": "git"}}))
+            return path
+
+        both = ["Region", "Level"]
+        unset, set_ = seen(both), seen(both, {"Region": "secret-a"})
+        expect(len({unset, set_, seen(both, {"Region": "secret-b"}), seen(both, {"Region": ""})}), 4, "unset, empty and two values are different")
+        expect({seen(both, {"UNRELATED": "x"}), seen(both[::-1])}, {unset}, "other variables and the order of the list do not count")
+        # Another spelling is another variable, except on Windows, where the system itself finds it.
+        expect(seen(both, {"REGION": "secret-a"}), set_ if system.WINDOWS else unset, "exact names")
+        folded = seen(both, {"Region": "secret-a"}, ignoreCase=True)
+        expect({seen(both, {"REGION": "secret-a"}, ignoreCase=True), seen(["level", "REGION"], {"region": "secret-a"}, ignoreCase=True)}, {folded}, "every spelling is the same")
+        expect(folded in (set_, seen(both, {"Region": "SECRET-A"}, ignoreCase=True)), False, "values are compared exactly")
+        if not system.WINDOWS:  # An environment there cannot normally hold both.
+            expect(seen(both, {"Region": "secret-a", "REGION": "secret-a"}, ignoreCase=True), folded, "several spellings with one value")
+            expect(seen(both, {"Region": "secret-a", "REGION": "secret-b"}, ignoreCase=True), ["input.failed"], "several spellings with different values")
+        for names, settings in (([], {}), (["A", "A"], {}), (["A=B"], {}), (["NOTARO_FORCE"], {}), (["A", "a"], {"ignoreCase": True})):
+            expect(seen(names, **settings), ["configuration.invalid"], f"{names} {settings}")
+        # Another job compares this between systems.
+        return {"environment": folded}
+
+
 @generic("A04")
 def provider_version_is_not_evidence(tools):
     with Shell(tools) as w:

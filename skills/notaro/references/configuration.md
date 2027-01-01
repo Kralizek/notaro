@@ -23,6 +23,7 @@ The file is found from the current directory upwards, and its folder is the work
 | `git` | Every tracked file, even if `.gitignore` names it, and every other file that is not ignored, as it is on disk |
 | `filesystem` | Every file below the root. Leave out folders with `settings.exclude: [bin, obj]` |
 | `platform` | Operating system and architecture |
+| `environment` | The values of the environment variables that you name |
 | `executable` | The exact standard output of a command |
 | `plugin`, `service` | Any value from a [provider](providers.md) |
 
@@ -37,13 +38,15 @@ inputs:
     settings:
       command: [dotnet, --version]
       workingDirectory: root
-  region:
-    kind: executable
+  environment:
+    kind: environment
     settings:
-      command: [sh, -c, 'printf %s "${REGION-eu}"']
+      variables: [REGION, Configuration]
+      ignoreCase: true
 ```
 
-Here `eu` is what the validator assumes without the variable, so both cases are equal. With a plain `$REGION`, unset and empty are equal, but unset and an explicit `eu` are not.
+- Unset and empty are different values. If the validator assumes `eu` without `REGION`, set it to `eu` everywhere, or print the effective value with an `executable` input: `[sh, -c, 'printf %s "${REGION-eu}"']`.
+- `ignoreCase` is off by default. Turn it on for variables whose reader ignores the case of names, as MSBuild does: then `CONFIGURATION=Release` counts like `Configuration=Release`. Values are always compared exactly. Two spellings with different values are an error.
 
 - `workingDirectory` is `config` (default, the folder of `notaro.yaml`), `root` or `current`. Use `root` for everything that depends on the checkout, such as an SDK selected by `global.json`.
 - The output must be the same every time for the same situation. A timestamp prevents all reuse.

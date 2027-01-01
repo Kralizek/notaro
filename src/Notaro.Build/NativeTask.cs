@@ -1,5 +1,8 @@
 using Microsoft.Build.Framework;
 
+using Notaro.Configuration;
+using Notaro.Invocations;
+
 using MSBuildTask = Microsoft.Build.Utilities.Task;
 
 namespace Notaro.Build;
@@ -17,6 +20,9 @@ public abstract class NativeTask : MSBuildTask
     /// <summary>Under <c>dotnet watch</c>, a session does not end with a build.</summary>
     private protected static bool IsWatching => Environment.GetEnvironmentVariable("DOTNET_WATCH") == "1";
 
+    /// <summary>In SDK 11, one process builds for one command after another.</summary>
+    internal static bool IsServer { get; } = Environment.GetCommandLineArgs().Any(static a => a.TrimStart('-', '/').ToUpperInvariant() is "NODEMODE:8" or "NODEMODE:OUTOFPROCSERVERNODE");
+
     public sealed override bool Execute()
     {
         try
@@ -31,6 +37,14 @@ public abstract class NativeTask : MSBuildTask
         }
 
         return true;
+    }
+
+    /// <summary>True when variables are inputs, so the build must be proven to use the observed values.</summary>
+    private protected bool UsesEnvironment()
+    {
+        WorkspaceConfiguration configuration = InvocationDescriptor.FromEnvironment() is { } invocation
+            ? ConfigurationResolver.Resolve(invocation.WorkingDirectory, invocation.ConfigurationPath, invocation.Root) : ConfigurationResolver.Resolve(StartupDirectory);
+        return configuration.Inputs.Values.Any(static i => i.Kind == "environment");
     }
 
     private protected abstract Task RunAsync();

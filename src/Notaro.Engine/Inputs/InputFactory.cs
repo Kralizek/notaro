@@ -25,12 +25,15 @@ internal static class InputFactory
                 return new NamedInput(name, new GitInput(configuration.Root), DependsOnValidation: false);
             case "filesystem":
                 ConfigurationReader.Allow(declaration.Settings, where + ".", "exclude");
-                ImmutableArray<string> exclude = declaration.Settings.Optional("exclude") is null ? []
-                    : [.. declaration.Settings.RequiredArray("exclude", Code).Select(static e => e.ValueKind == JsonValueKind.String ? e.GetString()! : throw new NotaroException(Code, "Exclusions must be strings."))];
+                ImmutableArray<string> exclude = declaration.Settings.Optional("exclude") is null ? [] : ReadStrings(declaration.Settings, "exclude", where);
                 return new NamedInput(name, new FilesystemInput(configuration.Root, exclude), DependsOnValidation: false);
             case "platform":
                 ConfigurationReader.Allow(declaration.Settings, where + ".");
                 return new NamedInput(name, new PlatformInput(), DependsOnValidation: false);
+            case "environment":
+                ConfigurationReader.Allow(declaration.Settings, where + ".", "variables", "ignoreCase");
+                return new NamedInput(name, new EnvironmentInput(name, ReadStrings(declaration.Settings, "variables", where),
+                    declaration.Settings.Optional("ignoreCase") is not null && declaration.Settings.RequiredBoolean("ignoreCase", Code)), DependsOnValidation: false);
             case "executable":
                 (ImmutableArray<string> command, ProviderDirectory mode) = ReadProcess(declaration, where, allowCurrent: true);
                 return new NamedInput(name, new ExecutableInput(name, command, mode, scope.Paths), DependsOnValidation: mode == ProviderDirectory.Current);
@@ -44,6 +47,9 @@ internal static class InputFactory
                 throw new NotaroException(Code, $"'inputs.{name}' has the unknown kind '{declaration.Kind}'.");
         }
     }
+
+    private static ImmutableArray<string> ReadStrings(JsonElement settings, string property, string where)
+        => [.. settings.RequiredArray(property, Code).Select(e => e.ValueKind == JsonValueKind.String ? e.GetString()! : throw new NotaroException(Code, $"'{where}.{property}' must contain only strings."))];
 
     public static (ImmutableArray<string> Command, ProviderDirectory Mode) ReadProcess(ProviderDeclaration declaration, string where, bool allowCurrent)
     {

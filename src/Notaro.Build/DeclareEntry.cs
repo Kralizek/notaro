@@ -87,6 +87,12 @@ public sealed class DeclareEntry : NativeTask
             return NoBuild ? "'--no-build' does not show which inputs the tests were built from" : "'dotnet watch' is not supported";
         }
 
+        if (IsServer && UsesEnvironment())
+        {
+            // Its worker processes can keep the variables of an earlier command. Then the tests are built with other values than those observed here.
+            return "the MSBuild server may build with the environment variables of an earlier command. To use an 'environment' input, set DOTNET_CLI_USE_MSBUILD_SERVER=0";
+        }
+
         DotnetTestCommand? command = DotnetTestCommand.OfThisProcess ?? DotnetTestCommand.OfCorrelation(CorrelationId)
             ?? (NativeLink.HasInvocation && InvocationDescriptor.FromEnvironment() is { } invocation && IsSameDirectory(invocation.WorkingDirectory) ? DotnetTestCommand.OfInvocation(invocation.Arguments) : null);
         return command is not null ? command.IsEntry(Entry, StartupDirectory) ? null : "the project is only a part of what is built, and something may have been built before it"

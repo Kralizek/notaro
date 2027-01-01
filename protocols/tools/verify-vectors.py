@@ -66,6 +66,18 @@ def digest(value):
     return hashlib.sha256(canonical(value).encode()).hexdigest()
 
 
+def environment(vector):
+    """The contribution of an environment input on a system with case-sensitive names, or None when it is ambiguous."""
+    fold = (lambda s: "".join(chr(ord(c) + 32) if "A" <= c <= "Z" else c for c in s)) if vector["ignoreCase"] else str
+    variables = {}
+    for name in map(fold, vector["variables"]):
+        values = {value for present, value in vector["environment"].items() if fold(present) == name}
+        if len(values) > 1:
+            return None
+        variables[name] = values.pop() if values else None
+    return {"schema": "environment/1", "ignoreCase": vector["ignoreCase"], "variables": variables}
+
+
 def main():
     write, wrong, count = "--write" in sys.argv, [], 0
 
@@ -99,6 +111,9 @@ def main():
     for v in documents["fingerprints.json"]["aliases"]:
         definition = {key: v[key] for key in ("command", "directory", "optionalPrefixes")}
         expect(v, "identity", f"alias:{v['alias']}:sha256:{digest(definition)}")
+    for v in documents["fingerprints.json"]["environments"]:
+        contribution = environment(v)
+        expect(v, "digest", contribution and digest(contribution))
     if write:
         for name, content in documents.items():
             (VECTORS / name).write_text(json.dumps(content, indent=2) + "\n", "utf-8")

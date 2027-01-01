@@ -23,6 +23,7 @@
         "oneOf": [
           { "$ref": "#/$defs/plainInput" },
           { "$ref": "#/$defs/filesystemInput" },
+          { "$ref": "#/$defs/environmentInput" },
           { "$ref": "#/$defs/singleCallInput" },
           { "$ref": "#/$defs/service" }
         ]
@@ -76,6 +77,35 @@
           "type": "object",
           "additionalProperties": false,
           "properties": { "exclude": { "type": "array", "items": { "type": "string", "minLength": 1 } } }
+        }
+      }
+    },
+    "environmentInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "settings"],
+      "properties": {
+        "kind": { "const": "environment" },
+        "settings": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["variables"],
+          "properties": {
+            "variables": {
+              "description": "Names, in any order. No other variable counts.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^(?![Nn][Oo][Tt][Aa][Rr][Oo]_)[^=\\s\\u0000-\\u001f\\u007f-\\u009f]([^=\\u0000-\\u001f\\u007f-\\u009f]*[^=\\s\\u0000-\\u001f\\u007f-\\u009f])?$" }
+            },
+            "ignoreCase": {
+              "description": "Every spelling of a name is the same variable. Names must then be ASCII. They must not differ only in case either, which this schema cannot express.",
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "if": { "required": ["ignoreCase"], "properties": { "ignoreCase": { "const": true } } },
+          "then": { "properties": { "variables": { "items": { "pattern": "^[\\u0020-\\u007e]+$" } } } }
         }
       }
     },

@@ -29,7 +29,7 @@ internal sealed class UserNotes(string session) : NoteWriter(session)
             Directory.CreateDirectory(Folder);
             AppDomain.CurrentDomain.ProcessExit += (_, _) => Print();
         }
-        else if (engine is not null && Environment.GetCommandLineArgs().Any(static a => a.TrimStart('-', '/').Equals("nodemode:8", StringComparison.OrdinalIgnoreCase)))
+        else if (engine is not null && NativeTask.IsServer)
         {
             // The MSBuild server forwards its console to the client until the build has ended.
             Directory.CreateDirectory(Folder);
