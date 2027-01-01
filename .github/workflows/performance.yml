@@ -1,0 +1,107 @@
+name: Performance
+
+# F04 and F05 characterize performance on isolated runners; no publishing or release gate.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to measure (empty uses the dispatched revision)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  resolve:
+    name: Resolve measured revision
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  measurements:
+    name: Measure on ${{ matrix.os }}
+    needs: resolve
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.405
+            11.0.101
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.10
+      - if: runner.os == 'Windows'
+        run: pip install pywinpty==3.0.2
+      - if: runner.os == 'macOS'
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      # The harness builds the packages and Native AOT executable at this exact revision,
+      # then runs the measurements sequentially, without other acceptance work on its runner.
+      - run: python regression/run.py --jobs 3 --output result.json --shard measurements
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: performance ${{ matrix.os }}
+          path: result.json
+          if-no-files-found: error
+
+  report:
+    name: Compare measurements
+    if: ${{ !cancelled() && needs.resolve.result == 'success' }}
+    needs: [resolve, measurements]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # The reporting script belongs to the workflow revision, even when measuring an older commit.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          path: measured-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: performance *
+          path: results
+      - name: Summarize
+        env:
+          MEASURED_SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          status=0
+          python3 .github/workflows/scripts/performance-report.py results "$MEASURED_SHA" measured-source/regression/coverage.txt > performance.md || status=$?
+          cat performance.md >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: performance-report
+          path: performance.md
+          if-no-files-found: error

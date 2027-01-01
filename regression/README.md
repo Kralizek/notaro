@@ -15,7 +15,7 @@ It needs Python 3.11, Git, Deno, Docker and both .NET SDKs that `harness.py` pin
 - A test proves its execution with a marker file. No test report and no Notaro report is trusted for that.
 - What differs between operating systems is in `system.py`. A case that one of them cannot show names it in `not_on` with the reason. That is part of `coverage.txt`, and the run prints it.
 - `coverage.txt` lists every required case. A run fails if the registered cases differ from it, so a lost one cannot look like a success. After an intended change, run `run.py --write-coverage` and review the difference.
-- `--shard NAME` runs one part of a gate. CI and the release run all of them; only a release includes `measurements`. `test_run.py` tests the gate itself.
+- `--shard NAME` runs one part of a gate. PR regression and release run the functional shards `engine`, `sdk10` and `sdk11`. F04 and F05 run separately via `--shard measurements` (Actions → Performance). `test_run.py` tests the gate itself.
 - `demonstrated_by_named_tests_of_...` stands for repository tests that show a scenario, for example fault injection. The case fails if one of them is missing or did not pass.
 - `providers/` holds an input and a store in Python, TypeScript and, for Windows, Go, written against the published contracts only.
 - F04 and F05 report measurements without thresholds. F04 has the median of three runs per route: without Notaro, and with every combination of generic, native, wrapped, cold, warm, mixed, forced and `--no-build`. Their projects are trivial, so they show overhead and not savings.

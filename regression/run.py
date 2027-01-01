@@ -2,7 +2,7 @@
 """Runs acceptance scenarios with the real packages and executable, and reports each by its ID.
 
 run.py [--jobs N] [--sdk VERSION]... [--tools FOLDER] [--output FILE] [SCENARIO-ID or prefix]...
-run.py --shard NAME        one part of a release gate: exactly the cases that coverage.txt requires of it
+run.py --shard NAME        one functional or measurement shard: exactly the cases that coverage.txt requires of it
 run.py --write-coverage    after adding, renaming or removing a case on purpose
 """
 import argparse, concurrent.futures, importlib, json, os, pathlib, platform, re, subprocess, sys, tempfile, time, traceback
@@ -14,7 +14,7 @@ SCENARIOS, EXCEPTIONS, MEASUREMENTS = [], {}, ("F04", "F05")
 COVERAGE = pathlib.Path(__file__).with_name("coverage.txt")
 KNOWN = [f"{group}{i:02}" for group, count in {"A": 8, "B": 13, "C": 10, "D": 7, "E": 10, "F": 6}.items() for i in range(1, count + 1)]
 DEFERRED = {"F06": "a separate trial in a real repository, see #34 and #35"}
-# What each job of a gate must run. Pull requests leave out the measurements, a release does not.
+# What each job of a gate must run. Pull requests and releases run functional shards; the manual Performance workflow runs measurements.
 NATIVE = lambda sdk: lambda c: c[0][0] in "BE" and c[2] == sdk
 SHARDS = {
     "engine": lambda c: c[0][0] in "ABCD" and c[2] not in SDKS or c[0] in ("F01", "F02", "F03"),
