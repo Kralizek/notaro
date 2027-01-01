@@ -48,3 +48,5 @@ As in MinimalOpenAPI, a release is reported in its notes, which contain the chan
 F04 and F05 are independent performance measurements, not release gates. Use Actions → **Performance** to build and measure a selected source ref (branch, tag or commit) on all four supported runners. It produces raw JSON and a cross-platform report without publishing anything. The release report explicitly distinguishes these from functional acceptance; F06 remains a separate real-repository trial.
 
 The first stable release is `1.0.0` with every bump, because no earlier stable tag exists. Until then, the channel `alpha` gives `1.0.0-alpha.1`, `1.0.0-alpha.2` and so on. The changelog of these prereleases is the section `## Unreleased`.
+
+After the first stable release, the workflow refuses prereleases until [#76](https://github.com/Kralizek/notaro/issues/76) is solved: they would take over the tags `latest` and `1` of the Dev Container Feature.
