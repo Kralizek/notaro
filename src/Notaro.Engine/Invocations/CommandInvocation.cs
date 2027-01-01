@@ -36,7 +36,7 @@ internal static class CommandInvocation
 {
     private static readonly TimeSpan s_cleanup = TimeSpan.FromSeconds(5);
 
-    private sealed record Opened(ResolvedCommand Command, NotaroEngine Engine, InputSet Inputs, string Attester);
+    private sealed record Opened(ResolvedCommand Command, NotaroEngine Engine, InputSet Inputs, Func<CancellationToken, Task<string>> Attester);
 
     public static Task<InvocationReport> VerifyAsync(CommandOptions options, CancellationToken cancellationToken)
     {
@@ -68,12 +68,12 @@ internal static class CommandInvocation
             var validation = new Validation(command.Identity);
             var context = new ValidationContext(command.Directory);
 
-            // Started together, both usually share one observation of the workspace.
-            Task<InputSet.SharedInputs>? sharing = opened.Inputs.IsShareable ? opened.Inputs.ObserveSharedAsync(cancellationToken) : null;
+            // The verification and the parts of the command use the same observation of the workspace.
+            Task<InputSet.SharedInputs> snapshot = opened.Inputs.ObserveSharedAsync(cancellationToken);
             VerificationResult verification = options.Force
-                ? await engine.ObserveAsync(validation, context, cancellationToken).ConfigureAwait(false)
-                : await engine.VerifyAsync(validation, context, cancellationToken).ConfigureAwait(false);
-            InputSet.SharedInputs? shared = sharing is null ? null : await sharing.ConfigureAwait(false);
+                ? await engine.ObserveAsync(validation, context, snapshot, cancellationToken).ConfigureAwait(false)
+                : await engine.VerifyAsync(validation, context, snapshot, cancellationToken).ConfigureAwait(false);
+            InputSet.SharedInputs? shared = opened.Inputs.IsShareable ? await snapshot.ConfigureAwait(false) : null;
             (ValidationNode node, bool admissible) = Evaluate(session, command, verification, options.Force);
             report = report with { Policy = command.Integration, Validation = node };
             if (admissible)
@@ -83,13 +83,14 @@ internal static class CommandInvocation
                 return report with { Validation = node };
             }
 
+            string attester = await opened.Attester(cancellationToken).ConfigureAwait(false);
             var coordinator = new InvocationCoordinator(engine, opened.Inputs, shared, options.Force, session.Events, session.Diagnostics);
             ChildResult? child = null;
             ICoordinatorEndpoint endpoint = await host.ListenAsync(coordinator, cancellationToken).ConfigureAwait(false);
             await using (endpoint.ConfigureAwait(false))
             {
                 string directory = command.Directory.ToPhysical(configuration.Root);
-                var descriptor = new InvocationDescriptor(endpoint.Descriptor, configuration.Root, configuration.ConfigurationPath, directory, options.Arguments, options.Force, opened.Attester);
+                var descriptor = new InvocationDescriptor(endpoint.Descriptor, configuration.Root, configuration.ConfigurationPath, directory, options.Arguments, options.Force, attester);
                 try
                 {
                     child = await host.RunAsync(options.Arguments, directory, new Dictionary<string, string> { [InvocationDescriptor.Variable] = descriptor.Write() }, cancellationToken).ConfigureAwait(false);
@@ -251,7 +252,9 @@ internal static class CommandInvocation
         ResolvedCommand command = CommandResolver.Resolve(configuration, options.Arguments, directory, options.Alias, options.Integration);
         InputSet inputs = InputFactory.Create(configuration, scope);
         IValidationStore store = await StoreFactory.CreateAsync(configuration, scope, cancellationToken).ConfigureAwait(false);
-        string attester = await Attester.ResolveAsync(configuration.Root, cancellationToken).ConfigureAwait(false);
+        // A hit needs no name. An execution asks for it before the command starts, which could change it.
+        Task<string>? name = null;
+        Func<CancellationToken, Task<string>> attester = token => name ??= Attester.ResolveAsync(configuration.Root, token);
         return new Opened(command, new NotaroEngine(inputs, store, attester), inputs, attester);
     }
 

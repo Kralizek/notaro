@@ -5,19 +5,32 @@ using Notaro.Inputs;
 namespace Notaro;
 
 /// <summary>Verifies and records evidence. It never executes a validator.</summary>
-internal sealed class NotaroEngine(InputSet inputs, IValidationStore store, string attester, TimeProvider? time = null) : INotaro
+/// <param name="attester">Asked only for new evidence, because finding the name can take a process.</param>
+internal sealed class NotaroEngine(InputSet inputs, IValidationStore store, Func<CancellationToken, Task<string>> attester, TimeProvider? time = null) : INotaro
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
-    public async Task<VerificationResult> VerifyAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken)
-        => await ConfirmAsync((await VerifyAsync([(validation, context)], [], inputs.ObserveSharedAsync(cancellationToken), recursive: true, cancellationToken).ConfigureAwait(false))[0], cancellationToken).ConfigureAwait(false);
+    public NotaroEngine(InputSet inputs, IValidationStore store, string attester)
+        : this(inputs, store, _ => Task.FromResult(attester))
+    {
+    }
+
+    public Task<VerificationResult> VerifyAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken)
+        => VerifyAsync(validation, context, inputs.ObserveSharedAsync(cancellationToken), cancellationToken);
+
+    /// <param name="snapshot">An observation that was started for this verification. The caller also needs it for something else.</param>
+    public async Task<VerificationResult> VerifyAsync(Validation validation, ValidationContext context, Task<InputSet.SharedInputs> snapshot, CancellationToken cancellationToken)
+        => await ConfirmAsync((await VerifyAsync([(validation, context)], [], snapshot, recursive: true, cancellationToken).ConfigureAwait(false))[0], cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Observes the inputs and the store revision without evaluating a composition. A forced execution needs no more, and
     /// must be able to replace a composition that cannot be evaluated.
     /// </summary>
-    public async Task<VerificationResult> ObserveAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken)
-        => (await VerifyAsync([(validation, context)], [], inputs.ObserveSharedAsync(cancellationToken), recursive: false, cancellationToken).ConfigureAwait(false))[0];
+    public Task<VerificationResult> ObserveAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken)
+        => ObserveAsync(validation, context, inputs.ObserveSharedAsync(cancellationToken), cancellationToken);
+
+    public async Task<VerificationResult> ObserveAsync(Validation validation, ValidationContext context, Task<InputSet.SharedInputs> snapshot, CancellationToken cancellationToken)
+        => (await VerifyAsync([(validation, context)], [], snapshot, recursive: false, cancellationToken).ConfigureAwait(false))[0];
 
     /// <summary>Verifies against inputs that were observed earlier, before a build could change them.</summary>
     public async Task<VerificationResult> VerifyAsync(Validation validation, ValidationContext context, InputObservation captured, bool recursive, CancellationToken cancellationToken)
@@ -79,7 +92,7 @@ internal sealed class NotaroEngine(InputSet inputs, IValidationStore store, stri
         {
             Validation = verification.Validation.Identity,
             Fingerprint = verification.Fingerprint,
-            Attester = attester,
+            Attester = await attester(cancellationToken).ConfigureAwait(false),
             ExecutedAt = _time.GetUtcNow(),
             Providers = verification.Providers,
             Data = success.Data,
