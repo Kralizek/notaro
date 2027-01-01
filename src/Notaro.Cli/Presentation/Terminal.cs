@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
@@ -37,7 +38,7 @@ internal sealed class Terminal(TextWriter output, TextWriter error)
     {
         if (json)
         {
-            output.WriteLine(report.ToJson().ToJsonString(s_json));
+            output.WriteLine(ToAscii(report.ToJson().ToJsonString(s_json)));
             output.Flush();
             return;
         }
@@ -58,6 +59,21 @@ internal sealed class Terminal(TextWriter output, TextWriter error)
             string scope = about.Length == 0 ? "" : $" [{string.Join(", ", about)}]";
             _error.MarkupLine($"[{color}]{InvocationReport.Name(severity)}[/] {Markup.Escape($"{code}: {message}{scope}")}");
         }
+    }
+
+    /// <summary>
+    /// Standard output has the encoding of the console, which on Windows is rarely UTF-8, and the reader may expect another one.
+    /// ASCII is the same in all of them. Anything else occurs only within JSON strings, where it can be escaped.
+    /// </summary>
+    private static string ToAscii(string json)
+    {
+        var ascii = new StringBuilder(json.Length);
+        foreach (char c in json)
+        {
+            _ = char.IsAscii(c) ? ascii.Append(c) : ascii.Append(CultureInfo.InvariantCulture, $"\\u{(int)c:x4}");
+        }
+
+        return ascii.ToString();
     }
 
     private static void WriteSummary(IAnsiConsole console, InvocationReport report)
