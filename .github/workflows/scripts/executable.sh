@@ -8,7 +8,7 @@ version=$1 output=$(realpath -m "$2")
 case $(uname -sm) in
   "Linux x86_64") runtime=linux-x64 ;;
   "Linux aarch64") runtime=linux-arm64 ;;
-  MINGW64*x86_64) runtime=win-x64 ;;
+  MINGW64*x86_64 | MSYS*x86_64) runtime=win-x64 ;;
   *) echo "There is no executable for $(uname -sm)." >&2; exit 1 ;;
 esac
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
