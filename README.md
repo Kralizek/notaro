@@ -36,6 +36,6 @@ The executable needs no .NET. It supports Linux x64 and arm64 with glibc and Ope
 
 ## More
 
-- [Configuration](skills/notaro/references/configuration.md), [CI and sharing](skills/notaro/references/ci.md), [own inputs and stores](skills/notaro/references/providers.md), [troubleshooting](skills/notaro/references/troubleshooting.md)
+- [Configuration](skills/notaro/references/configuration.md), [CI and sharing](skills/notaro/references/ci.md), [own inputs and stores](skills/notaro/references/providers.md), [measuring the impact](skills/notaro/references/measuring.md), [troubleshooting](skills/notaro/references/troubleshooting.md)
 - [Agent skill](skills/notaro/SKILL.md) for coding agents that use Notaro
 - [Design](docs/design.md), [acceptance scenarios](docs/acceptance.md), [contributing](CONTRIBUTING.md), [security](SECURITY.md)

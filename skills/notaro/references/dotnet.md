@@ -43,7 +43,7 @@ Use the same version of all packages and of `notaro`. Without step 3, a plain `d
 | Setting | Effect |
 | --- | --- |
 | `NotaroAttestationEnabled=false` (MSBuild) | The project always runs. Use it for tests that depend on things that are not inputs |
-| `NotaroAllowSkippedTests=true` (MSBuild) | A success counts although tests were skipped, if at least one test passed. Without it, one skipped test prevents evidence |
+| `NotaroAllowSkippedTests=true` (MSBuild) | A success counts although tests were skipped, if at least one test passed. Without it, one skipped test prevents evidence. Use it only if the reason for the skip is an [input](configuration.md#inputs): otherwise a success where tests were skipped also counts where they would run and fail |
 | `NOTARO_FORCE=true` (environment) | Every project runs. Under `notaro run`, only if it is set for `notaro run` itself |
 
 With `notaro run`, the outer command alone decides about force, and it reads the variable when it starts. If a wrapped script sets `NOTARO_FORCE=true` for its own `dotnet test`, that has **no effect and gives no warning**: projects with evidence are still reused. Force the whole command instead:
