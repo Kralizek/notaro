@@ -89,7 +89,7 @@ Repeat it for a few commits, and for the situations that occur here. The table d
 | Another operating system or architecture, `platform` not declared | Hit, if the files are the same byte for byte, with the same executable files, and all other inputs are equal. Correct only if the checks are portable. If the rehearsal cannot show it, report it as not tested |
 | The same, `platform` declared | Miss |
 | Another SDK version | `notaro run`: a **false hit**, unless the SDK is declared or pinned in `global.json`. Plain `dotnet test` with the packages: miss |
-| The developer used only plain `dotnet test`, CI uses `notaro run -- dotnet test` | Partial: CI starts the command and builds, and reuses each project |
+| The developer used only plain `dotnet test`, CI uses `notaro run -- dotnet test` | With the packages: CI starts the command and builds, and reuses each project. Without them: miss, because a plain `dotnet test` leaves no evidence |
 | The local run failed or skipped tests | Miss with the packages. Without them, skipped tests count as a success |
 
 For a wrapped command, the arguments must be the same in both places; an additional logger is another command. With the packages, a VSTest logger makes no difference for the projects, but it does for skipping the whole command. MTP with `--report-trx` currently runs every project and records nothing. Also, `--no-build` in CI prevents all reuse. A miss that only comes from a difference between the local and the CI command is the cheapest improvement: recommend one command for both.
