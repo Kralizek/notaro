@@ -12,7 +12,7 @@ using Notaro.Native;
 using Proto = Notaro.Protocols.Invocation.V1;
 
 // Takes the place of a test module in 'dotnet test':
-//   [--ignore-exit-code CODES] ENVELOPE COMMAND ARGUMENT... --notaro-end ARGUMENT-OF-THE-SDK...
+//   [--ignore-exit-code CODES] ENVELOPE DIGEST COMMAND ARGUMENT... --notaro-end ARGUMENT-OF-THE-SDK...
 // It starts the module unchanged, or answers the SDK in its place when evidence replaces the execution.
 if (args[0] == "--ignore-exit-code")
 {
@@ -22,7 +22,7 @@ if (args[0] == "--ignore-exit-code")
 
 ModuleEnvelope envelope = ModuleEnvelope.Read(args[0]);
 int end = Array.LastIndexOf(args, "--notaro-end");
-string[] own = args[2..end], appended = args[(end + 1)..];
+string[] own = args[3..end], appended = args[(end + 1)..];
 var notes = new NoteWriter(envelope.Session);
 
 NativeLink? link = null;
@@ -34,8 +34,13 @@ if (envelope.TakesPart)
         link = await NativeLink.OpenAsync(envelope.StartupDirectory);
         link.Restore(envelope.Part);
         string? foreign = SdkArguments.FindForeign(appended);
-        IEnumerable<Diagnostic> reasons = [.. envelope.Diagnostics, .. foreign is null || envelope.Partial || !envelope.Part.Part.AttestationEnabled ? [] : new[] { DotnetDiagnostics.Partial(foreign) }];
-        begun = await link.BeginAsync(envelope.Part.PartId, envelope.Part.Part, envelope.Partial || foreign is not null, envelope.ReuseAllowed, envelope.EvidenceEligible, reasons);
+        bool isChanged = ModuleCommand.Digest([args[2], .. own]) != args[1];
+        Diagnostic? reason = envelope.Partial || !envelope.Part.Part.AttestationEnabled ? null
+            : foreign is not null ? DotnetDiagnostics.Partial(foreign)
+            : isChanged && envelope.EvidenceEligible ? DotnetDiagnostics.Changed
+            : null;
+        IEnumerable<Diagnostic> reasons = reason is null ? envelope.Diagnostics : envelope.Diagnostics.Append(reason);
+        begun = await link.BeginAsync(envelope.Part.PartId, envelope.Part.Part, envelope.Partial || foreign is not null, envelope.ReuseAllowed, envelope.EvidenceEligible && !isChanged, reasons);
         if (begun.Decision == Proto.ExecutionDecision.Reuse)
         {
             await link.CompleteAsync(new Proto.CompleteRequest { ExecutionId = begun.ExecutionId, Outcome = Proto.ExecutionOutcome.Reused, SuccessAttestationAllowed = false });
@@ -51,7 +56,7 @@ if (envelope.TakesPart)
 }
 
 string result = Path.Combine(envelope.Session, $"result-{Guid.NewGuid():N}.json");
-(int exitCode, int module) = await ModuleProcess.RunAsync(args[1], [.. own, .. appended], begun is null ? null : result);
+(int exitCode, int module) = await ModuleProcess.RunAsync(args[2], [.. own, .. appended], begun is null ? null : result);
 if (begun is not null)
 {
     try

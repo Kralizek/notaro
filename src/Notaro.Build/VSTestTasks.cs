@@ -98,8 +98,9 @@ public sealed class BeginVSTest : NativeTask
                 return;
             }
 
+            StartedSettings described = test.ToStartedSettings();
             string result = Path.Combine(NativeSession.CreateDirectory(Path.GetFileName(directory)), $"result-{Guid.NewGuid():N}.json");
-            var execution = new VSTestExecution(link, begun, result, test, notes);
+            var execution = new VSTestExecution(link, begun, result, test, described, notes);
 
             // MSBuild disposes it when the build ends. That is the only notice of a failed test run, because MSBuild runs no
             // later target of the project then. It waits for this before it reports the end of the build.
@@ -144,7 +145,7 @@ public sealed class CompleteVSTest : NativeTask
 }
 
 /// <summary>A test project that is being executed.</summary>
-internal sealed class VSTestExecution(NativeLink link, Proto.BeginResponse begun, string result, PartDescription test, UserNotes notes) : IDisposable
+internal sealed class VSTestExecution(NativeLink link, Proto.BeginResponse begun, string result, PartDescription test, StartedSettings described, UserNotes notes) : IDisposable
 {
     private int _concluded;
 
@@ -163,7 +164,19 @@ internal sealed class VSTestExecution(NativeLink link, Proto.BeginResponse begun
             {
                 var counts = TestCounts.Read(result);
                 Proto.CompleteRequest request = TestCounts.Conclude(begun.ExecutionId, counts, process, test.AllowSkippedTests);
-                await link.CompleteAsync(request, DotnetDiagnostics.AboutResult(begun, counts, request)).ConfigureAwait(false);
+                // A target that ran after the decision may have changed the settings. Without counts, nothing is concluded anyway.
+                bool isChanged = counts is not null && DotnetDiagnostics.IsEligible(begun) && StartedSettings.Read(result) != described;
+                if (isChanged)
+                {
+                    request.SuccessAttestationAllowed = false;
+                    if (request.Outcome == Proto.ExecutionOutcome.Failed)
+                    {
+                        // A failure would remove the evidence of settings that did not fail. This is the outcome that concludes nothing.
+                        request.Outcome = Proto.ExecutionOutcome.Aborted;
+                    }
+                }
+
+                await link.CompleteAsync(request, isChanged ? [DotnetDiagnostics.Changed] : DotnetDiagnostics.AboutResult(begun, counts, request)).ConfigureAwait(false);
             }
 
             problem = link.Notes is { Length: > 0 } known ? string.Join(" ", known) : null;

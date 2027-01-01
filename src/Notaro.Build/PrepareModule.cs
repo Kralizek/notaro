@@ -27,6 +27,15 @@ public sealed partial class PrepareModule : NativeTask
     [Output]
     public string Envelope { get; set; } = "";
 
+    /// <summary>The command that starts the module.</summary>
+    public string Command { get; set; } = "";
+
+    public string Arguments { get; set; } = "";
+
+    /// <summary>Of the command, for the launcher to compare with the one that it gets.</summary>
+    [Output]
+    public string CommandDigest { get; set; } = "";
+
     /// <summary>For the SDK only. The module never receives it.</summary>
     [Output]
     public string IgnoredExitCodes { get; set; } = "";
@@ -103,6 +112,7 @@ public sealed partial class PrepareModule : NativeTask
         var envelope = new ModuleEnvelope(test.Name, session?.StartupDirectory ?? StartupDirectory, directory, declared is null ? new SessionPart(test.Key, Guid.NewGuid().ToString("N"), Describe(), null, false) : declared with { Part = Describe() },
             useful, partial is not null, obstacle is null, planObstacle is null && (!test.HasWholeRunVerdict || declared?.Reuse == true), test.AllowSkippedTests, wrapped ? reasons : []);
         Envelope = envelope.Write(directory);
+        CommandDigest = ModuleCommand.Digest([Command, .. ModuleCommand.Split(Arguments)]);
 
         IEnumerable<Diagnostic> Explain()
         {
