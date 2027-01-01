@@ -45,7 +45,7 @@ Evidence says nothing about data that changes outside the repository. An advisor
 | --- | --- |
 | Advisories, licence or vulnerability databases, remote scanners | A separate step without Notaro in every run |
 | Floating container images such as `:latest` | Pin a digest in the repository, so that it is part of the source |
-| Version of a tool or SDK that a command uses | Pin it in the repository, or declare it as an [input](configuration.md#inputs) (`executable`) |
+| Version of a tool or SDK that a command uses | Declare the installed version as an [input](configuration.md#inputs) (`executable`). A pin in the repository is enough only if every machine that shares evidence really uses it: a skipped command does not check |
 | Environment variables that change the result | Declare them as an [`environment` input](configuration.md#inputs) |
 
 ### NuGet
