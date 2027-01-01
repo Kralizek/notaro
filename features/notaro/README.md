@@ -4,7 +4,7 @@ Installs the `notaro` command in a Dev Container, from a GitHub release and afte
 
 ```json
 "features": {
-  "ghcr.io/kralizek/notaro/notaro:0.1.0": {}
+  "ghcr.io/kralizek/notaro/notaro:1.0.0-alpha.1": {}
 }
 ```
 

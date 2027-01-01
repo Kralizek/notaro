@@ -4,7 +4,7 @@
 
 Notaro is a technology-agnostic, content-based validation evidence cache. Humans, agents and CI can share evidence and avoid repeating independent validations against equivalent relevant inputs. It does not schedule work, manage dependencies, or replace a validator.
 
-This is the foundation of the agreed 0.1.0 design. For using Notaro, start with the [README](../README.md). [Design specification](design.md) defines the behavior; [acceptance specification](acceptance.md) defines how it must be demonstrated. [Issue #2](https://github.com/Kralizek/notaro/issues/2) is the decision history, including the [review reconciliation](https://github.com/Kralizek/notaro/issues/2#issuecomment-8251700168). Later approved decisions supersede older snapshots.
+This is the foundation of the agreed 1.0.0 design. For using Notaro, start with the [README](../README.md). [Design specification](design.md) defines the behavior; [acceptance specification](acceptance.md) defines how it must be demonstrated. [Issue #2](https://github.com/Kralizek/notaro/issues/2) is the decision history, including the [review reconciliation](https://github.com/Kralizek/notaro/issues/2#issuecomment-8251700168). Later approved decisions supersede older snapshots.
 
 ## Motivation and principles
 
@@ -18,7 +18,7 @@ Notaro is a platform for validation evidence. Be strict about evidence correctne
 - **Integrations:** understand their own execution and outcomes, provide eligibility and actionable diagnostics, and observe their native validation identities. They use the general evidence contracts; they must not move workload knowledge into the core or silently make undeclared dependencies part of whole-command reuse.
 - **Consumers (including their agents):** choose the validation, declare every input and parameter that can affect the result, ensure the validator actually performs the intended work, and produce prerequisites and required artifacts. Build outputs, test reports and packages are not restored by reuse. If equivalence cannot be described reliably, run the validation without reuse; when outputs are required, execute the artifact-producing step.
 
-The source-only defaults are a starting point, not a universal proof of equivalence. Future workload-specific presets may make explicit configuration easier to adopt, inspect and override; they are not implicit workload detection or a new feature of 0.1.0. The evidence and invalidation model remains unchanged.
+The source-only defaults are a starting point, not a universal proof of equivalence. Future workload-specific presets may make explicit configuration easier to adopt, inspect and override; they are not implicit workload detection or a new feature of 1.0.0. The evidence and invalidation model remains unchanged.
 
 This records the owner decisions in [#43](https://github.com/Kralizek/notaro/issues/43) and [#29](https://github.com/Kralizek/notaro/issues/29); see the [configuration specification](design/configuration.md) for whole-command reuse and its limits.
 
@@ -58,7 +58,7 @@ One `notaro.yaml` root configuration (schema version 1), resolved upward from in
 
 ## Trust
 
-0.1.0 is a cooperative store-level trust system. Record writers can fabricate evidence or structure, and a claimed attester name is not authenticated. Fingerprint equivalence is not cryptographic proof of execution. A trusted CI policy must choose trustworthy configuration, providers and write permissions; do not make untrusted code a publisher of trusted evidence. Fresh CI execution remains available for releases, main branch, audit or unsuitable inputs. Signing, attester authentication and richer policy are later work.
+Notaro 1.0.0 is a cooperative store-level trust system. Record writers can fabricate evidence or structure, and a claimed attester name is not authenticated. Fingerprint equivalence is not cryptographic proof of execution. A trusted CI policy must choose trustworthy configuration, providers and write permissions; do not make untrusted code a publisher of trusted evidence. Fresh CI execution remains available for releases, main branch, audit or unsuitable inputs. Signing, attester authentication and richer policy are later work.
 
 ## Delivery and scope
 

@@ -8,7 +8,7 @@ Supports `dotnet test` with the .NET 10 and 11 SDKs. Evidence is kept per test p
 2. Reference `Notaro.MTP` or `Notaro.VSTest` from every test project, for example in a `Directory.Build.props` that applies to test projects only:
 
    ```xml
-   <PackageReference Include="Notaro.VSTest" Version="0.1.0" PrivateAssets="all" />
+   <PackageReference Include="Notaro.VSTest" Version="1.0.0-alpha.1" PrivateAssets="all" />
    ```
 
    With central package management, put the version in `Directory.Packages.props`.
@@ -16,7 +16,7 @@ Supports `dotnet test` with the .NET 10 and 11 SDKs. Evidence is kept per test p
 
    ```xml
    <Project>
-     <Import Project="Sdk.targets" Sdk="Notaro.Build" Version="0.1.0" />
+     <Import Project="Sdk.targets" Sdk="Notaro.Build" Version="1.0.0-alpha.1" />
    </Project>
    ```
 

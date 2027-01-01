@@ -10,7 +10,7 @@ fail() {
 }
 
 version=${VERSION:-} expected=${SHA256:-} directory=${INSTALL_DIRECTORY:-}
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || fail "'$version' is not an exact version such as 0.1.0."
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || fail "'$version' is not an exact version such as 1.0.0."
 url=${DOWNLOAD_URL:-https://github.com/Kralizek/notaro/releases/download/v$version}
 
 system=$(uname -s) architecture=$(uname -m)

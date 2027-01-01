@@ -16,9 +16,9 @@ jobs:
       contents: write        # Only in a job that runs trusted code. Otherwise: read, and no publish step.
     steps:
       - uses: actions/checkout@v6
-      - uses: Kralizek/notaro/actions/setup@v0.1.0
+      - uses: Kralizek/notaro/actions/setup@v1.0.0-alpha.1
         with:
-          version: 0.1.0
+          version: 1.0.0-alpha.1
       - run: dotnet restore -warnaserror    # Never wrapped: see "Checks that must run every time"
       - run: notaro refresh
       - run: notaro run -- dotnet test

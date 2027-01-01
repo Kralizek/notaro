@@ -1,4 +1,4 @@
-# Notaro 0.1.0 — Acceptance index
+# Notaro 1.0.0 — Acceptance index
 
 Normative behavior: [design](design.md). This is a specification of tests to implement, not a report of passing product tests. The design review is resolved; actual product acceptance is outstanding. Each ID denotes an independently reproducible scenario (parameterized variants are required where listed). Do not mark an acceptance case passed based on a spike, unit test count alone, or a child process exit alone.
 

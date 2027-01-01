@@ -59,7 +59,7 @@ jobs:
         with:
           bump: ${{ inputs.bump }}
           channel: ${{ inputs.release_channel != 'stable' && inputs.release_channel || '' }}
-          minimum-version: 0.1.0
+          minimum-version: 1.0.0
 
   # An executable is linked on a machine of its own system and architecture. On Linux, the image decides the oldest supported
   # glibc, which is documented: see docs/executable-size.md before changing it here or in the job 'package'.
