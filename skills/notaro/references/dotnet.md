@@ -26,7 +26,18 @@ Supports `dotnet test` with the .NET 10 and 11 SDKs. Evidence is kept per test p
    <PropertyGroup><NotaroAttestationEnabled>false</NotaroAttestationEnabled></PropertyGroup>
    ```
 
-5. Declare every environment variable that changes the build or the tests as an [input](configuration.md#inputs). MSBuild uses any variable as a property, but Notaro does not see them: after a normal run, `DefineConstants=FOO dotnet test` is **reused, although it would build something else**. Only `Configuration`, `Platform`, `RuntimeIdentifier` and properties on the command line (`-p:DefineConstants=FOO`) are always distinguished. Prefer the command line.
+5. Declare every environment variable that changes the build or the tests as an [input](configuration.md#inputs). MSBuild uses any variable as a property and ignores the case of its name, but Notaro does not see them: after a normal run, `DefineConstants=FOO dotnet test` is **reused, although it would build something else**. A plain `dotnet test` always notices `Configuration`, `Platform` and `RuntimeIdentifier`; a skipped `notaro run` does not. Properties on the command line (`-p:DefineConstants=FOO`) are always distinguished, so prefer them. Use `-c Release` instead of the variable `Configuration`: with MTP, the SDK itself can test the Debug build although the variable says Release. Otherwise declare the variables:
+
+   ```yaml
+   inputs:
+     source: { kind: git }
+     build:
+       kind: environment
+       settings:
+         variables: [Configuration, DefineConstants]
+         ignoreCase: true
+   ```
+
    For **MTP with SDK 11**, also set `DOTNET_CLI_USE_MSBUILD_SERVER=0` for every `dotnet test`, on developer machines and in CI. The MSBuild server can build with the variables of an earlier command, so with an `environment` input its builds give no evidence, and every project runs each time.
 
 6. Run `dotnet test` twice. The second run names the projects that were not executed.
@@ -38,7 +49,8 @@ Use the same version of all packages and of `notaro`. Without step 3, a plain `d
 ## Plain or wrapped
 
 - `dotnet test` reuses and records per project. It never fails because of Notaro.
-- `notaro run -- dotnet test` does the same, adds the report and exit codes, and records which projects belong to the command. Both use the same evidence.
+- `notaro run -- dotnet test` does the same, adds the report and exit codes, and records which projects belong to the command. If all of them have evidence next time, it does not even start: see [whole commands](configuration.md#reuse-of-whole-commands). Both use the same evidence.
+- A skipped command builds nothing. If a later step needs the build, such as `dotnet publish --no-build`, build in a step of its own without Notaro, or use plain `dotnet test`.
 
 ## Properties and variables
 

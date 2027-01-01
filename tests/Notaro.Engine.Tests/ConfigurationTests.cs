@@ -25,7 +25,7 @@ public class ConfigurationTests
 
         Assert.That((plain.Root, plain.Store.Kind), Is.EqualTo((Path.Combine(_directory, "plain", "nested"), "filesystem")));
         Assert.That((git.Root, git.Store.Kind), Is.EqualTo((Path.Combine(_directory, "repository"), "git")));
-        Assert.That(git.Inputs.Select(static i => (i.Key, i.Value.Kind)), Is.EqualTo((IEnumerable<(string, string)>)[("platform", "platform"), ("source", "git")]));
+        Assert.That((string[])[.. plain.Inputs.Select(static i => $"{i.Key}:{i.Value.Kind}"), .. git.Inputs.Select(static i => $"{i.Key}:{i.Value.Kind}")], Is.EqualTo(new[] { "source:filesystem", "source:git" }));
     }
 
     [Test]
@@ -78,6 +78,8 @@ public class ConfigurationTests
     [TestCase("version: 1\nroot: true\ninputs: {a: {}}\nstore: {kind: git}")]
     [TestCase("version: 1\nroot: true\ninputs: {a: {kind: git}, a: {kind: git}}\nstore: {kind: git}")]
     [TestCase("version: 1\nroot: true\ninputs: {a: {kind: git}}\nstore: {kind: git}\ntypo: 1")]
+    [TestCase("version: 1\nroot: true\ninputs: {a: {kind: git}}\nstore: {kind: git}\ncompositionReuse: false")]
+    [TestCase("version: 1\nroot: true\ninputs: {a: {kind: git}}\nstore: {kind: git}\naliases: {t: {command: [x], compositionReuse: true}}")]
     [TestCase("version: 1\nroot: true\ninputs: {a: {kind: git}}\nstore: {kind: git}\nintegration: maybe")]
     [TestCase("version: 1\nroot: true\ninputs: {a: {kind: git}}\nstore: {kind: git}\naliases: {t: {command: []}}")]
     [TestCase("version: 1\nroot: true\ninputs: {a: {kind: git}}\nstore: {kind: git}\naliases: {t: {command: [x], directory: ../y}}")]
@@ -127,17 +129,17 @@ public class ConfigurationTests
 
     [TestCaseSource(nameof(Aliases))]
     public void Alias_identities_match_the_golden_vectors(string name, string[] command, string directory, string[][] prefixes, string expected)
-        => Assert.That(CommandResolver.IdentityOf(new AliasDeclaration(name, [.. command], new PortablePath(directory), [.. prefixes.Select(p => p.ToImmutableArray())], null, null)).Value, Is.EqualTo(expected));
+        => Assert.That(CommandResolver.IdentityOf(new AliasDeclaration(name, [.. command], new PortablePath(directory), [.. prefixes.Select(p => p.ToImmutableArray())], null)).Value, Is.EqualTo(expected));
 
     [Test]
     public void Commands_match_aliases_exactly_or_with_one_permitted_prefix()
     {
-        Write(Minimal + "integration: expected\naliases:\n  tests: {command: [dotnet, test], optionalPrefixes: [[time], [nice, '-n', '5']], integration: required, compositionReuse: true}\n  api: {command: [make], directory: api}\n");
+        Write(Minimal + "integration: expected\naliases:\n  tests: {command: [dotnet, test], optionalPrefixes: [[time], [nice, '-n', '5']], integration: required}\n  api: {command: [make], directory: api}\n");
         WorkspaceConfiguration configuration = ConfigurationResolver.Resolve(_directory);
 
         ResolvedCommand plain = Resolve(["dotnet", "test"]);
         Assert.That(plain.Identity.Value, Does.StartWith("alias:tests:sha256:"));
-        Assert.That((plain.Integration, plain.CompositionReuse), Is.EqualTo((IntegrationPolicy.Required, true)));
+        Assert.That(plain.Integration, Is.EqualTo(IntegrationPolicy.Required));
         Assert.That(Resolve(["time", "dotnet", "test"]).Identity, Is.EqualTo(plain.Identity));
         Assert.That(Resolve(["nice", "-n", "5", "dotnet", "test"]).Identity, Is.EqualTo(plain.Identity));
         Assert.That(Resolve(["dotnet", "test"], integration: IntegrationPolicy.Optional).Integration, Is.EqualTo(IntegrationPolicy.Optional));
@@ -146,7 +148,7 @@ public class ConfigurationTests
         {
             ResolvedCommand generic = Resolve(other);
             Assert.That(generic.Identity.Value, Does.StartWith("command:sha256:"));
-            Assert.That((generic.Integration, generic.CompositionReuse), Is.EqualTo((IntegrationPolicy.Expected, false)));
+            Assert.That(generic.Integration, Is.EqualTo(IntegrationPolicy.Expected));
         }
 
         Assert.That(() => Resolve(["make"], alias: "tests"), Throws.TypeOf<NotaroException>().With.Property("Code").EqualTo(DiagnosticCodes.AliasMismatch));

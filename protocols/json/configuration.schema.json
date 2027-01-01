@@ -9,13 +9,8 @@
     "version": { "const": 1 },
     "root": { "const": true },
     "integration": { "$ref": "#/$defs/integration" },
-    "compositionReuse": {
-      "description": "Allows a fully verified composition to replace the whole command. Configure every relevant input first.",
-      "type": "boolean",
-      "default": false
-    },
     "inputs": {
-      "description": "Replaces all presets, including the platform input.",
+      "description": "Replaces all presets. Nothing else counts: add the platform or an environment variable where it can change a result.",
       "type": "object",
       "minProperties": 1,
       "propertyNames": { "minLength": 1 },
@@ -52,8 +47,7 @@
             "type": "array",
             "items": { "$ref": "#/$defs/command" }
           },
-          "integration": { "$ref": "#/$defs/integration" },
-          "compositionReuse": { "type": "boolean" }
+          "integration": { "$ref": "#/$defs/integration" }
         }
       }
     }

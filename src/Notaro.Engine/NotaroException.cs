@@ -53,5 +53,4 @@ public static class DiagnosticCodes
     public const string CompositionIncomplete = "composition.incomplete";
     public const string IntegrationSilent = "integration.silent";
     public const string GenericEvidenceIgnored = "integration.generic-evidence-ignored";
-    public const string CompositionReuseDisabled = "composition.reuse-disabled";
 }

@@ -46,7 +46,7 @@ class Packages(unittest.TestCase):
                 with mock.patch.dict(os.environ, {"NUGET_PACKAGES": cache}):
                     w = Workspace(Tools(folder), SDKS[0], "vstest")
                 try:
-                    self.assertEqual("fallbackPackageFolders" in (w.root / "nuget.config").read_text(), expected)
+                    self.assertEqual("fallbackPackageFolders" in (w.base / "nuget.config").read_text(), expected)
                 finally:
                     w.close()
 

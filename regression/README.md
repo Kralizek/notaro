@@ -18,4 +18,5 @@ It needs Python 3.11, Git, Deno, Docker and both .NET SDKs that `harness.py` pin
 - `--shard NAME` runs one part of a gate. PR regression and release run the functional shards `engine`, `sdk10` and `sdk11`. F04 and F05 run separately via `--shard measurements` (Actions → Performance). `test_run.py` tests the gate itself.
 - `demonstrated_by_named_tests_of_...` stands for repository tests that show a scenario, for example fault injection. The case fails if one of them is missing or did not pass.
 - `providers/` holds an input and a store in Python, TypeScript and, for Windows, Go, written against the published contracts only.
+- `handoff.py` records evidence on one system and lets the executables of the others decide about it. CI does that for all four; on one machine, `record` and `accept` only show that the check itself works.
 - F04 and F05 report measurements without thresholds. F04 has the median of three runs per route: without Notaro, and with every combination of generic, native, wrapped, cold, warm, mixed, forced and `--no-build`. Their projects are trivial, so they show overhead and not savings.

@@ -7,6 +7,7 @@ from system import BASH, EXECUTABLE, RUNTIME, remove
 
 REPOSITORY = pathlib.Path(__file__).resolve().parent.parent
 SDKS = ("10.0.405", "11.0.101")
+WITHOUT_SERVER = {"DOTNET_CLI_USE_MSBUILD_SERVER": "0"}  # For builds that variables influence: workers of the MSBuild server can keep old ones.
 PLATFORMS = ("vstest", "mtp")
 VERSION = "0.0.0-regression"  # Replaced by the version of given artifacts.
 
@@ -91,22 +92,30 @@ class Result:
 class Workspace:
     """A Git repository with test projects, and private folders for evidence, markers and packages."""
 
-    def __init__(self, tools, sdk, platform, hook=True):
+    def __init__(self, tools, sdk, platform, hook=True, origin=None):
         self.tools, self.sdk, self.platform = tools, sdk, platform
         self.base = pathlib.Path(tempfile.mkdtemp(prefix="notaro-regression-"))
         self.root, self.markers = self.base / "repository", self.base / "markers"
-        self.root.mkdir(); self.markers.mkdir()
+        self.markers.mkdir()
         self.framework = f"net{sdk.split('.')[0]}.0"
         self.env = system.environment({k: v for k, v in os.environ.items() if not k.startswith(("NOTARO_", "PROBE", "MSBUILD", "GIT_"))})
         self.env |= {"PROBE": str(self.markers), "PROBE_ROOT": str(self.root), "XDG_DATA_HOME": str(self.base / "data"), "NUGET_PACKAGES": str(tools.cache),
                      "DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1", "GIT_CONFIG_GLOBAL": str(self.base / "gitconfig"), "GIT_CONFIG_NOSYSTEM": "1"}
         (self.base / "data").mkdir()
         (self.base / "gitconfig").write_text("[user]\n name = Regression\n email = regression@example.invalid\n[init]\n defaultBranch = main\n[core]\n autocrlf = false\n")
-        self.write("global.json", json.dumps({"sdk": {"version": sdk}} | ({"test": {"runner": "Microsoft.Testing.Platform"}} if platform == "mtp" else {})))
         # It only saves downloads. NuGet refuses a folder that does not exist, as on a machine that has never built anything.
         shared = f'<fallbackPackageFolders><add key="shared" value="{tools.shared_cache}" /></fallbackPackageFolders>' if os.path.isdir(tools.shared_cache) else ""
-        self.write("nuget.config", f'<configuration><packageSources><clear /><add key="local" value="{tools.feed}" /><add key="nuget.org" value="https://api.nuget.org/v3/index.json" /></packageSources>'
+        # Outside the repository, because it differs between machines.
+        (self.base / "nuget.config").write_text(f'<configuration><packageSources><clear /><add key="local" value="{tools.feed}" /><add key="nuget.org" value="https://api.nuget.org/v3/index.json" /></packageSources>'
                    f"{shared}</configuration>")
+        if origin:
+            run(["git", "clone", "-q", origin, self.root], self.base, self.env, check=True)
+        else:
+            self.create(hook)
+
+    def create(self, hook):
+        self.root.mkdir()
+        self.write("global.json", json.dumps({"sdk": {"version": self.sdk}} | ({"test": {"runner": "Microsoft.Testing.Platform"}} if self.platform == "mtp" else {})))
         self.write(".gitignore", "bin/\nobj/\nTestResults/\n")
         self.write("Lib/Lib.csproj", '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>netstandard2.0</TargetFramework></PropertyGroup></Project>')
         self.write("Lib/Shared.cs", 'public static class Shared { public const string Text = "old"; public static string Value => Text; }\n')

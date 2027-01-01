@@ -24,8 +24,7 @@ public sealed record AliasDeclaration(
     ImmutableArray<string> Command,
     PortablePath Directory,
     ImmutableArray<ImmutableArray<string>> OptionalPrefixes,
-    IntegrationPolicy? Integration,
-    bool? CompositionReuse);
+    IntegrationPolicy? Integration);
 
 /// <param name="Root">Physical workspace root. Portable paths are relative to it.</param>
 /// <param name="ConfigurationDirectory">Where the configuration was declared, which may be outside the workspace.</param>
@@ -37,5 +36,4 @@ public sealed record WorkspaceConfiguration(
     ImmutableSortedDictionary<string, ProviderDeclaration> Inputs,
     ProviderDeclaration Store,
     IntegrationPolicy? Integration,
-    bool CompositionReuse,
     ImmutableArray<AliasDeclaration> Aliases);

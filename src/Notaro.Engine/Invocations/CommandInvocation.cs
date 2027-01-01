@@ -270,12 +270,6 @@ internal static class CommandInvocation
             session.Diagnostics.Add(DiagnosticCodes.GenericEvidenceIgnored, DiagnosticSeverity.Info,
                 $"Evidence for the whole command exists, but the integration policy '{InvocationReport.Name(command.Integration)}' does not accept it.");
         }
-        else if (verification.Outcome is CompositeVerification && admissible && !command.CompositionReuse)
-        {
-            admissible = false;
-            session.Diagnostics.Add(DiagnosticCodes.CompositionReuseDisabled, DiagnosticSeverity.Info,
-                "Every part has evidence, but this command is not configured to accept that for the whole command. See 'compositionReuse'.");
-        }
 
         if (!admissible && node.Verification == VerificationStatus.Verified)
         {

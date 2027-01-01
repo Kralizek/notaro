@@ -1,6 +1,6 @@
 # Configuration
 
-Without `notaro.yaml`, the inputs are the whole Git repository and the platform, and the store is `notaro/store` on `origin`. Outside a repository, all files of the current directory count and evidence stays in the user's local data.
+Without `notaro.yaml`, the only input is the whole Git repository, and the store is `notaro/store` on `origin`. Outside a repository, all files of the current directory count and evidence stays in the user's local data.
 
 A `notaro.yaml` **replaces all of these defaults**. Start from this equivalent and add to it:
 
@@ -9,10 +9,11 @@ version: 1
 root: true
 inputs:
   source: { kind: git }
-  platform: { kind: platform }
 store:
   kind: git
 ```
+
+Nothing else counts unless you add it: not the operating system, not an environment variable, not the version of a tool. A success on one machine is then reused on every other one with the same files.
 
 The file is found from the current directory upwards, and its folder is the workspace root. There is one file: nothing is merged. The inputs apply to every validation in the workspace, so a changed variable for the linter also runs the tests again.
 
@@ -27,12 +28,12 @@ The file is found from the current directory upwards, and its folder is the work
 | `executable` | The exact standard output of a command |
 | `plugin`, `service` | Any value from a [provider](providers.md) |
 
-An SDK version and an environment variable as inputs:
+The platform, an SDK version and environment variables as inputs:
 
 ```yaml
 inputs:
   source: { kind: git }
-  platform: { kind: platform }
+  platform: { kind: platform }      # Only if the result depends on it
   sdk:
     kind: executable
     settings:
@@ -51,7 +52,9 @@ inputs:
 - `workingDirectory` is `config` (default, the folder of `notaro.yaml`), `root` or `current`. Use `root` for everything that depends on the checkout, such as an SDK selected by `global.json`.
 - The output must be the same every time for the same situation. A timestamp prevents all reuse.
 - An input that fails is an error with exit code 2, never a missing value.
-- Leave out `platform` only if a success on one system really counts for every other.
+- **Platform:** add `platform` if the result can depend on the operating system or architecture: native code, paths, file systems, tests that are skipped on one system. Leave it out if a success on one system really counts for every other, for example for most linters. Equal files alone do not prove that.
+- **Variables:** declare those that change the result, such as `Configuration`, a region or a feature flag. Do not list variables that only describe the machine or the job, such as `CI`, `HOME` or a build number: they differ everywhere and prevent all reuse between machines.
+- The variables are those of `notaro run` itself, or of a plain `dotnet test`. Notaro does not see one that a wrapped script sets for its own commands. Names that start with `NOTARO_` are not allowed.
 - Values are not stored, only their digest. The digest of a guessable secret can be guessed.
 
 ## Store
@@ -78,24 +81,28 @@ aliases:
 
 `notaro run -- npm run lint` in `web` matches it automatically. `--alias lint` additionally fails if the command does not match. A change of the definition starts without evidence.
 
-## Whole commands with .NET integrations
+## Reuse of whole commands
 
-If the wrapped command contains instrumented tests, its projects are reused, but the command itself always starts. `compositionReuse: true`, for the workspace or one alias, lets Notaro skip the command if every project has evidence. `verify` for the whole command needs it as well. Enable it only when all relevant inputs are declared. Without starting the command, Notaro cannot see what it would build: the SDK, and variables that change the build, such as `Configuration`, must be [inputs](#inputs). Otherwise evidence for Debug also skips `Configuration=Release dotnet test`. Options in the command itself, such as `-c Release`, are always distinguished.
+A command that succeeded is skipped as a whole when all inputs are equal. If it contains projects with the [.NET packages](dotnet.md), every one of them must have evidence as well. Nothing has to be enabled for that.
 
-```yaml
-compositionReuse: true          # Beside version and root: for every command
-aliases:
-  tests:
-    command: [dotnet, test]
-    compositionReuse: true      # Or only for this one
-```
+| Situation with the packages | `notaro run -- dotnet test` | Plain `dotnet test` |
+| --- | --- | --- |
+| Every project has evidence, and the command succeeded before | Starts nothing and builds nothing | Builds, reuses every project |
+| Some projects have evidence | Starts, builds, runs only the others | The same |
+| The command never ran through `notaro run` with these inputs | Starts and builds, and reuses projects with evidence | Builds, reuses projects with evidence |
 
-It has no effect on a command that contains an opted-out project (`NotaroAttestationEnabled=false`), or test projects of which only some have the package. Such a command always starts, `verify` for it always exits with 1, and its other projects are still reused.
+**A skipped command evaluates nothing.** Only inputs and the arguments count, so declare what the build reads from elsewhere. After a success in Debug:
 
-A script that contains `dotnet test` always starts as well, because Notaro cannot know what else it does. Its projects are still reused.
+| Next command | `Configuration` not declared | Declared as an `environment` input |
+| --- | --- | --- |
+| `Configuration=Release notaro run -- dotnet test` | **Reused, although Release was never tested** | Runs |
+| `CONFIGURATION=Release notaro run -- dotnet test` | **Reused** | Runs with `ignoreCase: true`. Without it, reused except on Windows |
+| `notaro run -- dotnet test -c Release` | Runs | Runs |
 
-A command without any instrumented project is reused as one unit, even without `compositionReuse`. The same warning applies: without the packages and without such an input, `Configuration=Release notaro run -- dotnet test` is reused after a success in Debug.
+So pass it on the command line, or declare it. The same holds for every other variable that MSBuild reads, and for the **SDK**: a skipped command does not notice another version. Pin it in `global.json` with `"rollForward": "disable"`, or add the input `sdk` from above.
 
-Variables are compared exactly, while MSBuild ignores the case of their names: an input that reads `Configuration` misses `CONFIGURATION`. Use one spelling.
+A command is never skipped as a whole, and `verify` for it always exits with 1, if it contains an opted-out project (`NotaroAttestationEnabled=false`), test projects of which only some have the package, or if it is a script around `dotnet test`: Notaro cannot know what else the script does. Its other projects are still reused.
 
-`integration` (`optional`, `expected`, `required`; also `--integration`) says whether the command must contain instrumented tests. With `required`, a run without them exits with 2.
+`integration` (`optional`, `expected`, `required`; also `--integration`) says whether the command must contain instrumented tests. With `required`, a run without them exits with 2. It does not prevent the reuse of the whole command.
+
+**From a release candidate:** remove `compositionReuse`. It is an unknown property now: until it is gone, `notaro` exits with 2 and a plain `dotnet test` records nothing. Everything then runs once more: the changed `notaro.yaml` is a file that counts, and without one, the platform is no longer an input.

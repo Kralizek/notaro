@@ -1,6 +1,6 @@
 # Own inputs and stores
 
-First check whether an `executable` input is enough: a command that prints the relevant value.
+First check whether a built-in input is enough: `environment` for variables, or `executable` for a command that prints the relevant value.
 
 | Kind | Process | Use for |
 | --- | --- | --- |
@@ -10,7 +10,6 @@ First check whether an `executable` input is enough: a command that prints the r
 ```yaml
 inputs:
   source: { kind: git }
-  platform: { kind: platform }
   schema:
     kind: plugin
     settings:

@@ -12,7 +12,6 @@ namespace Notaro.Cli.Tests;
 public sealed class ParticipationTests : IDisposable
 {
     private const string Both = "declare:all:a,b begin:a begin:b end:a:auto end:b:auto";
-    private const string Configuration = "version: 1\nroot: true\ninputs: {source: {kind: git}}\nstore: {kind: git}\n";
     private readonly CliSandbox _cli = new();
 
     public void Dispose() => _cli.Dispose();
@@ -27,14 +26,16 @@ public sealed class ParticipationTests : IDisposable
         Contracts.AssertMatches("report.schema.json", first.Json);
 
         CliResult verify = await _cli.Json("verify", [], "native");
-        Assert.That((verify.ExitCode, verify.Codes[0]), Is.EqualTo((1, "composition.reuse-disabled")));
+        Assert.That((verify.ExitCode, verify.Codes), Is.EqualTo((0, Array.Empty<string>())));
         Assert.That(Parts(verify).Select(static p => p.Verification), Is.All.EqualTo("verified"));
 
+        // One part loses its evidence, so the structure alone proves nothing and the command starts.
+        await _cli.Native("begin:b:noreuse end:b:Failed exit:1", "--force");
+        Assert.That((await _cli.Json("verify", [], "native")).ExitCode, Is.EqualTo(1));
         (CliResult second, log) = await _cli.Native(Both);
-        Assert.That(log[^2..], Is.EqualTo(new[] { "end a NoMutation", "end b NoMutation" }));
-        Assert.That(second.Node("composition"), Is.EqualTo("unchanged"));
-        Assert.That(Parts(second).Select(static p => (p.Execution, p.Evidence)), Is.All.EqualTo(("reused", "unchanged")));
-        Assert.That(_cli.Executions, Is.EqualTo(2), "the command itself always runs");
+        Assert.That(log[^4..], Is.EquivalentTo(new[] { "begin a Verified", "begin b NotVerified", "end a NoMutation", "end b Attested" }));
+        Assert.That((second.Node("composition"), _cli.Executions), Is.EqualTo(("registered", 3)));
+        Assert.That(Parts(second).Select(static p => (p.Execution, p.Evidence)), Is.EqualTo(new[] { ("reused", "unchanged"), ("succeeded", "created") }));
     }
 
     [Test]
@@ -46,15 +47,18 @@ public sealed class ParticipationTests : IDisposable
     }
 
     [Test]
-    public async Task A_fully_verified_structure_may_replace_the_command_only_when_configured()
+    public async Task A_fully_verified_structure_replaces_the_command_under_every_policy()
     {
-        GitSandbox.Write(_cli.Repository, "notaro.yaml", Configuration + "compositionReuse: true\n");
         await _cli.Native("declare:all:a,b begin:a begin:b end:a:auto end:b:NoTests");
         Assert.That((await _cli.Json("verify", [], "native")).ExitCode, Is.EqualTo(1));
         Assert.That((await _cli.Native(Both)).Result.Node("composition"), Is.EqualTo("registered"));
 
-        CliResult reused = await _cli.Json("run", ["--integration", "required"], "native");
-        Assert.That((reused.ExitCode, reused.Node("execution"), _cli.Executions), Is.EqualTo((0, "reused", 2)));
+        foreach (string policy in (string[])["optional", "expected", "required"])
+        {
+            CliResult reused = await _cli.Json("run", ["--integration", policy], "native");
+            Assert.That((reused.ExitCode, reused.Node("execution"), _cli.Executions), Is.EqualTo((0, "reused", 2)));
+        }
+
         Assert.That((await _cli.Json("verify", [], "native")).ExitCode, Is.Zero);
 
         Assert.That((await _cli.Native("declare:all:a begin:a begin:b end:a:auto end:b:auto", "--force")).Result.Node("composition"), Is.EqualTo("incomplete"), "b was not declared");
@@ -63,7 +67,6 @@ public sealed class ParticipationTests : IDisposable
     [Test]
     public async Task A_disabled_part_stays_in_the_structure_and_prevents_verification()
     {
-        GitSandbox.Write(_cli.Repository, "notaro.yaml", Configuration + "compositionReuse: true\n");
         (CliResult result, string[] log) = await _cli.Native("declare:all:a,b! begin:a begin:b! end:a:auto end:b!:auto");
         Assert.That(log, Does.Contain("begin b! AttestationDisabled").And.Contain("end b! EvidenceNotEligible"));
         Assert.That((result.ExitCode, result.Node("composition")), Is.EqualTo((0, "registered")));
@@ -184,7 +187,7 @@ public sealed class ParticipationTests : IDisposable
     [Test]
     public async Task A_retried_later_declaration_gets_its_first_answer()
     {
-        await _cli.Native("declare:all:a begin:a end:a:Succeeded");
+        await _cli.Native("begin:a end:a:Succeeded");
         (_, string[] log) = await _cli.Native("declare:all:b declare:all:a#2 begin:a#3:noreuse end:a#3:Failed declare:all:a#2 declare:all:a#4");
         Assert.That(log.Where(static l => l.StartsWith("plan a", StringComparison.Ordinal)), Is.EqualTo(new[] { "plan a#2=Verified", "plan a#2=Verified", "plan a#4=NotVerified" }));
     }
