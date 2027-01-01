@@ -1,12 +1,14 @@
 """Runs real commands in throwaway workspaces and reads what they left behind. Used by every regression scenario."""
-import json, os, pathlib, platform, re, select, shutil, signal, subprocess, sys, tempfile, threading, time
+import json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading
 import xml.etree.ElementTree as ET
+
+import system
+from system import BASH, EXECUTABLE, RUNTIME, remove
 
 REPOSITORY = pathlib.Path(__file__).resolve().parent.parent
 SDKS = ("10.0.405", "11.0.101")
 PLATFORMS = ("vstest", "mtp")
 VERSION = "0.0.0-regression"  # Replaced by the version of given artifacts.
-RUNTIME = "linux-" + {"x86_64": "x64", "aarch64": "arm64"}.get(platform.machine(), platform.machine())
 
 FRAMEWORKS = {
     ("xunit", "vstest"): '<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" /><PackageReference Include="xunit" Version="2.9.3" /><PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />',
@@ -54,7 +56,7 @@ class Tools:
     def __init__(self, folder, artifacts=None):
         global VERSION
         self.folder = pathlib.Path(folder)
-        self.feed, self.cache, self.notaro = pathlib.Path(artifacts or self.folder / "artifacts").resolve(), self.folder / "packages", self.folder / "bin/notaro"
+        self.feed, self.cache, self.notaro = pathlib.Path(artifacts or self.folder / "artifacts").resolve(), self.folder / "packages", self.folder / "bin" / EXECUTABLE
         if artifacts:
             (archive,) = self.feed.glob(f"notaro-*-{RUNTIME}.tar.gz")
             VERSION = archive.name[len("notaro-"):-len(f"-{RUNTIME}.tar.gz")]
@@ -69,10 +71,10 @@ class Tools:
 
     def prepare(self):
         if not self.archive.exists():
-            run(["bash", ".github/workflows/scripts/package.sh", VERSION, self.feed], REPOSITORY, check=True, timeout=600)
-        run(["sha256sum", "--check", "--strict", "--ignore-missing", "SHA256SUMS"], self.feed, check=True)
+            run([BASH, ".github/workflows/scripts/package.sh", VERSION, self.feed], REPOSITORY, check=True, timeout=600)
+        system.verify_checksums(self.feed)
         self.notaro.parent.mkdir(parents=True, exist_ok=True)
-        run(["tar", "-xzf", self.archive, "-C", self.notaro.parent, "notaro"], REPOSITORY, check=True)
+        system.extract(self.archive, EXECUTABLE, self.notaro.parent)
         # What the TypeScript service needs, so that its start is quick and needs no network.
         run(["deno", "cache", "--no-lock", PROVIDERS / "service.ts"], REPOSITORY, os.environ | {"DENO_DIR": str(self.folder / "deno")}, check=True)
         return self
@@ -95,11 +97,11 @@ class Workspace:
         self.root, self.markers = self.base / "repository", self.base / "markers"
         self.root.mkdir(); self.markers.mkdir()
         self.framework = f"net{sdk.split('.')[0]}.0"
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith(("NOTARO_", "PROBE", "MSBUILD", "GIT_"))}
+        self.env = system.environment({k: v for k, v in os.environ.items() if not k.startswith(("NOTARO_", "PROBE", "MSBUILD", "GIT_"))})
         self.env |= {"PROBE": str(self.markers), "PROBE_ROOT": str(self.root), "XDG_DATA_HOME": str(self.base / "data"), "NUGET_PACKAGES": str(tools.cache),
                      "DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1", "GIT_CONFIG_GLOBAL": str(self.base / "gitconfig"), "GIT_CONFIG_NOSYSTEM": "1"}
         (self.base / "data").mkdir()
-        (self.base / "gitconfig").write_text("[user]\n name = Regression\n email = regression@example.invalid\n[init]\n defaultBranch = main\n")
+        (self.base / "gitconfig").write_text("[user]\n name = Regression\n email = regression@example.invalid\n[init]\n defaultBranch = main\n[core]\n autocrlf = false\n")
         self.write("global.json", json.dumps({"sdk": {"version": sdk}} | ({"test": {"runner": "Microsoft.Testing.Platform"}} if platform == "mtp" else {})))
         # It only saves downloads. NuGet refuses a folder that does not exist, as on a machine that has never built anything.
         shared = f'<fallbackPackageFolders><add key="shared" value="{tools.shared_cache}" /></fallbackPackageFolders>' if os.path.isdir(tools.shared_cache) else ""
@@ -115,7 +117,7 @@ class Workspace:
     def write(self, path, text):
         target = self.root / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text)
+        target.write_text(text, newline="\n")
 
     def hook(self):
         self.write("Directory.Solution.targets", f'<Project>\n  <Import Project="Sdk.targets" Sdk="Notaro.Build" Version="{VERSION}" />\n</Project>\n')
@@ -147,7 +149,7 @@ class Workspace:
         """Tests per project and target framework since the last call."""
         found = {d.name: len(list(d.iterdir())) for d in sorted(self.markers.iterdir())}
         for d in self.markers.iterdir():
-            shutil.rmtree(d)
+            remove(d)
         return found
 
     def test(self, target, *options, env=None, cwd=None, tty=False, timeout=240):
@@ -195,7 +197,7 @@ class Workspace:
         return sum(r["kind"] == "composite" for v in self.evidence().values() for r in v)
 
     def close(self):
-        shutil.rmtree(self.base, ignore_errors=True)
+        remove(self.base)
 
 
 PROVIDERS = pathlib.Path(__file__).resolve().parent / "providers"
@@ -210,7 +212,7 @@ class Shell:
         self.base = pathlib.Path(base or tempfile.mkdtemp(prefix="notaro-regression-")).resolve()
         self.root, self.markers = self.base / "repository", self.base / "markers"
         self.base.mkdir(exist_ok=True); self.markers.mkdir(); (self.base / "data").mkdir()
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith(("NOTARO_", "PROBE", "GIT_"))}
+        self.env = system.environment({k: v for k, v in os.environ.items() if not k.startswith(("NOTARO_", "PROBE", "GIT_"))})
         self.env |= {"PROBE": str(self.markers), "DENO_DIR": str(tools.folder / "deno"), "XDG_DATA_HOME": str(self.base / "data"), "LOCALAPPDATA": str(self.base / "data"), "GIT_CONFIG_GLOBAL": str(self.base / "gitconfig"), "GIT_CONFIG_NOSYSTEM": "1"}
         (self.base / "gitconfig").write_text("[user]\n name = Regression\n email = regression@example.invalid\n[init]\n defaultBranch = main\n[core]\n autocrlf = false\n[protocol \"file\"]\n allow = always\n")
         if origin:
@@ -227,7 +229,7 @@ class Shell:
 
     def __exit__(self, *_):
         if self.owned:
-            shutil.rmtree(self.base, ignore_errors=True)
+            remove(self.base)
 
     def clone(self, name, origin=None):
         """Somebody else's machine: an own clone, home folder and local store."""
@@ -263,7 +265,7 @@ class Shell:
 
     def start(self, verb, *options, child=("exit", "0"), command=None, cwd=None, env=None):
         after = [] if verb in ("refresh", "publish") else ["--", *(command or [*CHILD, *child])]
-        return subprocess.Popen([str(a) for a in [self.tools.notaro, verb, "--format", "json", *options, *after]], cwd=cwd or self.root, env=self.env | (env or {}), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        return subprocess.Popen([str(a) for a in [self.tools.notaro, verb, "--format", "json", *options, *after]], cwd=cwd or self.root, env=self.env | (env or {}), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **system.GROUP)
 
     def finish(self, process, timeout=120):
         out, error = process.communicate(timeout=timeout)
@@ -303,25 +305,5 @@ class Unit:
 
 def terminal(command, cwd, env, timeout):
     """Runs a command in a real terminal and returns what appeared on it."""
-    import pty  # Not on Windows.
-    pid, master = pty.fork()
-    if pid == 0:
-        os.chdir(cwd)
-        os.execvpe(command[0], command, env | {"TERM": "xterm-256color"})
-    output, deadline = b"", time.monotonic() + timeout
-    while True:
-        ready, _, _ = select.select([master], [], [], 1)
-        if ready:
-            try:
-                data = os.read(master, 65536)
-            except OSError:
-                data = b""
-            if not data:
-                break
-            output += data
-        if time.monotonic() > deadline:
-            os.kill(pid, signal.SIGKILL)
-            break
-    _, status = os.waitpid(pid, 0)
-    text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\].*?(\x07|\x1b\\)", "", output.decode(errors="replace"))
-    return os.waitstatus_to_exitcode(status), text
+    code, output = system.terminal(command, cwd, env, timeout)
+    return code, re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\].*?(\x07|\x1b\\)", "", output)

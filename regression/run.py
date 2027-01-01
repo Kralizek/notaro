@@ -5,12 +5,12 @@ run.py [--jobs N] [--sdk VERSION]... [--tools FOLDER] [--output FILE] [SCENARIO-
 run.py --shard NAME        one part of a release gate: exactly the cases that coverage.txt requires of it
 run.py --write-coverage    after adding, renaming or removing a case on purpose
 """
-import argparse, concurrent.futures, importlib, json, os, pathlib, platform, re, shutil, sys, tempfile, time, traceback
+import argparse, concurrent.futures, importlib, json, os, pathlib, platform, re, subprocess, sys, tempfile, time, traceback
 
-import harness
+import harness, system
 from harness import PLATFORMS, SDKS, Tools, run
 
-SCENARIOS, MEASUREMENTS = [], ("F04", "F05")
+SCENARIOS, EXCEPTIONS, MEASUREMENTS = [], {}, ("F04", "F05")
 COVERAGE = pathlib.Path(__file__).with_name("coverage.txt")
 KNOWN = [f"{group}{i:02}" for group, count in {"A": 8, "B": 13, "C": 10, "D": 7, "E": 10, "F": 6}.items() for i in range(1, count + 1)]
 DEFERRED = {"F06": "needs a separately authorized trial in another repository"}
@@ -28,9 +28,13 @@ class Failure(AssertionError):
     pass
 
 
-def scenario(identity, *, sdks=SDKS, platforms=PLATFORMS):
-    """Registers one case of an acceptance scenario, for every SDK and test platform that it depends on. It may return facts to report."""
+def scenario(identity, *, sdks=SDKS, platforms=PLATFORMS, not_on=None):
+    """
+    Registers one case of an acceptance scenario, for every SDK and test platform that it depends on. It may return facts to
+    report. What an operating system cannot show is listed in not_on with the reason, and in the reviewed coverage.
+    """
     def register(function):
+        EXCEPTIONS[function] = not_on or {}
         for sdk in sdks:
             for kind in platforms:
                 SCENARIOS.append((identity, function, sdk, kind))
@@ -38,20 +42,23 @@ def scenario(identity, *, sdks=SDKS, platforms=PLATFORMS):
     return register
 
 
-def generic(identity):
+def generic(identity, **options):
     """A scenario without any .NET project."""
-    return scenario(identity, sdks=(None,), platforms=(None,))
+    return scenario(identity, sdks=(None,), platforms=(None,), **options)
 
 
-def unit(identity, suite, *tests, frameworks=("net10.0", "net11.0")):
-    """Repository tests that show this scenario. They must exist and have passed; their number says nothing."""
+def unit(identity, suite, *tests, frameworks=("net10.0", "net11.0"), about="", not_on=None):
+    """
+    Repository tests that show this scenario. They must exist and have passed; their number says nothing. A second group for
+    the same scenario and suite, such as one that does not apply everywhere, needs to say what it is about.
+    """
     def demonstrated_by_named_tests(tools, framework):
         found = harness.Unit.of(suite, framework)
         for test in tests:
             expect(set(found.get(test, ["not executed"])), {"Passed"}, f"{suite}: {test}")
         return {"tests": list(tests)}
-    demonstrated_by_named_tests.__name__ += "_of_" + suite.replace(".", "_")
-    scenario(identity, sdks=frameworks, platforms=(None,))(demonstrated_by_named_tests)
+    demonstrated_by_named_tests.__name__ += "_of_" + suite.replace(".", "_") + (f"_about_{about}" if about else "")
+    scenario(identity, sdks=frameworks, platforms=(None,), not_on=not_on)(demonstrated_by_named_tests)
 
 
 def expect(actual, expected, context, detail=""):
@@ -61,7 +68,7 @@ def expect(actual, expected, context, detail=""):
 
 def describe(case):
     identity, function, sdk, kind = case
-    return " ".join([identity, function.__name__, sdk or "-", kind or "-"])
+    return " ".join([identity, function.__name__, sdk or "-", kind or "-", *(f"not-on:{name}" for name in sorted(EXCEPTIONS.get(function, {})))])
 
 
 def coverage_problems(registered, required, shards=SHARDS):
@@ -126,13 +133,16 @@ def main():
 
     selected = [c for c in SCENARIOS if (not options.ids or any(c[0].startswith(i) for i in options.ids)) and (not options.sdk or c[2] not in SDKS or c[2] in options.sdk)
                 and (not options.case or re.search(options.case, c[1].__name__)) and (not options.shard or any(SHARDS[s](c) for s in options.shard))]
+    for c in [c for c in selected if system.NAME in EXCEPTIONS[c[1]]]:
+        selected.remove(c)
+        print(f"NOT APPLICABLE {describe(c)}: {EXCEPTIONS[c[1]][system.NAME]}", flush=True)
     folder = pathlib.Path(options.tools or tempfile.mkdtemp(prefix="notaro-tools-"))
     tools = Tools(folder, options.artifacts)
     if not tools.notaro.exists():
         tools.prepare()
 
     git = lambda *a: run(["git", *a], harness.REPOSITORY).stdout.strip()
-    environment = {"commit": git("rev-parse", "HEAD"), "modified": bool(git("status", "--porcelain")), "os": platform.platform(), "architecture": platform.machine(),
+    environment = {"commit": git("rev-parse", "HEAD"), "modified": bool(git("status", "--porcelain")), "os": platform.platform(), "system": system.NAME, "architecture": system.ARCHITECTURE,
                    "version": harness.VERSION, "sdks": sorted({c[2] for c in selected if c[2] in SDKS})}
     # Measurements run alone at the end.
     measured = [c for c in selected if c[0] in MEASUREMENTS]
@@ -159,7 +169,7 @@ def main():
     if options.output:
         pathlib.Path(options.output).write_text(json.dumps({"environment": environment, "shards": options.shard or [], "untested": untested, "results": results}, indent=1))
     if not options.tools:
-        shutil.rmtree(folder, ignore_errors=True)
+        system.remove(folder)
     missing = unfinished(selected, results)
     if missing:
         print("Without a passing result:\n  " + "\n  ".join(missing))
@@ -167,4 +177,7 @@ def main():
 
 
 if __name__ == "__main__":
+    if not sys.flags.utf8_mode:  # Everything here is UTF-8, whatever the language of the system.
+        os.environ["PYTHONUTF8"] = "1"
+        sys.exit(subprocess.run([sys.executable, *sys.argv]).returncode)
     sys.exit(main())

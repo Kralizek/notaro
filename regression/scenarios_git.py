@@ -1,7 +1,7 @@
 """D01-D07: explicit synchronization over a Git branch."""
-import json, pathlib, shutil
+import json, pathlib
 
-from harness import Shell, run
+from harness import Shell, remove, run
 from run import expect, generic, unit
 from scenarios_fingerprints import codes
 
@@ -36,7 +36,7 @@ def first_steps(tools):
         ok(w.notaro("refresh"), "a remote without a store")
         ok(w.notaro("publish"), "first publication")
         root = w.git("-C", w.base / "origin.git", "rev-list", "--max-parents=0", STORE)
-        shutil.rmtree(w.base / "origin.git")
+        remove(w.base / "origin.git")
         w.share_again = w.git("clone", "-q", "--bare", w.root, w.base / "origin.git")
         other = w.clone("other")
         ok(other.notaro("run"), "run")
@@ -100,7 +100,7 @@ def lost_local_state(tools):
         expect(verify(w), 1, "a deleted envelope")
         ok(w.notaro("refresh"), "refresh at the same tip")
         expect(verify(w), 0, "imported again")
-        shutil.rmtree(w.root / ".git/notaro")
+        remove(w.root / ".git/notaro")
         for verb in ("run", "publish"):
             r = w.notaro(verb)
             expect((r.exit_code, r.executed, codes(r)), (2, 0, ["store.recovery-required"]), f"{verb} after the store was lost", r)
@@ -117,8 +117,8 @@ def shallow_and_rewritten(tools):
         ok(w.notaro("run"), "run"), ok(w.notaro("publish"), "publish")
         shallow = w.base / "shallow/repository"
         s = Shell(tools, w.base / "shallow", w.base / "origin.git")
-        shutil.rmtree(shallow)
-        s.git("clone", "-q", "--depth=1", f"file://{w.base}/origin.git", shallow, cwd=w.base)
+        remove(shallow)
+        s.git("clone", "-q", "--depth=1", (w.base / "origin.git").as_uri(), shallow, cwd=w.base)
         ok(s.notaro("refresh"), "shallow refresh")
         expect((s.git("rev-list", "--count", "HEAD"), verify(s)), ("1", 0), "the source stays shallow")
         ok(w.notaro("run", child=("print", "next")), "run"), ok(w.notaro("publish"), "publish")
@@ -149,7 +149,7 @@ def hooks_and_policies(tools):
         for hook in ("pre-push", "pre-commit"):
             path = w.root / ".git/hooks" / hook
             path.parent.mkdir(exist_ok=True)
-            path.write_text(f"#!/bin/sh\ntouch '{marker}'\nexit 1\n"); path.chmod(0o755)
+            path.write_text(f"#!/bin/sh\ntouch '{marker.as_posix()}'\nexit 1\n"); path.chmod(0o755)
         ok(w.notaro("run"), "run"), ok(w.notaro("publish"), "publish")
         expect(marker.exists(), False, "local hooks do not run")
         policy = w.base / "origin.git/hooks/pre-receive"

@@ -23,4 +23,8 @@ if action == "print":
     print(json.dumps(rest))
     print("child error output", file=sys.stderr)
 if action == "kill":
+    if os.name == "nt":  # There are no signals. An access violation is an end that says as little about the result.
+        import ctypes
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.TerminateProcess(ctypes.c_void_p(-1), ctypes.c_uint(0xC0000005))
     os.kill(os.getpid(), signal.SIGKILL)

@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- The assembly is also the wrapped validator of the tests, see Program.cs. -->
     <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>

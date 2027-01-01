@@ -3,7 +3,7 @@
 import json, pathlib, sys
 
 documents = [json.loads(pathlib.Path(p).read_text()) for p in sys.argv[1:]]
-facts = {d["environment"]["architecture"]: r["facts"] for d in documents for r in d["results"] if r["case"] == "platform_is_an_explicit_input" and r["passed"]}
+facts = {d["environment"]["system"] + " " + d["environment"]["architecture"]: r["facts"] for d in documents for r in d["results"] if r["case"] == "platform_is_an_explicit_input" and r["passed"]}
 shared, own = {f["withoutPlatform"] for f in facts.values()}, {f["withPlatform"] for f in facts.values()}
 passed = len(facts) > 1 and len(shared) == 1 and len(own) == len(facts)
 print(f"{'PASS' if passed else 'FAIL'} A04 across {', '.join(sorted(facts))}: {len(shared)} fingerprint(s) without the platform input, {len(own)} with it")

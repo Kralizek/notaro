@@ -1,11 +1,13 @@
 """F02, F03: the files of a release on machines that have never seen .NET or Notaro."""
-import json, re
+import json, pathlib, re, tarfile, tempfile, zipfile
 
-import harness
-from harness import REPOSITORY, Shell, run
+import harness, system
+from harness import EXECUTABLE, REPOSITORY, Shell, run
 from run import expect, generic
 
 GLIBC, OLDEST_GLIBC, MUSL = "debian:12-slim", "almalinux:9", "alpine:3.22"
+WINDOWS = "mcr.microsoft.com/windows/nanoserver:ltsc2025"  # Its version must be that of the host.
+LINUX_ONLY = {"windows": "there is no installer yet, see #40", "macos": "there is no installer yet, see #41"}
 
 
 def container(image, script, *mounts, network="none", env=()):
@@ -15,7 +17,9 @@ def container(image, script, *mounts, network="none", env=()):
 
 @generic("F02")
 def executable_without_dotnet(tools):
-    """No .NET, no Git and no ICU. The only requirement is the OpenSSL library."""
+    """No .NET, no Git and no ICU. The only requirement is the OpenSSL library on Linux, and nothing on Windows."""
+    if system.WINDOWS:
+        return executable_in_a_bare_windows(tools)
     executable = (tools.notaro, "/usr/local/bin/notaro")
     bare = container(GLIBC, "notaro --version; notaro run --format json -- touch /executed; code=$?; ls /executed 2>/dev/null; exit $code", executable)
     version, *report = bare.stdout.splitlines()
@@ -34,11 +38,26 @@ wc -l < /work/marker; cat /work/second""", executable, network="bridge")
     expect((executions.strip(), json.loads("\n".join(report))["validation"]["execution"]), ("1", "reused"), "one execution, then reuse", r.stdout)
 
 
+def executable_in_a_bare_windows(tools):
+    with tempfile.TemporaryDirectory() as folder:
+        script = pathlib.Path(folder) / "test.cmd"
+        run_it = r'C:\tool\notaro.exe run {0} -- cmd /c "echo executed>> C:\work\marker"'
+        script.write_text("\r\n".join(["@echo off", "where dotnet git 2>nul && exit /b 9", r"mkdir C:\work\source && cd /d C:\work\source || exit /b 8", "echo content> file.txt",
+                                       r"C:\tool\notaro.exe --version || exit /b 7", run_it.format("--quiet") + " || exit /b 6", run_it.format("--format json") + r" > C:\work\second || exit /b 5",
+                                       r"type C:\work\marker", "echo ---", r"type C:\work\second", ""]), newline="")
+        mounts = [a for source, target in ((tools.notaro.parent, r"C:\tool"), (folder, r"C:\script")) for a in ("--volume", f"{source}:{target}:ro")]
+        r = run(["docker", "run", "--rm", "--network", "none", "--user", "ContainerAdministrator", *mounts, WINDOWS, "cmd", "/c", r"C:\script\test.cmd"], REPOSITORY, timeout=900)
+    expect(r.returncode, 0, "without .NET and Git", r.stdout + r.stderr)
+    before, report = r.stdout.split("---", 1)
+    expect((before.split()[0], before.count("executed"), json.loads(report)["validation"]["execution"]), (harness.VERSION, 1, "reused"), "one execution, then reuse", r.stdout)
+
+
 @generic("F02")
 def command_line_of_the_executable(tools):
     """The executable is compiled ahead of time, and its command framework uses reflection. Unit tests run other code."""
-    r = container(OLDEST_GLIBC, "notaro --version", (tools.notaro, "/usr/local/bin/notaro"))
-    expect((r.returncode, r.stdout.strip()), (0, harness.VERSION), "with the oldest supported glibc, 2.34", r.stderr)
+    if system.NAME == "linux":
+        r = container(OLDEST_GLIBC, "notaro --version", (tools.notaro, "/usr/local/bin/notaro"))
+        expect((r.returncode, r.stdout.strip()), (0, harness.VERSION), "with the oldest supported glibc, 2.34", r.stderr)
     contract = json.loads((REPOSITORY / "protocols/opencli/notaro.json").read_text())
     values = {"FILE": "file", "DIRECTORY": ".", "NAME": "name", "FORMAT": "json", "POLICY": "required"}
     with Shell(tools) as w:
@@ -54,18 +73,17 @@ def command_line_of_the_executable(tools):
 
 @generic("F02")
 def contents(tools):
-    names = set(run(["tar", "-tzf", tools.archive], REPOSITORY, check=True).stdout.split())
-    expect(names, {"notaro", "LICENSE"}, "archive")
+    with tarfile.open(tools.archive) as archive:
+        expect(set(archive.getnames()), {EXECUTABLE, "LICENSE"}, "archive")
     for package in ("Build", "VSTest", "MTP"):
-        file = tools.feed / f"Notaro.{package}.{harness.VERSION}.nupkg"
-        entries = run(["unzip", "-Z1", file], REPOSITORY, check=True).stdout.split()
-        nuspec = run(["unzip", "-p", file, f"Notaro.{package}.nuspec"], REPOSITORY, check=True).stdout
+        with zipfile.ZipFile(tools.feed / f"Notaro.{package}.{harness.VERSION}.nupkg") as file:
+            entries, nuspec = file.namelist(), file.read(f"Notaro.{package}.nuspec").decode()
         expect(("README.md" in entries, "MIT" in nuspec, f"<version>{harness.VERSION}</version>" in nuspec), (True, True, True), package)
         expect([e for e in entries if "Microsoft.Build" in e or "Spectre" in e], [], f"{package} brings nothing that its host provides or that belongs to the executable")
         expect("<dependency id=" in nuspec and package != "MTP", False, f"{package} has no dependencies that reach the user's tests")
 
 
-@generic("F03")
+@generic("F03", not_on=LINUX_ONLY)
 def installer(tools):
     """The installer of the Dev Container Feature and of the setup Action, in clean images."""
     feature = REPOSITORY / "features/notaro"
@@ -96,7 +114,7 @@ def installer(tools):
     expect((r.returncode, "musl" in r.stderr), (1, True), "musl", r.stdout + r.stderr)
 
 
-@generic("F03")
+@generic("F03", not_on=LINUX_ONLY)
 def action_uses_the_same_installer(tools):
     text = (REPOSITORY / "actions/setup/action.yml").read_text()
     expect("features/notaro/install.sh" in text, True, "one installer")

@@ -1,16 +1,17 @@
 """F01, F04, F05: limits of trust, and what a run costs. Measurements are reported and never compared with a threshold."""
-import hashlib, json, os, pathlib, resource, statistics, time
+import hashlib, json, os, pathlib, statistics, time
 
+import system
 from harness import Shell, Workspace
 from run import expect, generic, scenario
 
 
 def timed(action):
     """Wall-clock and processor seconds of everything that the action starts and waits for."""
-    before, started = resource.getrusage(resource.RUSAGE_CHILDREN), time.monotonic()
+    before, started = system.child_processor_seconds(), time.monotonic()
     result = action()
-    after = resource.getrusage(resource.RUSAGE_CHILDREN)
-    return result, round(time.monotonic() - started, 2), round(after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime, 2)
+    after = system.child_processor_seconds()
+    return result, round(time.monotonic() - started, 2), None if after is None else round(after - before, 2)
 
 
 @generic("F01")
@@ -108,7 +109,7 @@ def cost_and_savings(tools, sdk, platform):
                     expect(len(w.leaves()), evidence, f"{name}: no evidence")
                 samples.append((wall, processor, (r.report or {}).get("durationMs")))
                 each.test("All.slnx", env=forced) if builds is False else None
-            facts[name] = {"wallSeconds": statistics.median(s[0] for s in samples), "childProcessorSeconds": statistics.median(s[1] for s in samples), "testProjectsExecuted": executed, "testProjectsSkipped": 2 - executed, "built": builds is not False and name != "native, no build"}
+            facts[name] = {"wallSeconds": statistics.median(s[0] for s in samples), "childProcessorSeconds": None if samples[0][1] is None else statistics.median(s[1] for s in samples), "testProjectsExecuted": executed, "testProjectsSkipped": 2 - executed, "built": builds is not False and name != "native, no build"}
             if samples[0][2] is not None:
                 facts[name]["reportedMilliseconds"] = statistics.median(s[2] for s in samples)
         # What Notaro itself needs to observe the inputs and to look for evidence.

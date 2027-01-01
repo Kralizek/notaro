@@ -136,7 +136,6 @@ public sealed class InputTests : IDisposable
     }
 
     [Test]
-    [Platform("Linux,MacOsX")]
     public async Task A_folder_that_became_a_link_counts_only_through_a_covered_link()
     {
         string repository = Repository();
@@ -155,7 +154,6 @@ public sealed class InputTests : IDisposable
     }
 
     [Test]
-    [Platform("Linux,MacOsX")]
     public async Task A_link_behind_an_uncovered_link_is_rejected_as_well()
     {
         string repository = Repository();
@@ -198,32 +196,25 @@ public sealed class InputTests : IDisposable
     [TestCase("other/new.txt")]
     public void What_cannot_be_examined_is_not_absent(string path)
     {
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.Ignore("Windows has no such modes.");
-            return;
-        }
-
         Assume.That(Environment.UserName, Is.Not.EqualTo("root"));
         string repository = Repository(), folder = Path.Combine(repository, Path.GetDirectoryName(path)!);
         Write(repository, "dir/tracked.txt", "tracked");
         Commit(repository);
         Write(repository, path, "content");
-        File.SetUnixFileMode(folder, UnixFileMode.None);
+        Permit(folder, false);
         try
         {
             Assert.That(async () => await Source(repository), Unsupported);
         }
         finally
         {
-            File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            Permit(folder, true);
         }
     }
 
     [Test]
     public async Task Covered_links_contribute_their_text()
     {
-        Assume.That(OperatingSystem.IsWindows(), Is.False);
         string repository = Repository();
         Write(repository, "dir/one.txt", "1");
         Write(repository, "dir/two.txt", "2");
@@ -250,7 +241,6 @@ public sealed class InputTests : IDisposable
     [TestCase("folder/../../outside.txt")]
     public void Links_that_escape_the_snapshot_are_rejected(string target)
     {
-        Assume.That(OperatingSystem.IsWindows(), Is.False);
         string repository = Repository();
         Write(_sandbox.Root, "outside.txt", "secret");
         Write(repository, ".gitignore", "*.log\n");
@@ -274,29 +264,42 @@ public sealed class InputTests : IDisposable
     }
 
     [Test]
-    public void Special_unreadable_and_colliding_entries_are_rejected()
+    [Platform("Linux,MacOsX")]
+    public async Task Special_files_are_rejected()
     {
-        if (!OperatingSystem.IsLinux() || Environment.UserName == "root")
+        string directory = Directory.CreateDirectory(_sandbox.Path("pipe")).FullName;
+        using (Process mkfifo = Process.Start("mkfifo", [Path.Combine(directory, "fifo")]))
         {
-            Assert.Ignore("Needs a case-sensitive file system, mkfifo and permissions that apply to the user.");
-            return;
+            await mkfifo.WaitForExitAsync();
         }
 
-        string pipe = Directory.CreateDirectory(_sandbox.Path("pipe")).FullName;
-        using (Process mkfifo = Process.Start("mkfifo", [Path.Combine(pipe, "fifo")]))
-        {
-            mkfifo.WaitForExit();
-        }
+        Assert.That(async () => await Contribution(new FilesystemInput(directory, [])), Unsupported);
+    }
 
-        Assert.That(async () => await Contribution(new FilesystemInput(pipe, [])), Unsupported);
-
+    /// <summary>The other systems normally cannot even store two such names.</summary>
+    [Test]
+    [Platform("Linux")]
+    public void Colliding_names_are_rejected()
+    {
         string repository = Repository();
         Write(repository, "FILE.txt", "collides");
         Assert.That(async () => await Source(repository), Unsupported);
+    }
 
-        File.Delete(Path.Combine(repository, "FILE.txt"));
-        File.SetUnixFileMode(Path.Combine(repository, "file.txt"), UnixFileMode.None);
-        Assert.That(async () => await Source(repository), Unsupported);
+    [Test]
+    public void Unreadable_files_are_rejected()
+    {
+        Assume.That(Environment.UserName, Is.Not.EqualTo("root"));
+        string repository = Repository(), file = Path.Combine(repository, "file.txt");
+        Permit(file, false);
+        try
+        {
+            Assert.That(async () => await Source(repository), Unsupported);
+        }
+        finally
+        {
+            Permit(file, true);
+        }
     }
 
     [Test]
@@ -334,7 +337,6 @@ public sealed class InputTests : IDisposable
     [Test]
     public async Task Executable_output_is_hashed_exactly_and_failure_is_an_error()
     {
-        Assume.That(OperatingSystem.IsWindows(), Is.False);
         var paths = new ProviderPaths(_sandbox.Root, Directory.CreateDirectory(_sandbox.Path("config")).FullName);
         Directory.CreateDirectory(_sandbox.Path("current"));
 
@@ -347,7 +349,7 @@ public sealed class InputTests : IDisposable
         Assert.That(directories.Distinct().Count(), Is.EqualTo(3));
 
         using var cancellation = new CancellationTokenSource(200);
-        var slow = new ExecutableInput("slow", ["sleep", "30"], ProviderDirectory.Root, paths);
+        var slow = new ExecutableInput("slow", OperatingSystem.IsWindows() ? ["ping", "-n", "30", "127.0.0.1"] : ["sleep", "30"], ProviderDirectory.Root, paths);
         Assert.That(async () => await slow.GetContributionAsync(s_validation, new ValidationContext(PortablePath.Root), cancellation.Token), Throws.InstanceOf<OperationCanceledException>());
 
         Task<string> Run(string script, ProviderDirectory mode = ProviderDirectory.Root)
@@ -416,6 +418,21 @@ public sealed class InputTests : IDisposable
         Write(path, "file.txt", "content");
         Commit(path);
         return path;
+    }
+
+    /// <summary>Decides whether the user may look into a file or folder.</summary>
+    private static void Permit(string path, bool allowed)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(path, allowed ? UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute : UnixFileMode.None);
+            return;
+        }
+
+        // The well-known identifier of everyone. Denying only this much leaves the right to take it back.
+        using Process icacls = Process.Start("icacls", allowed ? [path, "/remove:d", "*S-1-1-0"] : [path, "/deny", Directory.Exists(path) ? "*S-1-1-0:(OI)(CI)(RX)" : "*S-1-1-0:(RX)"]);
+        icacls.WaitForExit();
+        Assert.That(icacls.ExitCode, Is.Zero);
     }
 
     private static void Link(string repository, string path, string target) => File.CreateSymbolicLink(Path.Combine(repository, path), target);

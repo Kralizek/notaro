@@ -75,6 +75,18 @@ internal sealed class GitSandbox : IDisposable
     public void Dispose()
     {
         MakeWritable(Root);
-        Directory.Delete(Root, recursive: true);
+        for (var waiting = Stopwatch.StartNew(); ;)
+        {
+            try
+            {
+                Directory.Delete(Root, recursive: true);
+                return;
+            }
+            catch (IOException) when (OperatingSystem.IsWindows() && waiting.Elapsed < TimeSpan.FromSeconds(5))
+            {
+                // A process that was just killed uses its folder for another moment.
+                Thread.Sleep(50);
+            }
+        }
     }
 }

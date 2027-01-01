@@ -25,12 +25,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
         part:
           - { name: Providers and stores, shard: engine }
           - { name: SDK 10, shard: sdk10 }
           - { name: SDK 11, shard: sdk11 }
     steps:
+      # Some golden files are compared byte by byte.
+      - if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -43,7 +46,10 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: 2.9.10
-      - run: python3 regression/run.py --jobs 3 --output result.json --shard ${{ matrix.part.shard }}
+      - if: runner.os == 'Windows'
+        run: pip install pywinpty==3.0.2
+      # There is no 'python3' on Windows.
+      - run: python regression/run.py --jobs 3 --output result.json --shard ${{ matrix.part.shard }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -51,7 +57,7 @@ jobs:
           path: result.json
 
   architectures:
-    name: A04 across architectures
+    name: A04 across systems
     needs: scenarios
     runs-on: ubuntu-24.04
     timeout-minutes: 5

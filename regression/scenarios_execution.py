@@ -1,9 +1,11 @@
 """B01-B13: execution, composition, participation and reports."""
-import hashlib, json, os, pathlib, re, signal, sys, threading, time
+import hashlib, json, os, pathlib, re, sys, time
 
+import system
 from harness import CHILD, PROVIDERS, REPOSITORY, Shell, Workspace
 from run import expect, generic, scenario, unit
 from scenarios_fingerprints import PLUGIN, codes
+from system import SH
 
 
 def node(r):
@@ -79,7 +81,7 @@ def no_misleading_evidence(tools):
 
         process = w.start("run", child=("wait", str(w.base / "go")))
         until((w.base / "go.started").exists, "child started")
-        process.send_signal(signal.SIGTERM)
+        system.cancel(process)
         cancelled = w.finish(process)
         expect((cancelled.exit_code, node(cancelled)[1], codes(cancelled)[0]), (2, "aborted", "invocation.cancelled"), "cancelled", cancelled)
 
@@ -165,21 +167,16 @@ def event_stream(tools):
         other = w.base / "go"
         second = w.start("run", child=("wait", str(go)))
         until(lambda: len(list((w.markers / "child").iterdir())) == 2, "second child started")
-        second.send_signal(signal.SIGTERM); second.communicate(timeout=30)
+        system.cancel(second); second.communicate(timeout=30)
         other.write_text("0")
         expect(w.finish(process).exit_code, 0, "undisturbed by a cancelled one")
 
-        pipe = w.base / "pipe"
-        os.mkfifo(pipe)
-        received = []
-        reader = threading.Thread(target=lambda: received.extend(pipe.read_text().splitlines()))
-        reader.start()
-        w.notaro("verify", "--events-output", pipe)
-        reader.join(10)
-        expect(len(received), 2, "named pipe")
+        pipe = system.Pipe(w.base)
+        r = w.notaro("verify", "--events-output", pipe.path)
+        expect(len(pipe.finish()), 2, "named pipe", r)
         r = w.notaro("run", "--events-output", w.base / "missing/events")
         expect((r.exit_code, r.executed), (2, 0), "an unusable destination", r)
-        r = w.notaro("run", "--events-output", "/dev/full")
+        r = w.notaro("run", "--events-output", "/dev/full" if system.NAME == "linux" else system.Pipe(w.base, breaks=True).path)
         expect((r.exit_code, codes(r)), (0, ["events.delivery"]), "a broken destination", r)
 
 
@@ -201,7 +198,7 @@ class Native:
 
 
 def scripted(w, *options, verb="run", **kwargs):
-    return w.notaro(verb, *options, "--", "sh", "test.sh", **kwargs)
+    return w.notaro(verb, *options, "--", SH, "test.sh", **kwargs)
 
 
 @scenario("B04")
@@ -252,10 +249,10 @@ def integration_policies(tools, sdk, platform):
         command = w.test_command("All.slnx")
         w.write("silent.sh", "true\n")
         for policy, expected in (("optional", (0, "created", [])), ("expected", (0, "notAttempted", ["integration.silent"])), ("required", (2, "notAttempted", ["integration.silent"]))):
-            r = w.notaro("run", "--force", "--integration", policy, "--", "sh", "silent.sh")
+            r = w.notaro("run", "--force", "--integration", policy, "--", SH, "silent.sh")
             expect((r.exit_code, r.report["validation"]["evidence"], codes(r)), expected, f"silence, {policy}", r)
         for policy, expected in (("optional", 0), ("expected", 1), ("required", 1)):
-            expect(w.notaro("verify", "--integration", policy, "--", "sh", "silent.sh").exit_code, expected, f"generic evidence, {policy}")
+            expect(w.notaro("verify", "--integration", policy, "--", SH, "silent.sh").exit_code, expected, f"generic evidence, {policy}")
         for policy in ("optional", "expected", "required"):
             r = w.notaro("run", "--integration", policy, "--", *command)
             expect((r.exit_code, r.report["integration"]), (0, {"policy": policy, "participation": "observed"}), f"participation, {policy}", r)
@@ -264,8 +261,8 @@ def integration_policies(tools, sdk, platform):
         w.notaro("run", "--", *command)
         for policy in ("optional", "expected", "required"):
             expect("childExitCode" in w.notaro("run", "--integration", policy, "--", *command).report, False, f"a verified structure, {policy}")
-        w.write("notaro.yaml", json.dumps(settings | {"integration": "expected", "aliases": {"s": {"command": ["sh", "silent.sh"], "integration": "required"}}}))
-        seen = [w.notaro("run", *o, "--", "sh", s).report["integration"]["policy"] for o, s in (([], "test.sh"), ([], "silent.sh"), (["--integration", "optional"], "silent.sh"))]
+        w.write("notaro.yaml", json.dumps(settings | {"integration": "expected", "aliases": {"s": {"command": [SH, "silent.sh"], "integration": "required"}}}))
+        seen = [w.notaro("run", *o, "--", SH, s).report["integration"]["policy"] for o, s in (([], "test.sh"), ([], "silent.sh"), (["--integration", "optional"], "silent.sh"))]
         expect(seen, ["expected", "required", "optional"], "explicit, alias, workspace")
 
 
@@ -274,10 +271,10 @@ def nested_and_repeated(tools, sdk, platform):
     with Native(tools, sdk, platform) as w:
         inner = " ".join(w.test_command("All.slnx"))
         w.write("nested.sh", f"'{tools.notaro}' run -- {inner} || true\n")
-        nested = w.notaro("run", "--", "sh", "nested.sh")
+        nested = w.notaro("run", "--", SH, "nested.sh")
         expect((nested.report["validation"]["evidence"] in ("created", "unchanged"), w.compositions()), (False, 0), "no evidence for a command around another wrapper", nested)
         w.write("twice.sh", f"PROBE_A= {inner}\nPROBE_A=fail {inner} || true\n")
-        r = w.notaro("run", "--force", "--", "sh", "twice.sh")
+        r = w.notaro("run", "--force", "--", SH, "twice.sh")
         expect((r.exit_code, len({p['partId'] for p in r.report['validation']['parts']}), w.compositions()), (0, 4, 0), "separate executions", r)
         expect("A" in str(w.leaves()), False, "the later failure removes the success")
 

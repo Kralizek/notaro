@@ -1,6 +1,7 @@
 """E01-E10: native integrations in real test projects."""
-import json, os, re, signal, subprocess, sys, time
+import json, re, subprocess, sys, time
 
+import system
 from harness import PROVIDERS, Workspace
 from run import expect, scenario
 
@@ -57,7 +58,7 @@ def cold_warm_mixed_and_forced(tools, sdk, platform):
         expect(w.test("All.slnx").executed, {}, "standalone after wrapped")
 
 
-PAUSE = """<Target Name="_Pause{0}" AfterTargets="{0}" Condition="'$(PAUSE_AFTER)' == '{0}' and '$(MSBuildProjectName)' != 'Lib'"><Exec Command="touch $(PAUSE_FILE).reached; for i in %24(seq 600); do [ -e $(PAUSE_FILE).go ] &amp;&amp; exit 0; sleep 0.1; done; exit 1" /></Target>"""
+PAUSE = """<Target Name="_Pause{0}" AfterTargets="{0}" Condition="'$(PAUSE_AFTER)' == '{0}' and '$(MSBuildProjectName)' != 'Lib'"><Exec Command="&quot;PYTHON&quot; &quot;SCRIPT&quot; &quot;$(PAUSE_FILE)&quot;" /></Target>""".replace("PYTHON", sys.executable).replace("SCRIPT", str(PROVIDERS / "pause.py"))
 
 
 @scenario("E01", platforms=["mtp"])
@@ -322,16 +323,15 @@ def interrupted(tools, sdk, platform):
         before = w.evidence()
         for prefix in ([], [tools.notaro, "run", "--force", "--"]):
             environment = w.env | {"PROBE_A": "hang", "NOTARO_FORCE": "true"}
-            process = subprocess.Popen([str(c) for c in [*prefix, *w.test_command("All.slnx")]], cwd=w.root, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+            process = subprocess.Popen([str(c) for c in [*prefix, *w.test_command("All.slnx")]], cwd=w.root, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **system.SESSION)
             deadline = time.monotonic() + 90
             while not any(d.name.startswith("A@") for d in w.markers.iterdir()) and time.monotonic() < deadline:
                 time.sleep(0.1)
-            os.killpg(process.pid, signal.SIGINT)
+            system.interrupt(process)
             process.communicate(timeout=60)
             expect(process.returncode != 0, True, "interrupted")
             time.sleep(1)
-            left = subprocess.run(["pgrep", "-af", str(w.root)], capture_output=True, text=True).stdout
-            expect([line for line in left.splitlines() if "pgrep" not in line], [], "no process is left")
+            expect(system.processes_about(w.root), [], "no process is left")
             expect({v: r for v, r in w.evidence().items() if "/A.csproj" in v}, {v: r for v, r in before.items() if "/A.csproj" in v}, "evidence is untouched")
             w.executed()
 
@@ -412,7 +412,7 @@ def manifest(tools, sdk, platform):
         expect((selected.exit_code, selected.report["validation"]["composition"], sorted(parts(selected))), (0, "registered", ["A"]), "solution filter", selected)
         count = w.compositions()
         for script, runs in (("once.sh", 1), ("twice.sh", 2)):
-            result = w.notaro("run", "--", "bash", script)
+            result = w.notaro("run", "--", system.BASH, script)
             occurrences = [p["partId"] for p in result.report["validation"]["parts"]]
             expect((result.exit_code, result.report["validation"]["composition"], len(set(occurrences))), (0, "incomplete", 2 * runs), f"{script} is more than its tests", result)
         expect((w.compositions(), len(w.leaves())), (count, 2), "no structure for a script, but independent evidence")
