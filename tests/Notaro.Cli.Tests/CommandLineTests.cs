@@ -140,4 +140,15 @@ public sealed class CommandLineTests
         int exitCode = await new CliApplication(output, error, signals).RunAsync(arguments);
         return (exitCode, output.ToString(), error.ToString());
     }
+
+    /// <summary>On Windows, redirected output is written in the code page of the console, which cannot show most characters.</summary>
+    [Test]
+    public async Task The_json_report_survives_every_code_page()
+    {
+        using var cli = new CliSandbox();
+        const string name = "grün✓🎉.yaml";
+        CliResult result = await cli.Json("verify", ["--config", name], "pass");
+        Assert.That(result.Output.Where(static c => !char.IsAscii(c)), Is.Empty);
+        Assert.That(result.Json.GetProperty("diagnostics")[0].GetProperty("message").GetString(), Does.Contain(name));
+    }
 }
