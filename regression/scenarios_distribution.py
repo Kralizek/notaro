@@ -167,8 +167,8 @@ def installer_of_macos(tools):
             code, output = install(**env)
             expect((code, "Add that folder to your PATH" in output, run([default, "--version"], w.root).stdout.strip()), (0, True, harness.VERSION), name, output)
         expect(sorted(p.name for p in home.iterdir()), [".local"], "no configuration, and no change of a shell profile")
-        code, output = install(INSTALL_DIRECTORY=str(w.base / "chosen"), PATH=f"{w.base / 'chosen'}:/usr/bin:/bin")
-        expect((code, (w.base / "chosen/notaro").exists(), "Add that folder" in output), (0, True, False), "a chosen folder on the PATH", output)
+        code, output = install(INSTALL_DIRECTORY=str(w.base / "chosen"))
+        expect((code, (w.base / "chosen/notaro").exists(), "Add that folder" in output), (0, True, False), "a chosen folder", output)
 
 
 def installer_of_windows(tools):

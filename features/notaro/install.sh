@@ -68,6 +68,6 @@ mkdir -p "$directory"
 install -m 755 "$temporary/notaro" "$directory/notaro"
 "$directory/notaro" --version > /dev/null || fail "the installed executable does not start. It needs $needs."
 echo "Installed Notaro $version in $directory."
-if [[ $system == Darwin && :$PATH: != *":$directory:"* ]]; then
+if [[ $system == Darwin && -z ${INSTALL_DIRECTORY:-} && :$PATH: != *":$directory:"* ]]; then
   echo "Add that folder to your PATH, for example in ~/.zprofile: export PATH=\"$directory:\$PATH\""
 fi
