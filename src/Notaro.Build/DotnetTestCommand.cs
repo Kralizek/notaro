@@ -16,12 +16,14 @@ internal sealed class DotnetTestCommand
     {
         "--no-build", "--no-restore", "--nologo", "--interactive", "--no-ansi", "--no-progress", "--blame", "--blame-crash", "--blame-hang", "--tl", "-tl", "--terminallogger", "-terminallogger",
         "-bl", "--bl", "-binarylogger", "-m", "-maxcpucount", "-nr", "-nodereuse", "-clp", "-consoleloggerparameters", "-warnaserror", "-nologo",
+        "--report-trx", "--crashdump",
     };
 
     private static readonly HashSet<string> s_values = new(StringComparer.Ordinal)
     {
         "-c", "--configuration", "-f", "--framework", "-r", "--runtime", "-v", "--verbosity", "-p", "--property", "-a", "--arch", "--os", "-o", "--output", "--artifacts-path", "--results-directory",
         "-l", "--logger", "--collect", "--blame-crash-dump-type", "--blame-hang-dump-type", "--blame-hang-timeout", "-d", "--diag", "--max-parallel-test-modules",
+        "--report-trx-filename", "--crashdump-filename", "--crashdump-type",
     };
 
     private readonly List<string> _entries = [];

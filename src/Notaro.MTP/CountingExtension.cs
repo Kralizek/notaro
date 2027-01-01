@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 using Microsoft.Testing.Platform.Builder;
@@ -11,20 +12,43 @@ namespace Notaro.MTP;
 /// <summary>Called by the generated entry point of a test module. Not meant to be called by other code.</summary>
 public static class TestingPlatformBuilderHook
 {
-    private const string Variable = "NOTARO_MTP_RESULT";
+    private const string HostControllerOption = "--internal-testhostcontroller-pid";
+
+    internal const string Variable = "NOTARO_MTP_RESULT";
 
     public static void AddExtensions(ITestApplicationBuilder builder, string[] arguments)
     {
-        if (Environment.GetEnvironmentVariable(Variable) is not { Length: > 0 } path)
+        if (Environment.GetEnvironmentVariable(Variable) is not { Length: > 0 } given)
         {
             return;
         }
 
-        // A module that the tests start themselves is not this one.
-        Environment.SetEnvironmentVariable(Variable, null);
+        (string? path, bool keep) = Claim(given, arguments, Environment.ProcessId);
+        Environment.SetEnvironmentVariable(Variable, keep ? path : null);
+        if (path is null)
+        {
+            return;
+        }
+
         var extension = new CompositeExtensionFactory<CountingExtension>(() => new CountingExtension(path));
         builder.TestHost.AddDataConsumer(extension);
         builder.TestHost.AddTestSessionLifetimeHandler(extension);
+    }
+
+    /// <summary>
+    /// Decides whether this process may report the result of the module that the launcher started. Some options, such as
+    /// '--report-trx', make the module start its test host as a child. It is not known yet whether that will happen, so the module
+    /// binds the file to its own process ID and keeps the variable until its tests start. Only the host whose controller is that
+    /// process accepts it. The attempts of '--retry-failed-tests' have no controller, so none of them reports for the module.
+    /// </summary>
+    /// <returns>The file, or null, and whether a child may still need it. The launcher reads only the file of the process it started.</returns>
+    internal static (string? Path, bool Keep) Claim(string given, string[] arguments, int process)
+    {
+        bool isBound = !given.EndsWith(".json", StringComparison.Ordinal);
+        int option = Array.IndexOf(arguments, HostControllerOption);
+        return option < 0 ? isBound ? (null, false) : (string.Create(CultureInfo.InvariantCulture, $"{given}.{process}"), true)
+            : isBound && option + 1 < arguments.Length && given.EndsWith($".json.{arguments[option + 1]}", StringComparison.Ordinal) ? (given, false)
+            : (null, false);
     }
 }
 
@@ -65,7 +89,12 @@ internal sealed class CountingExtension(string path) : IDataConsumer, ITestSessi
 
     private static int Severity(TestNodeStateProperty state) => state switch { PassedTestNodeStateProperty => 0, SkippedTestNodeStateProperty => 1, _ => 2 };
 
-    public Task OnTestSessionStartingAsync(ITestSessionContext context) => Task.CompletedTask;
+    public Task OnTestSessionStartingAsync(ITestSessionContext context)
+    {
+        // The tests run in this process, and a module that they start themselves is not this one.
+        Environment.SetEnvironmentVariable(TestingPlatformBuilderHook.Variable, null);
+        return Task.CompletedTask;
+    }
 
     public Task OnTestSessionFinishingAsync(ITestSessionContext context)
     {
