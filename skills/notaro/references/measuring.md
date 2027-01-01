@@ -58,14 +58,7 @@ An input that always differs between the developer and CI, such as the variable 
 
 Evidence says nothing about data that changes outside the repository, such as security advisories: the same files can pass today and fail tomorrow. Find the command that **fails** on them, because that one must not be skipped. With NuGet it is often not the restore: `dotnet restore` reports an advisory as a warning and exits with 0, and only a later `dotnet build -warnaserror` fails. If that build is reused, nobody notices.
 
-The recommendation for real use is a separate step that every CI run executes **without Notaro**, before the reusable command, and that fails by itself according to the user's policy:
-
-```sh
-dotnet restore -warnaserror      # Never wrapped. Here every restore warning fails, also advisories
-notaro run -- dotnet test
-```
-
-Keep auditing enabled there. Do not rely on the restore inside a command that may be skipped. The step does not guarantee that the advisories are complete or up to date. The same holds for other scanners that use remote data. An existing build with `-warnaserror` that is not wrapped already does this for advisories. Check it on a commit with a known advisory, with auditing enabled: with evidence for the tests present, the step must still run and its failure must fail the job.
+For real use, run such a check in a [separate step without Notaro](ci.md#checks-that-must-run-every-time), with auditing enabled. An existing build with `-warnaserror` that is not wrapped already does this for advisories. Check it on a commit with a known advisory: with evidence for the tests present, the step must still run and its failure must fail the job.
 
 ## 4. Rehearse the handoff
 
