@@ -6,6 +6,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+    <Protobuf Include="protocols/before-diagnostics.proto" ProtoRoot="protocols" AdditionalImportDirs="../../protocols/proto" GrpcServices="None" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/Notaro.Engine/Notaro.Engine.csproj" />
     <None Include="../../protocols/vectors/**" LinkBase="vectors" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

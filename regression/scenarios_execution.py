@@ -27,9 +27,11 @@ unit("B05", "Notaro.Cli.Tests", "A_fully_verified_structure_replaces_the_command
 unit("B06", "Notaro.Engine.Tests", "A_composition_is_verified_only_through_all_of_its_parts", "Disabled_parts_prevent_verification_without_being_looked_up", "A_composition_and_its_parts_are_judged_for_the_same_state", "Cycles_are_errors_and_can_be_replaced", "Malformed_structures_are_rejected", "Portable_paths_are_normalized_and_contained")
 unit("B07", "Notaro.Cli.Tests", "Obsolete_evidence_for_the_whole_command_is_removed", "Obsolete_evidence_is_removed_even_when_inputs_change_or_the_run_is_cancelled", "Unproven_parts_never_create_any_evidence", frameworks=("net11.0",))
 unit("B09", "Notaro.Engine.Tests", "The_documented_command_vector_is_pinned", "Alias_identities_match_the_golden_vectors", "Commands_match_aliases_exactly_or_with_one_permitted_prefix", "Ambiguous_aliases_need_an_explicit_choice")
-unit("B10", "Notaro.Cli.Tests", "Retried_requests_are_idempotent", "A_retried_later_declaration_gets_its_first_answer", "Repeated_executions_are_separate_and_a_later_failure_counts", "A_nested_wrapper_is_rejected_and_prevents_evidence_for_the_outer_command", frameworks=("net11.0",))
+unit("B10", "Notaro.Cli.Tests", "Retried_requests_are_idempotent", "A_retried_later_declaration_gets_its_first_answer", "Retries_repeat_no_diagnostic_and_may_differ_in_them", "Repeated_executions_are_separate_and_a_later_failure_counts", "A_nested_wrapper_is_rejected_and_prevents_evidence_for_the_outer_command", frameworks=("net11.0",))
 unit("B13", "Notaro.Cli.Tests", "Events_describe_the_invocation_in_order", "Concurrent_invocations_append_whole_events_to_one_file", frameworks=("net11.0",))
 unit("B12", "Notaro.Cli.Tests", "Reports_match_their_schema", "Invalid_command_lines_still_produce_a_requested_json_report", "The_documented_command_line_is_the_implemented_one", "Every_reported_state_is_documented", "Json_is_the_only_standard_output_and_never_styled", frameworks=("net11.0",))
+unit("B12", "Notaro.Cli.Tests", "Diagnostics_of_integrations_belong_to_the_invocation_or_to_one_occurrence", "Diagnostics_of_integrations_change_no_outcome", "A_rejected_request_tells_nothing", "Odd_diagnostics_are_bounded_and_cannot_disturb_a_terminal", "Text_names_the_parts_of_one_diagnostic_once", frameworks=("net11.0",), about="integrations")
+unit("B12", "Notaro.Engine.Tests", "An_older_coordinator_reads_everything_except_the_diagnostics", "Requests_of_an_older_integration_have_no_diagnostics")
 
 
 @generic("B01")

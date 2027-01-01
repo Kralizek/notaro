@@ -77,24 +77,200 @@ public sealed class InputTests : IDisposable
         Assert.That(await Source(Path.Combine(repository, "a")), Is.Not.EqualTo(a));
     }
 
-    [Test]
-    public async Task Deleted_and_sparse_files_are_explicitly_absent()
+    /// <summary>Otherwise evidence of a run before <c>git add</c> would be useless after the commit.</summary>
+    [TestCase("delete")]
+    [TestCase("move")]
+    [TestCase("move and change")]
+    [TestCase("delete a folder")]
+    public async Task Staging_a_deletion_or_a_move_changes_nothing(string change)
+    {
+        string repository = Repository();
+        foreach (string path in (string[])["dir/one.txt", "dir/two.txt", "dir/sub/three.txt", "other.txt"])
+        {
+            Write(repository, path, path);
+        }
+
+        Commit(repository);
+        string before = await Source(repository);
+        switch (change)
+        {
+            case "delete":
+                File.Delete(Path.Combine(repository, "dir", "one.txt"));
+                File.Delete(Path.Combine(repository, "other.txt"));
+                break;
+            case "delete a folder":
+                Directory.Delete(Path.Combine(repository, "dir"), recursive: true);
+                break;
+            default:
+                File.Move(Path.Combine(repository, "dir", "one.txt"), Path.Combine(repository, "moved.txt"));
+                if (change == "move and change")
+                {
+                    Write(repository, "moved.txt", "changed");
+                }
+
+                break;
+        }
+
+        string unstaged = await Source(repository);
+        Assert.That(unstaged, Is.Not.EqualTo(before));
+
+        string[] paths = [.. Git(repository, "status", "--porcelain", "--no-renames", "-uall").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static l => l[3..])];
+        Assert.That(paths, Has.Length.GreaterThan(1));
+        foreach (string path in paths)
+        {
+            Git(repository, "add", "-A", "--", path);
+            Assert.That(await Source(repository), Is.EqualTo(unstaged), $"only '{path}' is staged");
+            Git(repository, "reset", "-q");
+        }
+
+        Git(repository, "add", "-A");
+        string staged = await Source(repository);
+        Commit(repository);
+        string clone = _sandbox.Path("clone");
+        Git(_sandbox.Root, "-c", "core.autocrlf=false", "clone", "-q", repository, clone);
+        Assert.That((string[])[staged, await Source(repository), await Source(clone)], Is.All.EqualTo(unstaged));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task A_sparse_file_is_explicitly_absent_and_a_deleted_one_is_no_entry(bool sparseIndex)
     {
         string repository = Repository();
         Write(repository, "a/file.txt", "content");
         Write(repository, "b/file.txt", "content");
+        Write(repository, "b/other.txt", "content");
         Commit(repository);
         string complete = await Source(repository);
 
-        Git(repository, "sparse-checkout", "set", "b");
+        Git(repository, "sparse-checkout", "set", "--cone", sparseIndex ? "--sparse-index" : "--no-sparse-index", "b");
         string sparse = await Source(repository);
+        if (sparseIndex)
+        {
+            Assert.That(Git(repository, "ls-files", "--sparse"), Does.Contain("a/\n"), "the index has one entry for the folder");
+        }
+
+        File.Delete(Path.Combine(repository, "b", "other.txt"));
+        string both = await Source(repository);
+        Git(repository, "add", "-A");
+        Assert.That(await Source(repository), Is.EqualTo(both), "staged in a sparse checkout");
+        Git(repository, "reset", "-q", "--hard");
+
         Git(repository, "sparse-checkout", "disable");
         Assert.That(await Source(repository), Is.EqualTo(complete));
         File.Delete(Path.Combine(repository, "a", "file.txt"));
         string deleted = await Source(repository);
+        Commit(repository);
 
-        Assert.That(sparse, Is.Not.EqualTo(complete));
-        Assert.That(deleted, Is.EqualTo(sparse), "both miss exactly the same file");
+        Assert.That(await Source(repository), Is.EqualTo(deleted));
+        Assert.That((string[])[complete, sparse, both, deleted], Is.Unique);
+    }
+
+    /// <summary>The opposite mistake would be worse: what is not recorded must not make two trees look equal.</summary>
+    [Test]
+    public async Task Different_trees_stay_different_however_they_are_staged()
+    {
+        string repository = Repository();
+        Write(repository, "a/file.txt", "a");
+        Write(repository, "b/file.txt", "b");
+        Commit(repository);
+        string A(string path = "file.txt") => Path.Combine(repository, "a", path);
+
+        var trees = new Dictionary<string, Action>
+        {
+            ["complete"] = static () => { },
+            ["a deleted"] = () => File.Delete(A()),
+            ["b deleted"] = () => File.Delete(Path.Combine(repository, "b", "file.txt")),
+            ["both deleted"] = () => { File.Delete(A()); File.Delete(Path.Combine(repository, "b", "file.txt")); },
+            ["moved inside the folder"] = () => File.Move(A(), A("moved.txt")),
+            ["moved over the other file"] = () => { File.Delete(Path.Combine(repository, "file.txt")); File.Move(A(), Path.Combine(repository, "file.txt")); },
+            ["the file became a folder"] = () => { File.Delete(A()); Write(repository, "a/file.txt/file.txt", "content"); },
+            ["the folder became a file"] = () => { Directory.Delete(A(""), recursive: true); Write(repository, "a", "content"); },
+            ["the folder became a link"] = () => { Directory.Delete(A(""), recursive: true); Link(repository, "a", "b"); },
+            ["the file became a link"] = () => { File.Delete(A()); Link(repository, "a/file.txt", "../b/file.txt"); },
+            ["a is sparse"] = () => Git(repository, "sparse-checkout", "set", "b"),
+            ["a is sparse, b deleted"] = () => { Git(repository, "sparse-checkout", "set", "b"); File.Delete(Path.Combine(repository, "b", "file.txt")); },
+            ["b is sparse"] = () => Git(repository, "sparse-checkout", "set", "a"),
+        };
+        var fingerprints = new Dictionary<string, string>();
+        foreach ((string name, Action change) in trees)
+        {
+            change();
+            fingerprints[name] = await Source(repository);
+            Git(repository, "add", "-A");
+            Assert.That(await Source(repository), Is.EqualTo(fingerprints[name]), name);
+            Git(repository, "reset", "-q", "--hard");
+            Git(repository, "sparse-checkout", "disable");
+        }
+
+        Assert.That(fingerprints.Values, Is.Unique);
+    }
+
+    [Test]
+    public async Task Only_the_skip_worktree_flag_makes_a_missing_file_absent()
+    {
+        string repository = Repository();
+        Write(repository, "a.txt", "content");
+        Commit(repository);
+        string file = Path.Combine(repository, "a.txt"), complete = await Source(repository);
+        File.Delete(file);
+        string deleted = await Source(repository);
+
+        Git(repository, "update-index", "--assume-unchanged", "a.txt");
+        Assert.That(await Source(repository), Is.EqualTo(deleted), "assume-unchanged is no statement about the working tree");
+        Git(repository, "update-index", "--no-assume-unchanged", "a.txt");
+        Git(repository, "update-index", "--skip-worktree", "a.txt");
+        string skipped = await Source(repository);
+        Git(repository, "update-index", "--assume-unchanged", "a.txt");
+        Assert.That((skipped == deleted, skipped == complete, await Source(repository) == skipped), Is.EqualTo((false, false, true)));
+
+        File.WriteAllText(file, "content");
+        Assert.That(await Source(repository), Is.EqualTo(complete), "a file on disk counts whatever its flags say");
+        File.WriteAllText(file, "edited");
+        Assert.That(await Source(repository), Is.Not.EqualTo(complete));
+    }
+
+    [Test]
+    public async Task Unusual_index_entries_do_not_matter()
+    {
+        string repository = Repository();
+        Write(repository, "a.txt", "content");
+        Commit(repository);
+        string complete = await Source(repository);
+
+        Git(repository, "rm", "-q", "--cached", "a.txt");
+        Assert.That(await Source(repository), Is.EqualTo(complete), "staged as deleted, but still on disk");
+        Git(repository, "reset", "-q");
+
+        Write(repository, "new.txt", "new");
+        Git(repository, "add", "-N", "new.txt");
+        File.Delete(Path.Combine(repository, "new.txt"));
+        Assert.That(await Source(repository), Is.EqualTo(complete), "a file that Git only expects");
+        Git(repository, "reset", "-q");
+
+        Git(repository, "switch", "-q", "-c", "other");
+        Write(repository, "a.txt", "theirs");
+        Commit(repository);
+        Git(repository, "switch", "-q", "main");
+        File.Delete(Path.Combine(repository, "a.txt"));
+        string deleted = await Source(repository);
+        Commit(repository);
+        Assert.That(TryGit(repository, "merge", "other").ExitCode, Is.Not.Zero);
+        Assert.That(Git(repository, "ls-files", "--unmerged"), Is.Not.Empty);
+        string conflict = await Source(repository);
+        File.Delete(Path.Combine(repository, "a.txt"));
+        Assert.That((conflict == deleted, await Source(repository) == deleted), Is.EqualTo((false, true)), "a conflict that is resolved by deletion");
+    }
+
+    /// <summary>The other systems normally treat both names as one file.</summary>
+    [Test]
+    [Platform("Linux")]
+    public async Task A_rename_that_only_changes_case_does_not_collide_with_the_old_name()
+    {
+        string repository = Repository();
+        File.Move(Path.Combine(repository, "file.txt"), Path.Combine(repository, "FILE.txt"));
+        string unstaged = await Source(repository);
+        Git(repository, "add", "-A");
+        Assert.That(await Source(repository), Is.EqualTo(unstaged));
     }
 
     [Test]
@@ -179,7 +355,7 @@ public sealed class InputTests : IDisposable
     }
 
     [Test]
-    public async Task A_file_that_became_a_folder_is_absent_only_if_git_lists_the_content()
+    public async Task A_file_that_became_a_folder_is_accepted_only_if_git_lists_the_content()
     {
         string repository = Repository();
         File.Delete(Path.Combine(repository, "file.txt"));
@@ -194,7 +370,7 @@ public sealed class InputTests : IDisposable
 
     [TestCase("dir/tracked.txt")]
     [TestCase("other/new.txt")]
-    public void What_cannot_be_examined_is_not_absent(string path)
+    public void What_cannot_be_examined_is_an_error(string path)
     {
         Assume.That(Environment.UserName, Is.Not.EqualTo("root"));
         string repository = Repository(), folder = Path.Combine(repository, Path.GetDirectoryName(path)!);

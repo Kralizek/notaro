@@ -13,7 +13,10 @@ One version:1 JSON report stdout, child stdout/stderr to stderr; text from same 
 The shape is [report.schema.json](../../protocols/json/report.schema.json).
 
 - The text report of `run` goes to standard error, because standard output belongs to the wrapped command. With `--format json`, the command's standard output goes to standard error instead.
+- The JSON report contains ASCII only and escapes everything else (`\u00fc`). Redirected output on Windows has the code page of the console, which readers do not know and which cannot show every character.
 - Redirected output has no styling, progress or line wrapping.
+- Diagnostics of an integration appear in the same `diagnostics` array as those of Notaro, with the `partId` of their part or without one for the whole invocation. They only explain, also with severity `error`: the exit code never depends on them. Their codes belong to the integration ([rules](invocation-protocol.md#diagnostics-of-integrations)).
+- The text report prints equal diagnostics of several parts once, followed by the targets of these parts in brackets.
 - Invalid arguments exit 2, with a JSON report if `--format json` was among them.
 
 ### Invocation and validation result

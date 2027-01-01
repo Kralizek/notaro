@@ -13,9 +13,6 @@ namespace Notaro.Build;
 /// <summary>One test project for one target framework, as Notaro.Describe.targets describes it.</summary>
 internal sealed partial class PartDescription(ITaskItem item, IReadOnlyDictionary<string, string> globalProperties)
 {
-    /// <summary>The obstacle when a target changed what was described before the build.</summary>
-    public const string Changed = "the settings of its test run changed after the inputs were observed";
-
     // What the SDK and MSBuild add on their own, and what is described separately. Every other property that was given on the
     // command line may change what is built, so it is part of the identity.
     private static readonly HashSet<string> s_knownProperties = new(StringComparer.OrdinalIgnoreCase)

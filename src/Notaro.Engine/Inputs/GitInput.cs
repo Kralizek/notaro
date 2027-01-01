@@ -10,7 +10,7 @@ namespace Notaro.Inputs;
 
 /// <summary>
 /// The working tree of the whole containing repository. The index only selects tracked paths; type, mode and bytes come from
-/// disk, so staging and committing change nothing.
+/// disk, so staging and committing change nothing. A tracked path that was deleted is no entry, as after staging that.
 /// </summary>
 internal sealed class GitInput : IInputProvider
 {
@@ -29,18 +29,18 @@ internal sealed class GitInput : IInputProvider
 
     public async Task<FingerprintContribution> GetContributionAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken)
     {
-        Task<ProcessResult> trackedTask = _git.RunAsync(["ls-files", "-z", "--cached", "--stage"], cancellationToken);
+        Task<ProcessResult> trackedTask = _git.RunAsync(["ls-files", "-z", "-t", "--cached", "--stage"], cancellationToken);
         // Only the repository's own .gitignore files. A personal exclude must not hide a file from the fingerprint.
         Task<ProcessResult> untrackedTask = _git.RunAsync(["ls-files", "-z", "--others", "--exclude-per-directory=.gitignore"], cancellationToken);
         await Task.WhenAll(trackedTask, untrackedTask).ConfigureAwait(false);
 
-        // Paths and their mode in the index, null when untracked.
-        var paths = new Dictionary<string, string?>(StringComparer.Ordinal);
+        // Each line is '<tag> <mode> <object> <stage>\t<path>'. The tag S means skip-worktree: a sparse checkout left the file out.
+        var paths = new Dictionary<string, Listed>(StringComparer.Ordinal);
         foreach (string line in Lines((await trackedTask.ConfigureAwait(false)).Output))
         {
             int tab = line.IndexOf('\t', StringComparison.Ordinal);
-            string mode = line[..6], path = line[(tab + 1)..];
-            paths[path] = mode != "160000" ? mode : throw Snapshot.Unsupported(path, "submodules are not supported");
+            string mode = line[2..8], path = line[(tab + 1)..];
+            paths[path] = mode != "160000" ? new Listed(mode, Sparse: line[0] == 'S') : throw Snapshot.Unsupported(path, "submodules are not supported");
         }
 
         ProcessResult untracked = await untrackedTask.ConfigureAwait(false);
@@ -52,22 +52,43 @@ internal sealed class GitInput : IInputProvider
 
         foreach (string path in Lines(untracked.Output))
         {
-            paths[path] = path[^1] != '/' ? null : throw Snapshot.Unsupported(path, "it is another Git repository. Remove it or ignore it in .gitignore");
+            paths[path] = path[^1] != '/' ? new Listed(null, Sparse: false) : throw Snapshot.Unsupported(path, "it is another Git repository. Remove it or ignore it in .gitignore");
         }
 
         var entries = new ConcurrentBag<SnapshotEntry>();
+        var folders = new ConcurrentBag<string>();
         await Parallel.ForEachAsync(paths, cancellationToken, (item, _) =>
         {
-            (string path, string? indexMode) = item;
+            (string path, (string? indexMode, bool sparse)) = item;
             SnapshotEntry entry = MaterializedTree.Read(_repository, path,
                 // 'core.fileMode=false' only tells Git to ignore the mode. The system still decides by it what can be executed.
                 disk => disk ?? indexMode == "100755", paths.ContainsKey);
-            entries.Add(indexMode == "120000" && entry is FileEntry ? throw Snapshot.Unsupported(path, "Git checked out a symbolic link as a regular file")
-                : entry is AbsentEntry && Directory.Exists(MaterializedTree.Physical(_repository, path)) && !paths.Keys.Any(p => p.StartsWith(path + "/", StringComparison.Ordinal))
-                    ? throw Snapshot.Unsupported(path, "the file became a folder of which Git lists no content")
-                : entry);
+            if (indexMode == "120000" && entry is FileEntry)
+            {
+                throw Snapshot.Unsupported(path, "Git checked out a symbolic link as a regular file");
+            }
+
+            if (entry is AbsentEntry && Directory.Exists(MaterializedTree.Physical(_repository, path)))
+            {
+                folders.Add(path);
+            }
+
+            // A deleted file is no entry. An untracked one that vanished since it was listed is: the observation is inconsistent.
+            if (entry is not AbsentEntry || sparse || indexMode is null)
+            {
+                entries.Add(entry);
+            }
+
             return ValueTask.CompletedTask;
         }).ConfigureAwait(false);
+        foreach (string folder in folders)
+        {
+            if (!entries.Any(e => e is not AbsentEntry && e.Path.StartsWith(folder + "/", StringComparison.Ordinal)))
+            {
+                throw Snapshot.Unsupported(folder, "the file became a folder of which Git lists no content");
+            }
+        }
+
         MaterializedTree.ValidateLinks(_repository, entries);
 
         return new FingerprintContribution(
@@ -75,6 +96,9 @@ internal sealed class GitInput : IInputProvider
             CanonicalJson.ToElement(new JsonObject { ["schema"] = "git/1", ["workspace"] = _workspace, ["entries"] = Snapshot.Digest(entries) }),
             new ProviderProvenance("git", EngineVersion.Current));
     }
+
+    /// <param name="Mode">In the index, null when untracked.</param>
+    private readonly record struct Listed(string? Mode, bool Sparse);
 
     private static IEnumerable<string> Lines(byte[] output)
     {

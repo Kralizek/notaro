@@ -24,6 +24,7 @@ internal sealed class InvocationCoordinator(NotaroEngine engine, InputSet inputs
     private readonly Dictionary<string, Declared> _declared = new(StringComparer.Ordinal);
     private Proto.DeclareRequest? _manifest;
     private readonly List<(Proto.DeclareRequest Request, Task<Proto.DeclareResponse> Response)> _declarations = [];
+    private readonly HashSet<Diagnostic> _told = [];
     private bool _scopeIsUnknown;
     private bool _closed;
 
@@ -65,9 +66,14 @@ internal sealed class InvocationCoordinator(NotaroEngine engine, InputSet inputs
                 throw Reject(Code, "A declaration needs 'complete' and a unique ID for each part.");
             }
 
+            IReadOnlyList<Proto.Diagnostic> told = request.Diagnostics;
+            request = request.Clone();
+            request.Diagnostics.Clear();
+
             // Every genuine declaration has part IDs of its own, so an identical one is a retry and gets the same answer.
             if (_declarations.FirstOrDefault(d => d.Request.Equals(request)).Response is { } answered)
             {
+                Tell(told, null);
                 return answered;
             }
 
@@ -100,6 +106,7 @@ internal sealed class InvocationCoordinator(NotaroEngine engine, InputSet inputs
 
             Task<Proto.DeclareResponse> response = PlanAsync(captured);
             _declarations.Add((request, response));
+            Tell(told, null);
             return response;
         }
     }
@@ -114,15 +121,25 @@ internal sealed class InvocationCoordinator(NotaroEngine engine, InputSet inputs
                 throw Reject(Code, "A begin request needs a part ID, a descriptor, 'partial', 'reuse_allowed' and 'evidence_eligible'.", request.PartId);
             }
 
+            IReadOnlyList<Proto.Diagnostic> told = request.Diagnostics;
+            request = request.Clone();
+            request.Diagnostics.Clear();
             if (_parts.TryGetValue(request.PartId, out Part? existing))
             {
-                return existing.Request.Equals(request) ? existing.Begin : throw Reject(Code, "A part was begun again with a different request.", request.PartId);
+                if (!existing.Request.Equals(request))
+                {
+                    throw Reject(Code, "A part was begun again with a different request.", request.PartId);
+                }
+
+                Tell(told, request.PartId);
+                return existing.Begin;
             }
 
             var part = new Part(request) { Descriptor = Read(request.Part, request.PartId) };
             part.Node = new ValidationNode(part.Descriptor.Validation, part.Descriptor.WorkingDirectory, part.Descriptor.Target) { OccurrenceId = request.PartId, Execution = ExecutionStatus.Incomplete };
             _parts.Add(request.PartId, part);
             _executions.Add(part.ExecutionId, part);
+            Tell(told, request.PartId);
             return part.Begin = DecideAsync(part);
         }
     }
@@ -138,9 +155,18 @@ internal sealed class InvocationCoordinator(NotaroEngine engine, InputSet inputs
             }
 
             string id = part.Request.PartId;
+            IReadOnlyList<Proto.Diagnostic> told = request.Diagnostics;
+            request = request.Clone();
+            request.Diagnostics.Clear();
             if (part.Completion is { } before)
             {
-                return before.Equals(request) ? part.Complete! : throw Reject(Code, "An execution was completed again with a different request.", id);
+                if (!before.Equals(request))
+                {
+                    throw Reject(Code, "An execution was completed again with a different request.", id);
+                }
+
+                Tell(told, id);
+                return part.Complete!;
             }
 
             if (request.Outcome == Proto.ExecutionOutcome.Unspecified || !Enum.IsDefined(request.Outcome) || !request.HasSuccessAttestationAllowed)
@@ -154,25 +180,27 @@ internal sealed class InvocationCoordinator(NotaroEngine engine, InputSet inputs
             }
 
             part.Completion = request;
+            Tell(told, id);
             return part.Complete = RecordAsync(part, request);
         }
     }
 
-    /// <summary>What was observed for the declared parts so far, for a process that begins them later.</summary>
-    public IReadOnlyDictionary<string, InputObservation> GetCaptured()
+    /// <summary>What was observed for the declared parts so far, or why that failed, for a process that begins them later.</summary>
+    public IReadOnlyDictionary<string, CaptureResult> GetCaptured()
     {
         lock (_lock)
         {
-            return _declared.Where(static d => d.Value.Capture.IsCompletedSuccessfully).ToDictionary(static d => d.Key, static d => d.Value.Capture.Result, StringComparer.Ordinal);
+            return _declared.Where(static d => d.Value is { Part.AttestationEnabled: true, Capture.IsCompleted: true })
+                .ToDictionary(static d => d.Key, static d => CaptureResult.Of(d.Value.Capture), StringComparer.Ordinal);
         }
     }
 
-    /// <summary>Accepts an observation that another process of the same native run made before the build.</summary>
-    public void Restore(string partId, ValidationPart part, InputObservation observation)
+    /// <summary>Accepts what another process of the same native run observed before the build. A failure is reported when the part begins.</summary>
+    public void Restore(string partId, ValidationPart part, CaptureResult captured)
     {
         lock (_lock)
         {
-            _declared[partId] = new Declared(part, Task.FromResult(observation));
+            _declared[partId] = new Declared(part, captured.ToTask());
         }
     }
 
@@ -232,6 +260,37 @@ internal sealed class InvocationCoordinator(NotaroEngine engine, InputSet inputs
             }
 
             return parts.Select(static p => p.Validation).Distinct().Count() == parts.Count ? ([.. parts], null) : (null, "the same validation was executed more than once");
+        }
+    }
+
+    /// <summary>
+    /// Keeps what an integration tells about the invocation or one of its parts, each thing once, so that a retry repeats nothing.
+    /// It is not compared with an earlier request and no decision looks at it.
+    /// </summary>
+    private void Tell(IReadOnlyList<Proto.Diagnostic> told, string? partId)
+    {
+        int known = _told.Count(d => d.PartId == partId);
+        foreach (Proto.Diagnostic diagnostic in told)
+        {
+            Diagnostic read = IntegrationDiagnostics.Read(diagnostic, partId);
+            if (_told.Contains(read))
+            {
+                continue;
+            }
+
+            if (known++ >= IntegrationDiagnostics.Limit)
+            {
+                read = new Diagnostic(DiagnosticCodes.IntegrationDiagnosticsDropped, DiagnosticSeverity.Info, $"An integration reported more than {IntegrationDiagnostics.Limit} diagnostics here. The others were left out.", partId);
+                if (_told.Add(read))
+                {
+                    diagnostics.Add(read);
+                }
+
+                return;
+            }
+
+            _told.Add(read);
+            diagnostics.Add(read);
         }
     }
 
@@ -436,6 +495,20 @@ internal sealed class InvocationCoordinator(NotaroEngine engine, InputSet inputs
     }
 
     private static JsonObject Describe(Part part) => EvidenceReporting.Describe(part.Node);
+}
+
+/// <summary>One of both is present.</summary>
+internal sealed record CaptureResult(InputObservation? Observation, NotaroException? Failure)
+{
+    public static CaptureResult Of(Task<InputObservation> completed) => completed.IsCompletedSuccessfully ? new(completed.Result, null)
+        : new(null, completed.Exception?.InnerException switch
+        {
+            NotaroException known => known,
+            { } other => new NotaroException(DiagnosticCodes.InternalError, other.Message, other),
+            null => new NotaroException(DiagnosticCodes.InputFailed, "The observation of the inputs was cancelled."),
+        });
+
+    public Task<InputObservation> ToTask() => Observation is not null ? Task.FromResult(Observation) : Task.FromException<InputObservation>(Failure!);
 }
 
 internal static class EvidenceReporting

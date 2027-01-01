@@ -17,7 +17,7 @@ public sealed class MtpIntegrationTests
     [TestCase("--dotnet-test-pipe p --filter-method A", true)]
     [TestCase("--minimum-expected-tests 2", true)]
     [TestCase("@more.rsp", true)]
-    public void Only_known_arguments_of_the_sdk_are_harmless(string line, bool foreign) => Assert.That(SdkArguments.HasForeign(line.Split(' ')), Is.EqualTo(foreign));
+    public void Only_known_arguments_of_the_sdk_are_harmless(string line, bool foreign) => Assert.That(SdkArguments.FindForeign(line.Split(' ')) is not null, Is.EqualTo(foreign));
 
     [Test]
     public void The_pipe_of_the_sdk_is_found() => Assert.That((SdkArguments.GetPipe(["--dotnet-test-pipe", "p"]), SdkArguments.GetPipe([])), Is.EqualTo(("p", (string?)null)));

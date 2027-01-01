@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
@@ -37,7 +38,7 @@ internal sealed class Terminal(TextWriter output, TextWriter error)
     {
         if (json)
         {
-            output.WriteLine(report.ToJson().ToJsonString(s_json));
+            output.WriteLine(ToAscii(report.ToJson().ToJsonString(s_json)));
             output.Flush();
             return;
         }
@@ -48,11 +49,31 @@ internal sealed class Terminal(TextWriter output, TextWriter error)
             WriteSummary(console, report);
         }
 
-        foreach (Diagnostic diagnostic in report.Diagnostics.Where(d => !quiet || d.Severity != DiagnosticSeverity.Info))
+        // What applies to several parts is said once. The JSON report has one diagnostic for each of them.
+        Dictionary<string, string> parts = report.Validation?.Parts.Where(static p => p.OccurrenceId is not null).ToDictionary(static p => p.OccurrenceId!, static p => p.Target?.Value ?? p.Identity.Value) ?? [];
+        foreach (IGrouping<(DiagnosticSeverity Severity, string Code, string Message), Diagnostic> same in report.Diagnostics.Where(d => !quiet || d.Severity != DiagnosticSeverity.Info).GroupBy(static d => (d.Severity, d.Code, d.Message)))
         {
-            string color = diagnostic.Severity switch { DiagnosticSeverity.Error => "red", DiagnosticSeverity.Warning => "yellow", _ => "grey" };
-            _error.MarkupLine($"[{color}]{InvocationReport.Name(diagnostic.Severity)}[/] {Markup.Escape(diagnostic.Code)}: {Markup.Escape(diagnostic.Message)}");
+            (DiagnosticSeverity severity, string code, string message) = same.Key;
+            string color = severity switch { DiagnosticSeverity.Error => "red", DiagnosticSeverity.Warning => "yellow", _ => "grey" };
+            string[] about = [.. same.Select(d => d.PartId is { } id ? parts.GetValueOrDefault(id) : null).OfType<string>().Select(IntegrationDiagnostics.Clean).Distinct().Order(StringComparer.Ordinal)];
+            string scope = about.Length == 0 ? "" : $" [{string.Join(", ", about)}]";
+            _error.MarkupLine($"[{color}]{InvocationReport.Name(severity)}[/] {Markup.Escape($"{code}: {message}{scope}")}");
         }
+    }
+
+    /// <summary>
+    /// Standard output has the encoding of the console, which on Windows is rarely UTF-8, and the reader may expect another one.
+    /// ASCII is the same in all of them. Anything else occurs only within JSON strings, where it can be escaped.
+    /// </summary>
+    private static string ToAscii(string json)
+    {
+        var ascii = new StringBuilder(json.Length);
+        foreach (char c in json)
+        {
+            _ = char.IsAscii(c) ? ascii.Append(c) : ascii.Append(CultureInfo.InvariantCulture, $"\\u{(int)c:x4}");
+        }
+
+        return ascii.ToString();
     }
 
     private static void WriteSummary(IAnsiConsole console, InvocationReport report)

@@ -23,7 +23,7 @@ internal sealed record LinkEntry(string Path, string Target) : SnapshotEntry(Pat
     public override string ToCanonicalJson() => $"{{\"path\":{CanonicalJson.Quote(Path)},\"target\":{CanonicalJson.Quote(Target)},\"type\":\"symlink\"}}";
 }
 
-/// <summary>A tracked path without a file, for example deleted or excluded by a sparse checkout.</summary>
+/// <summary>A listed path without a file, normally because a sparse checkout left it out. A deleted file has no entry.</summary>
 internal sealed record AbsentEntry(string Path) : SnapshotEntry(Path)
 {
     public override string ToCanonicalJson() => $"{{\"path\":{CanonicalJson.Quote(Path)},\"type\":\"absent\"}}";

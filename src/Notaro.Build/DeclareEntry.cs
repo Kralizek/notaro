@@ -3,7 +3,6 @@ using System.Collections.Immutable;
 using Microsoft.Build.Framework;
 
 using Notaro.Configuration;
-using Notaro.Inputs;
 using Notaro.Invocations;
 using Notaro.Native;
 
@@ -53,7 +52,7 @@ public sealed class DeclareEntry : NativeTask
         catch (Exception e)
         {
             // Whoever runs the tests later tells the user, with the reason. This build may not even be visible.
-            new NativeSession(PhysicalPath.Resolve(Entry), StartupDirectory, e.Message.TrimEnd('.'), null, []).Write(directory);
+            new NativeSession(PhysicalPath.Resolve(Entry), StartupDirectory, DotnetDiagnostics.Failure(e), null, []).Write(directory);
         }
     }
 
@@ -64,40 +63,41 @@ public sealed class DeclareEntry : NativeTask
         {
             string occurrence = Guid.NewGuid().ToString("N");
             var parts = tests.Select((test, i) => (Test: test, Id: $"{occurrence}/{i}", Part: test.ToPart(link.Root))).ToImmutableArray();
-            string? obstacle = GetObstacle(tests);
+            Diagnostic? obstacle = GetObstacle(tests);
             bool complete = IsWholeInvocation(link.Invocation) && QuerySucceeded && GetSilentProjects().IsEmpty;
 
             // A descriptor asks for an observation now. Too late, it would describe other inputs than those that were built.
-            IReadOnlyDictionary<string, (bool Reuse, InputObservation? Captured)> planned = await link.DeclareAsync(complete,
-                parts.Select(p => (p.Id, obstacle is null ? p.Part : null))).ConfigureAwait(false);
-            string? planObstacle = !QuerySucceeded || !GetSilentProjects().IsEmpty ? "not every project of the run could be examined"
+            IReadOnlyDictionary<string, (bool Reuse, CaptureResult? Captured)> planned = await link.DeclareAsync(complete,
+                parts.Select(p => (p.Id, obstacle is null ? p.Part : null)), DotnetDiagnostics.AboutForce(link.Invocation)).ConfigureAwait(false);
+            string? unsafeReason = !QuerySucceeded || !GetSilentProjects().IsEmpty ? "not every project of the run could be examined"
                 : tests.FirstOrDefault(static t => !t.IsInstrumented) is { } foreign ? $"{foreign.Name} does not use Notaro"
                 : tests.Any(static t => SetsExitCodePolicy(t.Project)) ? "a launch profile sets TESTINGPLATFORM_EXITCODE_IGNORE"
                 : null;
+            Diagnostic? planObstacle = unsafeReason is null ? null : DotnetDiagnostics.NoReuse(DotnetDiagnostics.ReuseUnsafe, unsafeReason);
             new NativeSession(PhysicalPath.Resolve(Entry), StartupDirectory, obstacle, planObstacle,
                 [.. parts.Select(p => new SessionPart(p.Test.Key, p.Id, p.Part, planned.GetValueOrDefault(p.Id).Captured, planned.GetValueOrDefault(p.Id).Reuse))]).Write(directory);
         }
     }
 
     /// <summary>Why an observation made now does not prove what the tests will run, or null.</summary>
-    private string? GetObstacle(ImmutableArray<PartDescription> tests)
+    private Diagnostic? GetObstacle(ImmutableArray<PartDescription> tests)
     {
         if (NoBuild || IsWatching)
         {
-            return NoBuild ? "'--no-build' does not show which inputs the tests were built from" : "'dotnet watch' is not supported";
+            return NoBuild ? DotnetDiagnostics.NoBuild : DotnetDiagnostics.Watch;
         }
 
         if (IsServer && UsesEnvironment())
         {
             // Its worker processes can keep the variables of an earlier command. Then the tests are built with other values than those observed here.
-            return "the MSBuild server may build with the environment variables of an earlier command. To use an 'environment' input, set DOTNET_CLI_USE_MSBUILD_SERVER=0";
+            return DotnetDiagnostics.ServerEnvironment;
         }
 
         DotnetTestCommand? command = DotnetTestCommand.OfThisProcess ?? DotnetTestCommand.OfCorrelation(CorrelationId)
             ?? (NativeLink.HasInvocation && InvocationDescriptor.FromEnvironment() is { } invocation && IsSameDirectory(invocation.WorkingDirectory) ? DotnetTestCommand.OfInvocation(invocation.Arguments) : null);
-        return command is not null ? command.IsEntry(Entry, StartupDirectory) ? null : "the project is only a part of what is built, and something may have been built before it"
+        return command is not null ? command.IsEntry(Entry, StartupDirectory) ? null : DotnetDiagnostics.Entry("the project is only a part of what is built, and something may have been built before it")
             // An MTP module is compared with the command when it is prepared for its launch, which happens in the CLI process.
-            : IsSolution || tests.All(static t => t.IsMtp) ? null : "the project is not proven to be all that is built. Use a solution with the Notaro.Build hook, or 'notaro run'";
+            : IsSolution || tests.All(static t => t.IsMtp) ? null : DotnetDiagnostics.Entry("the project is not proven to be all that is built. Use a solution with the Notaro.Build hook, or 'notaro run'");
     }
 
     /// <summary>True only if the explicit invocation wraps this command itself, not a script that contains it.</summary>

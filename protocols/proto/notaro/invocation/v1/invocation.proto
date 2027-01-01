@@ -11,10 +11,26 @@ service InvocationCoordinator {
   rpc Begin(BeginRequest) returns (BeginResponse);
   rpc Complete(CompleteRequest) returns (CompleteResponse);
 }
+// Something that an integration tells the user. It is presentation only: no content of it changes a decision, a record or an
+// exit code. Its scope follows from the request that carries it.
+message Diagnostic {
+  // Stable and owned by the integration, in a namespace of its own such as "dotnet.".
+  string code = 1;
+  DiagnosticSeverity severity = 2;
+  // One line for people, without secrets or values of variables. Not stable.
+  string message = 3;
+}
+enum DiagnosticSeverity {
+  DIAGNOSTIC_SEVERITY_UNSPECIFIED = 0; // Shown as a warning, like any unknown value.
+  INFO = 1;
+  WARNING = 2;
+  ERROR = 3;
+}
 message DeclareRequest {
   // Required. True only when these are all parts of the wrapped command itself, not of a command inside a script.
   optional bool complete = 1;
   repeated DeclaredPart parts = 2;
+  repeated Diagnostic diagnostics = 3; // about the invocation
 }
 message DeclaredPart {
   // One actual occurrence. Unique across repeated runs of the same validation.
@@ -37,6 +53,7 @@ message BeginRequest {
   optional bool partial = 3;
   optional bool reuse_allowed = 4;
   optional bool evidence_eligible = 5; // inputs/provenance and scope proven
+  repeated Diagnostic diagnostics = 6; // about this part
 }
 message BeginResponse {
   string execution_id = 1;
@@ -63,6 +80,7 @@ message CompleteRequest {
   ExecutionOutcome outcome = 2;
   optional bytes data_json = 3; // opaque UTF-8 JSON, optional stats
   optional bool success_attestation_allowed = 4;
+  repeated Diagnostic diagnostics = 5; // about the part of this execution
 }
 enum ExecutionOutcome {
   EXECUTION_OUTCOME_UNSPECIFIED = 0;
