@@ -16,6 +16,37 @@ public sealed partial class ExecutionTests : IDisposable
 
     public void Dispose() => _cli.Dispose();
 
+    /// <summary>Starting a process is the largest part of the time of these operations on Windows.</summary>
+    [Test]
+    public async Task Everyday_operations_start_few_Git_processes()
+    {
+        GitSandbox.Git(_cli.Path("."), "init", "-q", "--bare", "remote.git");
+        GitSandbox.Git(_cli.Repository, "remote", "add", "origin", _cli.Path("remote.git"));
+        // The sandbox sets the attester, which would hide the process that asks Git for a name.
+        Assert.That(_cli.Environment.Remove("NOTARO_ATTESTER"), Is.True);
+        _ = await _cli.Json("run", s_none, "exit", "0");
+        Assert.That((await _cli.Run("publish")).ExitCode, Is.Zero);
+
+        Assert.That(await Commands(() => _cli.Json("run", s_none, "exit", "0")), Is.EquivalentTo((string[])["for-each-ref", "ls-files", "ls-files"]));
+        Assert.That(await Commands(() => _cli.Json("verify", s_none, "exit", "0")), Is.EquivalentTo((string[])["for-each-ref", "ls-files", "ls-files"]));
+        Assert.That(await Commands(() => _cli.Run("refresh")), Is.EquivalentTo((string[])["for-each-ref", "ls-remote", "ls-tree", "remote"]));
+        _ = await _cli.Json("run", s_none, "exit", "0", "again");
+        Assert.That(await Commands(() => _cli.Run("publish")), Is.EquivalentTo((string[])["fast-import", "for-each-ref", "ls-remote", "ls-tree", "push", "remote", "update-ref", "update-ref"]));
+
+        async Task<string[]> Commands(Func<Task<CliResult>> action)
+        {
+            string trace = Directory.CreateDirectory(_cli.Path("trace-" + Guid.NewGuid().ToString("N"))).FullName;
+            _cli.Environment["GIT_TRACE2_EVENT"] = trace;
+            CliResult result = await action();
+            _ = _cli.Environment.Remove("GIT_TRACE2_EVENT");
+            Assert.That(result.ExitCode, Is.Zero, result.Output + result.Error);
+            return [.. Directory.EnumerateFiles(trace).SelectMany(File.ReadLines).Select(static line => System.Text.Json.JsonElement.Parse(line))
+                // Git starts other processes below its own; their session is a path.
+                .Where(static e => e.GetProperty("event").GetString() == "cmd_name" && !e.GetProperty("sid").GetString()!.Contains('/', StringComparison.Ordinal))
+                .Select(static e => e.GetProperty("name").GetString()!)];
+        }
+    }
+
     [Test]
     public async Task A_successful_command_is_executed_once()
     {

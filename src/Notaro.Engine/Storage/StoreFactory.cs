@@ -19,8 +19,8 @@ internal static class StoreFactory
         {
             case "git":
                 ConfigurationReader.Allow(store.Settings, "store.settings.", "remote", "branch");
-                return await GitStore.OpenAsync(configuration.Root, store.Settings.OptionalString("remote", Code) ?? "origin",
-                    store.Settings.OptionalString("branch", Code) ?? "notaro/store", cancellationToken).ConfigureAwait(false);
+                return await GitStore.OpenAsync(configuration.Root, store.Settings.OptionalString("remote", Code) ?? GitStore.DefaultRemote,
+                    store.Settings.OptionalString("branch", Code) ?? GitStore.DefaultBranch, cancellationToken).ConfigureAwait(false);
             case "filesystem":
                 ConfigurationReader.Allow(store.Settings, "store.settings.", "path");
                 return CreateFilesystem(configuration, store.Settings.OptionalString("path", Code));

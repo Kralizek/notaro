@@ -8,9 +8,9 @@ Branch layout, remote policy, accepted tip, shallow clones, refresh and publish.
 
 ### Branch and initialization
 
-Default remote origin, configurable branch `notaro/store` under refs/heads (orphan, deterministic genesis/version descriptor, dedicated machine author/committer). Use Git CLI with isolated temporary index; no normal checkout/index/worktree/source ref writes. Git itself may update the remote-tracking ref of the store branch, as an ordinary `git fetch` does.
+Default remote origin, configurable branch `notaro/store` under refs/heads (orphan, deterministic genesis/version descriptor, dedicated machine author/committer). Use Git CLI without any index; no checkout/index/worktree/source ref writes. Git itself may update the remote-tracking ref of the store branch, as an ordinary `git fetch` does.
 
-Local bookkeeping lives in `refs/notaro/<store>/`: `accepted/<generation>` is the accepted tip together with the local generation that incorporated it, in one ref so that both always change atomically. `<store>` is the SHA-256 of the canonical JSON object with the remote name, branch and workspace-relative path. The envelopes are in the folder `notaro/<store>` of the Git common directory.
+Local bookkeeping lives in `refs/notaro/<store>/`: `accepted/<generation>` is the accepted tip together with the local generation that incorporated it, in one ref so that both always change atomically. `incoming` and `outgoing` keep the fetched tip and the new commit alive during one synchronization, which deletes them at its end. Nothing reads what an interrupted one left. `<store>` is the SHA-256 of the canonical JSON object with the remote name, branch and workspace-relative path. The envelopes are in the folder `notaro/<store>` of the Git common directory.
 
 ### Offline use and remote policy
 
