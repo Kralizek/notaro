@@ -278,7 +278,8 @@ jobs:
           sha256sum --check --strict SHA256SUMS
           { printf '\n'; cat ../report/acceptance.md; } >> release-notes.md
           if [[ -s release-notes.md ]]; then echo "notes-file=$PWD/release-notes.md" >> "$GITHUB_OUTPUT"; fi
-      # Before anything is public: a missing or wrong trusted publishing policy fails here. The key is valid for an hour.
+      # Before anything is public: without a trusted publishing policy for this workflow it fails here. It cannot check which
+      # packages the policy allows. The key is valid for an hour.
       - name: NuGet login
         id: nuget-login
         uses: nuget/login@v1

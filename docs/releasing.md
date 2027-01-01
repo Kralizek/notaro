@@ -28,7 +28,7 @@ Only platforms that passed acceptance get an executable.
   | Repository | `notaro` |
   | Workflow file | `publish.yml`, without its folder |
   | Environment | Empty: the workflow uses none |
-  | Scope | Must allow **new** packages until the first release created `Notaro.Build`, `Notaro.VSTest` and `Notaro.MTP`. A name pattern must match all three, for example `Notaro.*` |
+  | Scope | Must allow both new packages and new versions of existing ones. A name pattern must match `Notaro.Build`, `Notaro.VSTest` and `Notaro.MTP`, for example `Notaro.*` |
 
   A new policy can start as active for 7 days only, until the first successful publication. Check before a release that it is active. A dry run does not use it. See [trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing).
 - After the first release: make the package `notaro/notaro` in GitHub Packages public, so that dev containers can load the feature.
@@ -41,7 +41,7 @@ Only platforms that passed acceptance get an executable.
 4. Start it again without `dry_run`. It builds and validates again, then publishes exactly the files that it validated. The acceptance results become part of the release notes, and the summary links everything that was published.
 5. Check the release, the packages, and an installation in a new dev container.
 
-If the job `Publish the validated files` fails, correct the cause and use **Re-run failed jobs** in the same run. It continues with the same files and version, and skips what is already published. Do not start a new run: once the tag exists, that calculates the next version. The job logs in to NuGet.org before it creates the tag, so a missing or wrong policy fails before anything is public.
+If the job `Publish the validated files` fails, correct the cause and use **Re-run failed jobs** in the same run. It continues with the same files and version, and skips what is already published. Do not start a new run: once the tag exists, that calculates the next version. The job logs in to NuGet.org before it creates the tag, so without a policy for this workflow it fails before anything is public. A policy with too narrow a scope fails only when the packages are pushed, after the GitHub release exists.
 
 As in MinimalOpenAPI, a release is reported in its notes, which contain the changelog and the merged pull requests, and in the summary of the run. The workflow does not comment on issues or pull requests.
 
