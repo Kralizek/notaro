@@ -14,7 +14,7 @@ Why the executable is compiled ahead of time, and what the alternatives cost. Me
 | Trimmed, ReadyToRun, compressed | 29.4 MB | 23.5 MB | 169 ms | 247 ms | 365 ms | 74 MB |
 | **Native AOT** | **19.9 MB** | **9.0 MB** | **10 ms** | **30 ms** | **51 ms** | **25 MB** |
 
-Linux x64, .NET SDK 11.0.101, medians of 15 alternating runs of `notaro run -- true` in a repository with one file. The numbers compare strategies; they are not a promise. For arm64, the executable went from 118.5 MB to 20.5 MB.
+Linux x64, .NET SDK 11.0.101, medians of 15 alternating runs of `notaro run -- true` in a repository with one file. The numbers compare strategies; they are not a promise. For arm64, the executable went from 118.5 MB to 20.5 MB. The one for Windows x64 has 20.7 MB.
 
 - Trimming removes the precompiled code of the framework, so everything is compiled at every start. That makes a hit, the most common operation, more than twice as slow. ReadyToRun brings the code back, and the size with it.
 - Only trimming with compression is smaller than Native AOT, by 4 MB, and a hit takes 27 times as long.
@@ -23,12 +23,12 @@ Linux x64, .NET SDK 11.0.101, medians of 15 alternating runs of `notaro run -- t
 ## Constraints
 
 - **Reflection.** `Spectre.Console.Cli` does not support trimming or ahead-of-time compilation officially. It and the `notaro` assembly are therefore kept whole, options are only `string` and `bool`, and the acceptance case `command_line_of_the_executable` uses every command and option of the published file. Look at this again when its version changes. Its warnings are the only accepted ones; all others fail the build.
-- **Architectures.** Each executable is linked on a runner of its own architecture.
+- **Platforms.** Each executable is linked on a runner of its own system and architecture.
 - **Debug symbols** are in a separate file, which a release does not contain. Stack traces have method names, but no line numbers.
 
 ## glibc
 
-The executables need **glibc 2.34 or later**: Ubuntu 22.04, Debian 12, RHEL 9 and newer versions. Before, when they contained the .NET runtime, it was 2.27. On an older system, the loader refuses to start them with an error such as `version 'GLIBC_2.34' not found`.
+The executables for Linux need **glibc 2.34 or later**: Ubuntu 22.04, Debian 12, RHEL 9 and newer versions. Before, when they contained the .NET runtime, it was 2.27. On an older system, the loader refuses to start them with an error such as `version 'GLIBC_2.34' not found`.
 
 A native executable requires what the image that links it provides. `executable.sh` runs on `ubuntu-24.04` and `ubuntu-24.04-arm` in `publish.yml`. Linking with the older glibc of the .NET build images would support more distributions, but needs Docker and several gigabytes of images, and was not considered worth it.
 
