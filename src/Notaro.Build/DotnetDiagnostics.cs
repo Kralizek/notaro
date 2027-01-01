@@ -35,6 +35,15 @@ internal static class DotnetDiagnostics
 
     public static Diagnostic PlanMissing { get; } = NoReuse(HookMissing, $"SDK 11 judges the test projects together, so every decision must be known before the first one starts. Only the solution hook makes that possible. {AddHook}");
 
+    private const string Unnamed = "the MSBuild server could not tell which command it built for, so its observation cannot be used", UseNoServer = "If this happens again, set DOTNET_CLI_USE_MSBUILD_SERVER=0";
+
+    /// <summary>The same three, when the hook exists but its observation has no owner.</summary>
+    public static Diagnostic CommandUnknown { get; } = NoEvidence(EntryUnproven, $"{Unnamed}. {UseNoServer}");
+
+    public static Diagnostic ScopeUnnamed { get; } = new(EntryUnproven, DiagnosticSeverity.Info, $"Notaro cannot record the command as a whole, because {Unnamed}. {UseNoServer}.");
+
+    public static Diagnostic PlanUnknown { get; } = NoReuse(EntryUnproven, $"{Unnamed}. {UseNoServer}");
+
     public static Diagnostic ServerEnvironment { get; } = NoEvidence(EnvironmentUnproven,
         "the MSBuild server may build with the environment variables of an earlier command. To use an 'environment' input, set DOTNET_CLI_USE_MSBUILD_SERVER=0");
 

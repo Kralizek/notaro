@@ -168,6 +168,7 @@ E03 variables_that_the_build_reads 10.0.405 mtp
 E03 variables_that_the_build_reads 10.0.405 vstest
 E03 variables_that_the_build_reads 11.0.101 mtp
 E03 variables_that_the_build_reads 11.0.101 vstest
+E04 a_command_that_the_msbuild_server_cannot_identify 11.0.101 mtp
 E04 project_below_an_unhooked_traversal 10.0.405 mtp
 E04 project_below_an_unhooked_traversal 10.0.405 vstest
 E04 project_below_an_unhooked_traversal 11.0.101 mtp

@@ -1,5 +1,5 @@
 """E01-E10: native integrations in real test projects."""
-import json, re, subprocess, sys, time
+import json, pathlib, re, subprocess, sys, time
 
 import system
 from harness import PROVIDERS, SDKS, SKIPPED, WITHOUT_SERVER, Workspace, remove
@@ -312,6 +312,33 @@ def the_missing_hook_is_explained(tools, sdk, platform):
         expect_reason(forced, "AB", "dotnet.hook.missing", "command as a whole", severity="info", context="forced")
         text = w.text("All.slnx")
         expect((text.exit_code, len(re.findall(r"dotnet\.hook\.missing: .* \[A/A\.csproj, B/B\.csproj\]", text.output))), (0, 1), "one line of text for both", text)
+
+
+@scenario("E04", sdks=SDKS[1:], platforms=["mtp"])
+def a_command_that_the_msbuild_server_cannot_identify(tools, sdk, platform):
+    """The server looks at the arguments of its client, and this way of starting the SDK looks different. The hook did its work all the same."""
+    with Case(tools, sdk, platform) as w:
+        w.project("A").project("B", "mstest").solution("All", "A", "B").commit()
+        # A server of its own, because the SDK does without a busy one.
+        w.env["MSBUILDNODEHANDSHAKESALT"] = w.base.name
+        listed = subprocess.run(["dotnet", "--list-sdks"], capture_output=True, text=True, check=True).stdout
+        host = pathlib.Path(re.search(rf"^{re.escape(sdk)} \[(.*)\]", listed, re.M)[1]) / sdk / "dotnet.dll"
+        w.test_command = lambda target, *options: ["dotnet", "exec", host, "test", "--solution", target, *options]
+        plain = w.test("All.slnx")
+        expect((plain.exit_code, names(plain.executed), w.leaves()), (0, ["A", "B"], []), "executed, and nothing is recorded", plain)
+        expect(("could not tell which command" in plain.output, "Directory.Solution.targets" in plain.output), (True, False), "the hook is not blamed", plain)
+        wrapped = w.wrapped("All.slnx")
+        expect((wrapped.exit_code, names(wrapped.executed), w.compositions()), (0, ["A", "B"], 0), "the command as a whole has no evidence", wrapped)
+        expect_reason(wrapped, "AB", "dotnet.entry.unproven", "could not tell which command", "DOTNET_CLI_USE_MSBUILD_SERVER=0")
+        verified = w.wrapped("All.slnx")
+        expect((names(verified.executed), {p: parts(verified)[p][2] for p in "AB"}), (["A", "B"], {"A": "verified", "B": "verified"}), "verified, but executed", verified)
+        expect_reason(verified, "AB", "dotnet.entry.unproven", "could not tell which command")
+        w.env |= WITHOUT_SERVER
+        expect([names(w.test("All.slnx").executed) for _ in range(2)], [[], []], "the remedy")
+        (w.root / "Directory.Solution.targets").unlink()
+        w.commit()
+        del w.env["DOTNET_CLI_USE_MSBUILD_SERVER"]
+        expect_reason(w.wrapped("All.slnx"), "AB", "dotnet.hook.missing", "Directory.Solution.targets", context="without the hook")
 
 
 @scenario("E04")

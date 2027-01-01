@@ -24,7 +24,7 @@ internal sealed record SessionPart(string Key, string PartId, ValidationPart Par
 /// <param name="PlanObstacle">Why the decisions of all parts are not known in advance, or null.</param>
 internal sealed record NativeSession(string Entry, string StartupDirectory, Diagnostic? Obstacle, Diagnostic? PlanObstacle, ImmutableArray<SessionPart> Parts)
 {
-    private const string Code = DiagnosticCodes.InvocationProtocol, Prefix = "session-";
+    private const string Code = DiagnosticCodes.InvocationProtocol, Prefix = "session-", Unnamed = "unnamed-";
     private const int Version = 2;
     private static readonly TimeSpan s_abandoned = TimeSpan.FromDays(1);
 
@@ -39,7 +39,7 @@ internal sealed record NativeSession(string Entry, string StartupDirectory, Diag
 
     public SessionPart? Find(string key) => Parts.FirstOrDefault(p => p.Key == key);
 
-    /// <param name="name">Null for a new, unique name.</param>
+    /// <param name="name">Null when nobody can know whom it belongs to. It gets a new, unique name.</param>
     public static string CreateDirectory(string? name = null)
     {
         CreatePrivate(Home);
@@ -48,7 +48,7 @@ internal sealed record NativeSession(string Entry, string StartupDirectory, Diag
             Delete(old);
         }
 
-        return CreatePrivate(PathOf(name ?? Guid.NewGuid().ToString("N")));
+        return CreatePrivate(PathOf(name ?? Unnamed + Guid.NewGuid().ToString("N")));
     }
 
     /// <summary>The folder may not exist.</summary>
@@ -85,6 +85,10 @@ internal sealed record NativeSession(string Entry, string StartupDirectory, Diag
     /// <summary>Several entries share a folder when one command contains several of them.</summary>
     public static ImmutableArray<NativeSession> ReadAll(string directory)
         => Directory.Exists(directory) ? [.. Directory.GetFiles(directory, Prefix + "*.json").Select(static f => Read(File.ReadAllText(f)))] : [];
+
+    /// <summary>What was established since then for commands that could not be named. It explains, but proves nothing about any of them.</summary>
+    public static IEnumerable<NativeSession> ReadUnnamed(DateTime sinceUtc)
+        => Directory.Exists(Home) ? Directory.GetDirectories(Home, Unnamed + "*").Where(d => Directory.GetLastWriteTimeUtc(d) >= sinceUtc).SelectMany(static d => ReadAll(d)) : [];
 
     public static JsonNode WritePart(SessionPart part) => new JsonObject
     {
