@@ -93,10 +93,36 @@ public class ConfigurationTests
     [TestCase("{kind: executable, settings: {command: dotnet}}")]
     [TestCase("{kind: executable, settings: {command: [dotnet], workingDirectory: elsewhere}}")]
     [TestCase("{kind: filesystem, settings: {exclude: [/abs]}}")]
+    [TestCase("{kind: environment}")]
+    [TestCase("{kind: environment, settings: {variables: []}}")]
+    [TestCase("{kind: environment, settings: {variables: CI}}")]
+    [TestCase("{kind: environment, settings: {variables: [1]}}")]
+    [TestCase("{kind: environment, settings: {variables: ['']}}")]
+    [TestCase("{kind: environment, settings: {variables: [' CI']}}")]
+    [TestCase("{kind: environment, settings: {variables: ['A=B']}}")]
+    [TestCase("{kind: environment, settings: {variables: [\"A\\0\"]}}")]
+    [TestCase("{kind: environment, settings: {variables: [CI, CI]}}")]
+    [TestCase("{kind: environment, settings: {variables: [notaro_force]}}")]
+    [TestCase("{kind: environment, settings: {variables: [CI, ci], ignoreCase: true}}")]
+    [TestCase("{kind: environment, settings: {variables: [\u00e9], ignoreCase: true}}")]
+    [TestCase("{kind: environment, settings: {variables: [CI], ignoreCase: maybe}}")]
+    [TestCase("{kind: environment, settings: {variables: [CI], values: {CI: x}}}")]
     public void Invalid_input_settings_are_rejected(string input)
     {
         Write($"version: 1\nroot: true\ninputs: {{a: {input}}}\nstore: {{kind: filesystem}}");
         Assert.That(() => InputFactory.Create(ConfigurationResolver.Resolve(_directory), Scope()), Throws.TypeOf<NotaroException>().With.Property("Code").EqualTo(DiagnosticCodes.ConfigurationInvalid));
+    }
+
+    [TestCase("[CI, ci]")]
+    [TestCase("[\u00e9]")]
+    [TestCase("['ProgramFiles(x86)', _a-b.c]")]
+    [TestCase("[CI], ignoreCase: false")]
+    [TestCase("[CI, É], ignoreCase: false")]
+    [TestCase("[CI, Configuration], ignoreCase: true")]
+    public void Variables_are_selected_by_name(string variables)
+    {
+        Write($"version: 1\nroot: true\ninputs: {{a: {{kind: environment, settings: {{variables: {variables}}}}}}}\nstore: {{kind: filesystem}}");
+        Assert.That(() => InputFactory.Create(ConfigurationResolver.Resolve(_directory), Scope()), Throws.Nothing);
     }
 
     [TestCaseSource(nameof(Aliases))]

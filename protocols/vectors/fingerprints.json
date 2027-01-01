@@ -282,5 +282,192 @@
       "optionalPrefixes": [],
       "identity": "alias:tests:sha256:bab9151b6577c5f5dfbd4b1a4463525a5af973e4411d4ca901f271b311fa090b"
     }
+  ],
+  "environments": [
+    {
+      "name": "exact names",
+      "variables": [
+        "Configuration",
+        "DefineConstants"
+      ],
+      "ignoreCase": false,
+      "environment": {
+        "Configuration": "Debug",
+        "DefineConstants": "A;B",
+        "CI": "true"
+      },
+      "digest": "3e35570b80f05873fa5af63b92d64f66d90b18ebc359d74ac91d211427a3e67d"
+    },
+    {
+      "name": "the order of the list does not count",
+      "variables": [
+        "DefineConstants",
+        "Configuration"
+      ],
+      "ignoreCase": false,
+      "environment": {
+        "Configuration": "Debug",
+        "DefineConstants": "A;B"
+      },
+      "digest": "3e35570b80f05873fa5af63b92d64f66d90b18ebc359d74ac91d211427a3e67d"
+    },
+    {
+      "name": "unset",
+      "variables": [
+        "Configuration",
+        "DefineConstants"
+      ],
+      "ignoreCase": false,
+      "environment": {
+        "Configuration": "Debug"
+      },
+      "digest": "c758bee3c1026e481cbeed127a8b2477183c22a6c5c62f54812f9ab151939371"
+    },
+    {
+      "name": "empty is not unset",
+      "variables": [
+        "Configuration",
+        "DefineConstants"
+      ],
+      "ignoreCase": false,
+      "environment": {
+        "Configuration": "Debug",
+        "DefineConstants": ""
+      },
+      "digest": "95a2a0c4bc4f6b24d6309a5056eda8363a7ac07767ed8f22b7796d9e3a8f6c04"
+    },
+    {
+      "name": "another spelling is another variable",
+      "variables": [
+        "Configuration",
+        "DefineConstants"
+      ],
+      "ignoreCase": false,
+      "environment": {
+        "CONFIGURATION": "Debug"
+      },
+      "digest": "0e2954fe85c6f74e1db1f7a618bf8cd9443586751ab8905b22e0591e47d4d58b"
+    },
+    {
+      "name": "names that differ only in case",
+      "variables": [
+        "A",
+        "a"
+      ],
+      "ignoreCase": false,
+      "environment": {
+        "A": "1",
+        "a": "2"
+      },
+      "digest": "b97b432f5071f8463fa634602e1dcaec608e9feac749e71abe81d008196bae81"
+    },
+    {
+      "name": "values are exact",
+      "variables": [
+        "X"
+      ],
+      "ignoreCase": false,
+      "environment": {
+        "X": " \u00e9\ud83d\ude00\n\"\\ "
+      },
+      "digest": "b711d1c02941b8a166708d80a7d19653f48287c399b7ad6c77c1d87f3e68c88b"
+    },
+    {
+      "name": "ignored case",
+      "variables": [
+        "Configuration",
+        "DefineConstants"
+      ],
+      "ignoreCase": true,
+      "environment": {
+        "Configuration": "Debug"
+      },
+      "digest": "6c0df6989a0030b8b6df715b408e63ca2af84a93e49a6b0e0ea7d240d838f807"
+    },
+    {
+      "name": "ignored case, another spelling present",
+      "variables": [
+        "Configuration",
+        "DefineConstants"
+      ],
+      "ignoreCase": true,
+      "environment": {
+        "CONFIGURATION": "Debug"
+      },
+      "digest": "6c0df6989a0030b8b6df715b408e63ca2af84a93e49a6b0e0ea7d240d838f807"
+    },
+    {
+      "name": "ignored case, another spelling configured",
+      "variables": [
+        "CONFIGURATION",
+        "defineconstants"
+      ],
+      "ignoreCase": true,
+      "environment": {
+        "configuration": "Debug"
+      },
+      "digest": "6c0df6989a0030b8b6df715b408e63ca2af84a93e49a6b0e0ea7d240d838f807"
+    },
+    {
+      "name": "ignored case, the value keeps its case",
+      "variables": [
+        "Configuration",
+        "DefineConstants"
+      ],
+      "ignoreCase": true,
+      "environment": {
+        "Configuration": "debug"
+      },
+      "digest": "fd7b26f027bd33b409c72c32c05945eeb04a9fb2fec57a3be19af171f7b154fc"
+    },
+    {
+      "name": "ignored case, several spellings with one value",
+      "variables": [
+        "Configuration",
+        "DefineConstants"
+      ],
+      "ignoreCase": true,
+      "environment": {
+        "Configuration": "Debug",
+        "CONFIGURATION": "Debug"
+      },
+      "digest": "6c0df6989a0030b8b6df715b408e63ca2af84a93e49a6b0e0ea7d240d838f807"
+    },
+    {
+      "name": "ignored case, several spellings with different values",
+      "variables": [
+        "Configuration",
+        "DefineConstants"
+      ],
+      "ignoreCase": true,
+      "environment": {
+        "Configuration": "Debug",
+        "CONFIGURATION": "Release"
+      },
+      "digest": null
+    },
+    {
+      "name": "ignored case, unset and empty spelling",
+      "variables": [
+        "Configuration",
+        "DefineConstants"
+      ],
+      "ignoreCase": true,
+      "environment": {
+        "CONFIGURATION": ""
+      },
+      "digest": "0e9e968c1bc2660ec45cf70804b9f4763ef4bf23ce5162f464e7de960b677d92"
+    },
+    {
+      "name": "ignored case does not reach beyond ASCII",
+      "variables": [
+        "k"
+      ],
+      "ignoreCase": true,
+      "environment": {
+        "\u212a": "1"
+      },
+      "digest": "b304e07f22549a550e845eca2f1bf99a7856d201b6b5d23039526cb7ed10498f"
+    }
   ]
 }

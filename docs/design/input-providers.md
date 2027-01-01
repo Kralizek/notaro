@@ -1,6 +1,6 @@
 # Built-in input providers
 
-Repository/filesystem snapshot inputs, platform defaults and executable output.
+Repository/filesystem snapshot inputs, platform, environment variables and executable output.
 
 [Design index](../design.md) · [Acceptance index](../acceptance.md)
 
@@ -49,6 +49,29 @@ The contributions are `{"schema":"git/1","workspace":".","entries":"<sha256>"}` 
 ### Platform input
 
 Built-in **kind: platform** (input only) contributes normalized OS and architecture, accounting for both host OS architecture and Notaro process architecture when emulated (e.g. `{"os":"linux","osArchitecture":"x64","processArchitecture":"x64"}`; `os` is `linux`, `windows` or `macos`, architectures are lowercase .NET names such as `x64` and `arm64`). This does not claim the child runs at the same architecture as Notaro; declare materially relevant child toolchain/runtime explicitly. Both Git and filesystem presets include this named input. Explicit configuration entirely replaces presets: include platform explicitly to retain OS/architecture discrimination or deliberately omit it where cross-platform equality is appropriate; no implicit defaults in explicit configuration. This does not fingerprint every SDK, OS version or runtime/environment dependency.
+
+### Environment input
+
+Built-in **kind: environment** (input only) contributes the values of the variables that its configuration names. It adds no variable by itself, and knows nothing about the meaning of any.
+
+```yaml
+inputs:
+  build:
+    kind: environment
+    settings:
+      variables: [Configuration, DefineConstants]
+      ignoreCase: true      # Default: false
+```
+
+The contribution is `{"schema":"environment/1","ignoreCase":true,"variables":{"configuration":"Debug","defineconstants":null}}`. Golden vectors are in `protocols/vectors`.
+
+- **Values** are exact text. `null` means unset, which is different from empty. A value that is not valid Unicode fails the input, because different ones could look equal.
+- **Names** have no order. An empty list, a name that is empty, repeated or reserved (`NOTARO_`, in any case), and one with `=`, a control character or surrounding space are configuration errors.
+- **Exact names** (default) are looked up as the system does it, and contribute the configured spelling. On Linux and macOS `CONFIGURATION` is another variable than `Configuration`. On Windows it is the same one, so its value counts: to report it as unset would be false.
+- **`ignoreCase: true`** treats all spellings as one variable on every system, and contributes the name in lowercase. Values stay exact. Names must be ASCII, so that the comparison does not depend on a language or a Unicode version, and must not differ only in case. Several present spellings with one value count as that value.
+- **Conflicts:** several present spellings of one variable with different values fail the input. None is chosen.
+- **Secrets:** no value is stored, reported or part of a message. Only the fingerprint contains it, as part of a digest. Who can read the evidence can confirm a guess, so a secret that is easy to guess does not belong here.
+- **Whose environment:** that of the process that observes the inputs, which is `notaro`, or in a standalone native run the build. Both inherit it from the user's command. A variable that a wrapped script sets for its own commands is not seen.
 
 Ignored build artifacts, arbitrary env/toolchain/settings are not comprehensively observed by default. Configure additional relevant values deliberately.
 

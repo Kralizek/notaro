@@ -181,6 +181,28 @@ def inputs_of_a_single_validation(tools, sdk, platform):
         expect((changed.exit_code, names(changed.executed), w.evidence()), (0, ["A", "B"], before), "a value that changes during the build", changed)
 
 
+@scenario("E03")
+def variables_that_the_build_reads(tools, sdk, platform):
+    """MSBuild uses variables as properties and ignores their case. SDK 11 reads them in a server that outlives the command."""
+    with Case(tools, sdk, platform) as w:
+        w.project("A").solution("All", "A")
+        w.write("Lib/Shared.cs", "public static class Shared {\n#if BROKEN\n  public static string Value => throw new System.Exception(Text);\n#else\n  public static string Value => Text;\n#endif\n  public const string Text = \"old\"; }\n")
+        w.write("notaro.yaml", json.dumps({"version": 1, "root": True, "store": {"kind": "git"}, "inputs": {
+            "source": {"kind": "git"}, "build": {"kind": "environment", "settings": {"variables": ["DefineConstants"], "ignoreCase": True}}}}))
+        w.commit()
+
+        def seen(runner=w.test, **env):
+            r = runner("All.slnx", env=env)
+            return r.exit_code == 0, names(r.executed)
+
+        ran, reused, failed = (True, ["A"]), (True, []), (False, ["A"])
+        expect([seen(), seen()], [ran, reused], "unset")
+        expect([seen(DefineConstants="OTHER"), seen(DefineConstants="OTHER")], [ran, reused], "a value has evidence of its own")
+        expect([seen(DefineConstants="BROKEN"), seen(DEFINECONSTANTS="BROKEN")], [failed, failed], "a value that breaks the tests, in two spellings")
+        expect([seen(), seen(DEFINECONSTANTS="OTHER")], [reused, reused], "earlier evidence is still valid")
+        expect([seen(w.wrapped), seen(w.wrapped, DefineConstants="OTHER"), seen(w.wrapped, DefineConstants="BROKEN")], [reused, reused, failed], "the same evidence with the wrapper")
+
+
 @scenario("E04")
 def without_root_hook(tools, sdk, platform):
     with Case(tools, sdk, platform, hook=False) as w:
