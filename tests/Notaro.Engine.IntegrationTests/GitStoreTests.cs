@@ -505,8 +505,11 @@ public sealed class GitStoreTests : IDisposable
         await Task.WhenAll(Enumerable.Range(0, 300).Select(i => Put(source, Key(i))));
         await source.PublishAsync(default);
 
-        int loose = int.Parse(GitSandbox.Git(a, "count-objects").Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture);
-        Assert.That(loose, Is.LessThan(300), "only trees, commits and the descriptor are separate files");
+        // Trees, commits and the descriptor may be separate files, the envelopes may not.
+        HashSet<string> loose = [.. Directory.EnumerateFiles(Path.Combine(a, ".git", "objects"), "*", SearchOption.AllDirectories).Select(static f => Path.GetFileName(Path.GetDirectoryName(f))! + Path.GetFileName(f))];
+        string[] blobs = [.. GitSandbox.Git(Remote, "ls-tree", "-r", Branch, "records/").Trim().Split('\n').Select(static line => line.Split(' ', '\t')[2])];
+        Assert.That(blobs, Has.Length.EqualTo(300));
+        Assert.That(blobs.Where(loose.Contains), Is.Empty);
         await target.RefreshAsync(default);
         foreach (ValidationFingerprint key in source.Enumerate())
         {
