@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 
 using Notaro.Configuration;
 using Notaro.Inputs;
@@ -145,6 +146,7 @@ public sealed class GitStoreTests : IDisposable
         Assert.That(await Holds(b, Key(1)), Is.False);
     }
 
+    [TestCase("refresh", "staged")]
     [TestCase("refresh", "importing")]
     [TestCase("refresh", "imported")]
     [TestCase("publish", "imported")]
@@ -493,6 +495,94 @@ public sealed class GitStoreTests : IDisposable
 
         File.Delete(Path.Combine(repository, "notaro.yaml"));
         Assert.That(await StoreFactory.CreateAsync(ConfigurationResolver.Resolve(repository), scope, default), Is.TypeOf<GitStore>());
+    }
+
+    [Test]
+    public async Task An_import_does_not_wait_for_its_own_locks()
+    {
+        CreateRemote();
+        GitStore source = await Open(Clone("a")), target = await Open(Clone("b"));
+        await Task.WhenAll(Enumerable.Range(0, 600).Select(i => Put(source, Key(i))));
+        await source.PublishAsync(default);
+
+        // A lock that somebody holds is an exception inside the retry loop. Its message names the file, so other tests do not count.
+        string locks = Path.Combine(target.Location, "locks");
+        int refused = 0;
+        void Count(object? sender, FirstChanceExceptionEventArgs e)
+        {
+            if (e.Exception is IOException and not (FileNotFoundException or DirectoryNotFoundException) && e.Exception.Message.Contains(locks, StringComparison.Ordinal))
+            {
+                Interlocked.Increment(ref refused);
+            }
+        }
+
+        AppDomain.CurrentDomain.FirstChanceException += Count;
+        try
+        {
+            await target.RefreshAsync(default);
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= Count;
+        }
+
+        Assert.That(refused, Is.Zero);
+        Assert.That(target.Enumerate().Count(), Is.EqualTo(600));
+    }
+
+    [Test]
+    public async Task Local_changes_during_an_import_are_joined()
+    {
+        CreateRemote();
+        GitStore source = await Open(Clone("a")), target = await Open(Clone("b"));
+        await Put(source, Key(1));
+        await Put(source, Key(2));
+        await Put(source, Key(3));
+        await source.PublishAsync(default);
+        await Fail(target, Key(2));
+        target.Checkpoint = point =>
+        {
+            if (point == "staged")
+            {
+                Fail(target, Key(1)).GetAwaiter().GetResult();
+            }
+        };
+        await target.RefreshAsync(default);
+
+        Assert.That(await Holds(target, Key(1)) || await Holds(target, Key(2)), Is.False, "the imported success has not seen the local failures");
+        Assert.That((await target.ReadAsync(Key(1), default)).Events.Count + (await target.ReadAsync(Key(2), default)).Events.Count, Is.EqualTo(2));
+        Assert.That(await Holds(target, Key(3)), Is.True);
+        Assert.That(Directory.Exists(Path.Combine(target.Location, "import")), Is.False);
+    }
+
+    /// <summary>What a power loss can leave of files that were not flushed yet.</summary>
+    [Test]
+    public async Task Remains_of_an_interrupted_import_are_never_used()
+    {
+        CreateRemote();
+        GitStore source = await Open(Clone("a")), target = await Open(Clone("b"));
+        for (int i = 0; i < 4; i++)
+        {
+            await Put(source, Key(i));
+        }
+
+        await source.PublishAsync(default);
+        string staging = Path.Combine(target.Location, "import");
+        byte[] content = await File.ReadAllBytesAsync(source.PathOf(Key(0)));
+        foreach ((int key, byte[] remains) in ((int, byte[])[])[(0, []), (1, new byte[content.Length]), (2, content[..^20]), (7, content)])
+        {
+            string folder = Directory.CreateDirectory(Path.Combine(staging, Key(key).Value[..2])).FullName;
+            await File.WriteAllBytesAsync(Path.Combine(folder, Key(key).Value + ".json"), remains);
+        }
+
+        Assert.That(target.Enumerate(), Is.Empty);
+        Assert.That(await Holds(target, Key(0)), Is.False);
+        await target.RefreshAsync(default);
+        Assert.That(target.Enumerate().Count(), Is.EqualTo(4));
+        foreach (ValidationFingerprint key in source.Enumerate())
+        {
+            Assert.That(File.ReadAllBytes(target.PathOf(key)), Is.EqualTo(File.ReadAllBytes(source.PathOf(key))));
+        }
     }
 
     [TestCase("sha1")]

@@ -55,7 +55,7 @@ These explain why a project has no evidence or was executed although it has some
 | `dotnet.run.aborted` | MTP: the tests crashed, were cancelled, or ended with an exit code that says nothing about them. Look at the output of the tests |
 | `dotnet.build.skipped`, `dotnet.watch.unsupported` | `--no-build` and `dotnet watch` never give evidence |
 | `dotnet.entry.unproven` | Something else may have been built before the observation. Test a solution with the hook, or one project directly. If the message says that the MSBuild server could not tell which command it built for, set `DOTNET_CLI_USE_MSBUILD_SERVER=0` |
-| `dotnet.settings.changed` | A target of the build changes the test settings. Set them in the project file instead |
+| `dotnet.settings.changed` | A target of the build changes the test settings, so the tests did not run with the described ones. Set them as properties of the project instead. With VSTest, a failed project is then called `aborted` |
 | `dotnet.reuse.unsafe` | MTP with SDK 11 cannot skip single projects here: a project does not use Notaro, or `TESTINGPLATFORM_EXITCODE_IGNORE` is set |
 | `dotnet.preparation.failed` | The message contains the cause, for example packages of different versions |
 | `dotnet.force.ignored` | A wrapped script sets `NOTARO_FORCE`. Set it for `notaro run` itself, or use `--force` |

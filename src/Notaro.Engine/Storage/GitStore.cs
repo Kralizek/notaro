@@ -183,15 +183,7 @@ internal sealed class GitStore : LocalStore, IValidationStoreSynchronization, IS
         KeyValuePair<string, string>[] missing = [.. await DifferentAsync(records, cancellationToken).ConfigureAwait(false)];
         IReadOnlyList<StoreEnvelope> incoming = await ReadEnvelopesAsync(missing, cancellationToken).ConfigureAwait(false);
         _ = await EnsureGenerationAsync(cancellationToken).ConfigureAwait(false);
-        int count = 0;
-        await Parallel.ForEachAsync(incoming, cancellationToken, async (envelope, token) =>
-        {
-            _ = await UpdateAsync(envelope.Fingerprint, local => (StoreEnvelope.Join(local, envelope), true), token).ConfigureAwait(false);
-            if (Interlocked.Increment(ref count) == 1)
-            {
-                Checkpoint?.Invoke("importing");
-            }
-        }).ConfigureAwait(false);
+        await ImportAsync(incoming, point => Checkpoint?.Invoke(point), cancellationToken).ConfigureAwait(false);
         Checkpoint?.Invoke("imported");
         Accepted advanced = await AcceptAsync(accepted, tip, cancellationToken).ConfigureAwait(false);
         if (accepted is not null && accepted.Generation != previous)

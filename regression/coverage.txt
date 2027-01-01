@@ -223,6 +223,10 @@ E09 identity_and_options 11.0.101 mtp
 E09 identity_and_options 11.0.101 vstest
 E09 retries_and_hang_dumps 10.0.405 mtp
 E09 retries_and_hang_dumps 11.0.101 mtp
+E09 settings_changed_by_a_target_after_notaro 10.0.405 mtp
+E09 settings_changed_by_a_target_after_notaro 10.0.405 vstest
+E09 settings_changed_by_a_target_after_notaro 11.0.101 mtp
+E09 settings_changed_by_a_target_after_notaro 11.0.101 vstest
 E09 settings_changed_by_a_target_after_the_description 10.0.405 mtp
 E09 settings_changed_by_a_target_after_the_description 10.0.405 vstest
 E09 settings_changed_by_a_target_after_the_description 11.0.101 mtp

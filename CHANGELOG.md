@@ -11,7 +11,7 @@ First release.
 - A later failure with the same inputs invalidates evidence, also in every clone that receives it.
 - Evidence is stored locally. `notaro publish` and `notaro refresh` share it over a branch of a Git remote, `notaro/store` by default.
 - `notaro.yaml` selects inputs and the store. The input `environment` adds the values of the variables that you name, with an option to ignore the case of names. Own inputs and stores can be programs in any language, through JSON over standard input and output or gRPC.
-- A project that runs without evidence, or although it has some, says why: in a line of `dotnet test`, and as a diagnostic of that project in the report of `notaro run`. Examples are the number of skipped tests, a missing solution hook, `--no-build` or a filter.
+- A project that runs without evidence, or although it has some, says why: in a line of `dotnet test`, and as a diagnostic of that project in the report of `notaro run`. Examples are the number of skipped tests, a missing solution hook, `--no-build`, a filter, or tests that started with other settings than the project describes.
 - JSON reports, documented exit codes, and an event stream for Hooksmith.
 - Self-contained executables of about 20 MB for Linux x64 and arm64 with glibc 2.34 or later, for Windows x64, and for macOS 14 or later on Apple silicon. Those for Windows and macOS are not signed by a registered developer.
 - A Dev Container Feature, a GitHub setup action, and installers for Windows and macOS.

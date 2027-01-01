@@ -28,4 +28,8 @@
     </ItemGroup>
   </Target>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Notaro.VSTest.Tests" />
+  </ItemGroup>
+
 </Project>
