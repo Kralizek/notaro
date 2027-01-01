@@ -1,6 +1,9 @@
 A01 demonstrated_by_named_tests_of_Notaro_Engine_Tests net10.0 -
 A01 demonstrated_by_named_tests_of_Notaro_Engine_Tests net11.0 -
 A01 vectors_match_an_independent_implementation - -
+A02 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests net10.0 -
+A02 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests net11.0 -
+A02 evidence_from_before_staging_counts_in_a_new_clone - -
 A02 nested_workspaces_do_not_collide - -
 A02 only_content_counts - -
 A03 a_warm_hit_does_not_survive_a_lost_execute_permission - - not-on:windows

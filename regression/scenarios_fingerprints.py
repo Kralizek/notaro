@@ -29,8 +29,10 @@ def rejected(w, context, *options, **kwargs):
 
 unit("A01", "Notaro.Engine.Tests", "Fingerprints_match_the_golden_vectors", "Command_identities_match_the_golden_vectors", "Valid_documents_have_the_golden_form", "Ambiguous_documents_are_rejected",
      "Invalid_utf8_is_rejected", "Constructed_strings_with_lone_surrogates_are_rejected_instead_of_replaced", "A_missing_value_is_an_error_and_not_null", "Inputs_must_exist_and_have_unique_names", "Structure_digests_match_the_golden_vectors")
+unit("A02", "Notaro.Engine.IntegrationTests", "Staging_a_deletion_or_a_move_changes_nothing", "Unusual_index_entries_do_not_matter")
 unit("A03", "Notaro.Engine.IntegrationTests", "Covered_links_contribute_their_text", "Links_that_escape_the_snapshot_are_rejected", "Unreadable_files_are_rejected",
-     "A_folder_that_became_a_link_counts_only_through_a_covered_link", "A_link_behind_an_uncovered_link_is_rejected_as_well", "A_file_that_became_a_folder_is_absent_only_if_git_lists_the_content", "What_cannot_be_examined_is_not_absent")
+     "A_folder_that_became_a_link_counts_only_through_a_covered_link", "A_link_behind_an_uncovered_link_is_rejected_as_well", "A_file_that_became_a_folder_is_accepted_only_if_git_lists_the_content", "What_cannot_be_examined_is_an_error",
+     "A_sparse_file_is_explicitly_absent_and_a_deleted_one_is_no_entry", "Different_trees_stay_different_however_they_are_staged", "Only_the_skip_worktree_flag_makes_a_missing_file_absent")
 unit("A03", "Notaro.Engine.IntegrationTests", "Special_files_are_rejected", "The_executable_mode_counts_even_if_git_ignores_it", about="modes_and_special_files",
      not_on={"windows": "files have no execute permission there, and folders contain no pipes or devices"})
 unit("A03", "Notaro.Engine.IntegrationTests", "Colliding_names_are_rejected", about="colliding_names",
@@ -77,6 +79,34 @@ def only_content_counts(tools):
 
 
 @generic("A02")
+def evidence_from_before_staging_counts_in_a_new_clone(tools):
+    with Shell(tools) as w:
+        for name in ("deleted", "moved", "edited", "folder/one", "folder/two"):
+            w.write(name + ".txt", name)
+        w.commit()
+        w.share()
+        for name in ("deleted", "folder/one", "folder/two"):
+            (w.root / f"{name}.txt").unlink()
+        (w.root / "moved.txt").rename(w.root / "elsewhere.txt")
+        w.write("edited.txt", "new")
+        r = w.notaro("run")
+        expect((r.exit_code, r.executed), (0, 1), "a run before staging", r)
+        w.commit()
+        expect(w.notaro("publish").exit_code, 0, "publish")
+        w.git("push", "-q", "origin", "HEAD")
+        other = w.clone("other")
+        expect(other.notaro("refresh").exit_code, 0, "refresh")
+        r = other.notaro("run")
+        expect((r.exit_code, r.executed), (0, 0), "the commit in a new clone", r)
+        other.git("sparse-checkout", "set", "nothing")
+        other.git("checkout", "-q", "HEAD~1")
+        expect(other.notaro("verify").exit_code, 1, "a sparse checkout of the commit before, which misses the same files")
+        other.git("sparse-checkout", "disable")
+        r = other.notaro("run")
+        expect((r.exit_code, r.executed), (0, 1), "the commit before, with the files", r)
+
+
+@generic("A02")
 def nested_workspaces_do_not_collide(tools):
     with Shell(tools) as w:
         for name in ("a", "b"):
@@ -104,6 +134,11 @@ def unusual_entries(tools):
         expect((sparse == pointer, (w.root / "folder").exists()), (False, False), "sparse files are explicitly absent")
         w.git("sparse-checkout", "disable")
         expect(fingerprint(w), pointer, "the complete checkout again")
+        (w.root / "folder/a.txt").unlink()
+        deleted = fingerprint(w)
+        w.git("add", "-A")
+        expect((fingerprint(w), len({pointer, sparse, deleted})), (deleted, 3), "a deleted file is neither there nor sparse")
+        w.git("reset", "-q", "--hard")
 
         (w.root / "link").symlink_to("source.txt")
         linked = fingerprint(w)

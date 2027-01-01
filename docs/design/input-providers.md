@@ -10,16 +10,16 @@ Repository/filesystem snapshot inputs, platform, environment variables and execu
 
 Defaults: in a Git repository, the Git input provider covers the entire containing repository, not merely a nested workspace root or project. This includes shared source outside a workspace rooted below the Git root. Entry paths within the **provider contribution** are relative to the Git root, whereas portable validation descriptors remain relative to workspace root. Include the workspace's Git-root-relative path ('.' for the Git root) as the Git provider scope discriminator: otherwise two nested workspaces with the same repository snapshot and command `.` could collide. It is portable across checkouts/worktrees. Reject a workspace root above/outside the containing Git root when using kind: git; no multi-repository aggregation. Outside Git the filesystem input covers the resolved workspace root, with explicit exclusions and store/metadata outside fingerprinted scope.
 
-Git uses the index to select tracked paths; include relevant non-ignored untracked paths, honoring repository .gitignore (not personal/global excludes or .git/info/exclude). Content/type/mode comes from actual working-tree state, not the staged blob, committed blob or commit ID. Tracked ignored entries remain included. Stage/commit transitions that preserve eligible path membership and materialized content produce identical contributions; force-adding an ignored file changes membership and can change the fingerprint. Canonical sorted provider-relative paths, entry type, normalized executable mode where relevant, digest of actual bytes; no timestamp or staging status in identity.
+Git uses the index to select tracked paths; include relevant non-ignored untracked paths, honoring repository .gitignore (not personal/global excludes or .git/info/exclude). Content/type/mode comes from actual working-tree state, not the staged blob, committed blob or commit ID. Tracked ignored entries remain included. Stage/commit transitions that preserve eligible path membership and materialized content produce identical contributions; force-adding an ignored file changes membership and can change the fingerprint. Canonical sorted provider-relative paths, entry type, normalized executable mode where relevant, digest of actual bytes; no timestamp or staging status in identity. A deleted or moved file therefore counts the same before it is staged, afterwards, once committed and in a new clone.
 
 ### Materialization and special entries
 
 | Entry | MVP behavior |
 | --- | --- |
-| Regular file | Hash actual bytes, type, path and relevant normalized mode; include modifications and deletion/absence distinctly. |
+| Regular file | Hash actual bytes, type, path and relevant normalized mode; include modifications. A tracked file that was deleted is no part of the contribution, whether or not that is staged. |
 | In-scope symbolic link | Hash link entry type and exact link text, not followed target bytes as a duplicate entry. Require resolution to a covered target wholly within provider scope; target file or directory contents must be independently covered. Reject dangling/cyclic, external or otherwise uncovered/ignored targets and unsupported link materialization; no traversal through a link outside scope. |
 | LFS file | Hash actual working-tree bytes, whether hydrated content or pointer. Pointer and hydrated bytes normally differ. Do not fetch or infer content from LFS metadata. |
-| Sparse checkout | Fingerprint actual materialized tracked and eligible untracked entries; explicitly encode absent tracked paths (including sparse absence) so they cannot match a materialized file. Never read staged or committed blob as a substitute. Where sparse/materialization state cannot be established reliably, reject. |
+| Sparse checkout | Fingerprint actual materialized tracked and eligible untracked entries; explicitly encode tracked paths that are missing because of sparseness (skip-worktree in the index) as absent, so they match neither a materialized file nor a commit that deletes it. Never read staged or committed blob as a substitute. Where sparse/materialization state cannot be established reliably, reject. |
 | Submodule | Reject in 0.1.0; do not claim its independent repository contents are covered. |
 | Unreadable/uncertain special entry, case or normalization collision | Operational error; never omit silently or collapse entries. |
 
@@ -31,15 +31,18 @@ Both snapshot inputs contribute the SHA-256 of one canonical JSON array. It has 
 
 ```json
 [{"digest":"<sha256 of the bytes>","executable":false,"path":"src/a.cs","type":"file"},
- {"path":"src/deleted.cs","type":"absent"},
- {"path":"src/link","target":"a.cs","type":"symlink"}]
+ {"path":"src/link","target":"a.cs","type":"symlink"},
+ {"path":"src/sparse.cs","type":"absent"}]
 ```
 
 The contributions are `{"schema":"git/1","workspace":".","entries":"<sha256>"}` and `{"schema":"filesystem/1","entries":"<sha256>"}`. Golden vectors are in `protocols/vectors`.
 
 - `executable` is the owner's execute permission on disk, whatever `core.fileMode` says: that setting only tells Git to ignore the mode, and the system still decides by it. Windows has no such permission, so there it is the mode in the index, and false for untracked files.
-- `absent` only occurs for tracked paths that certainly have no file on disk. If that cannot be established, for example without permission to look, the input fails. Empty directories have no entry.
-- A tracked path below a folder that became a link is absent if the snapshot contains the link itself, which must then lead to covered content. Otherwise it is rejected, and so is a tracked file that became a folder of which Git lists no content.
+- `absent` is a path that Git marks as skip-worktree and that certainly has no file on disk. Any other tracked path without a file was deleted and has no entry. The flag comes from the same read of the index as the paths. It matters only if there is no file: what is on disk always counts. `assume-unchanged` does not matter.
+- If it cannot be established whether a file exists, for example without permission to look, the input fails. Empty directories have no entry.
+- An untracked file that vanishes while the input is observed is `absent` too, so that such an observation matches no other.
+- A tracked path below a folder that became a link counts as missing if the snapshot contains the link itself, which must then lead to covered content. Otherwise it is rejected.
+- A tracked file that became a folder of which Git lists no content is rejected, until its deletion is staged. Something may have been put there that the snapshot does not show.
 - A folder that Git cannot open is rejected, although Git only warns and leaves its content out.
 - Link text uses `/` on every platform. Absolute links are rejected: their text and target depend on the checkout.
 - A link to a directory requires at least one covered entry below it.
