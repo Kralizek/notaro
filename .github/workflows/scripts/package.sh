@@ -3,17 +3,18 @@
 # the archives that executable.sh built on other machines, and writes the checksums of everything. Publishes nothing.
 set -euo pipefail
 
-version=$1 output=$(realpath -m "$2")
+version=$1
+mkdir -p "$2"
+output=$(cd "$2" && pwd)
 shift 2
 archives=()
-for archive in "$@"; do archives+=("$(realpath -e "$archive")"); done
+for archive in "$@"; do archives+=("$(realpath "$archive")"); done
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 
 if [[ -n $(ls -A "$output" 2>/dev/null) ]]; then
   echo "The folder '$output' is not empty." >&2
   exit 1
 fi
-mkdir -p "$output"
 export MinVerVersionOverride=$version
 
 dotnet build Notaro.slnx --configuration Release --warnaserror
