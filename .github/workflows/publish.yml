@@ -61,13 +61,16 @@ jobs:
           channel: ${{ inputs.release_channel != 'stable' && inputs.release_channel || '' }}
           minimum-version: 0.1.0
 
-  # An executable is linked on a machine of its own architecture. The image decides the oldest supported glibc, which is
-  # documented: see docs/executable-size.md before changing it here or in the job 'package'.
+  # An executable is linked on a machine of its own system and architecture. On Linux, the image decides the oldest supported
+  # glibc, which is documented: see docs/executable-size.md before changing it here or in the job 'package'.
   executable:
-    name: Build the arm64 executable
+    name: Build the executable on ${{ matrix.os }}
     needs: version
-    runs-on: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    strategy:
+      matrix:
+        os: [ubuntu-24.04-arm, windows-2025]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -78,10 +81,11 @@ jobs:
           global-json-file: global.json
       - env:
           VERSION: ${{ needs.version.outputs.version }}
+        shell: bash
         run: bash .github/workflows/scripts/executable.sh "$VERSION" archives
       - uses: actions/upload-artifact@v7
         with:
-          name: executable arm64
+          name: executable ${{ matrix.os }}
           path: archives
           if-no-files-found: error
 
@@ -124,9 +128,10 @@ jobs:
           dotnet test --no-build -m:1 -p:TestTfmsInParallel=false
       - uses: actions/download-artifact@v7
         with:
-          name: executable arm64
+          pattern: executable *
           path: archives
-      - name: Build the packages and the x64 executable
+          merge-multiple: true
+      - name: Build the packages and the executable for Linux x64
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: bash .github/workflows/scripts/package.sh "$VERSION" artifacts archives/*.tar.gz
@@ -152,7 +157,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
         part:
           - { name: engine and distribution, shards: --shard engine --shard measurements }
           - { name: SDK 10, shards: --shard sdk10 }
@@ -174,7 +179,10 @@ jobs:
         with:
           name: release
           path: artifacts
-      - run: python3 regression/run.py --artifacts artifacts --jobs 3 --output result.json ${{ matrix.part.shards }}
+      - if: runner.os == 'Windows'
+        run: pip install pywinpty==3.0.2
+      # There is no 'python3' on Windows.
+      - run: python regression/run.py --artifacts artifacts --jobs 3 --output result.json ${{ matrix.part.shards }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -201,7 +209,7 @@ jobs:
         with:
           name: release
           path: artifacts
-      # It fails when a required case of an architecture has no passing result, whatever the jobs above reported.
+      # It fails when a required case of a target has no passing result, whatever the jobs above reported.
       - name: Summarize
         env:
           VERSION: ${{ needs.package.outputs.version }}

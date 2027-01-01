@@ -14,7 +14,8 @@ Core technology-independent; runtime configuration/providers; shared protocol sc
 
 Release self-contained executable and first-party packages versioned together, GitHub assets/checksums, supported OS/architecture tested; no compulsory AOT or .NET tool. Dev Container Feature pins/checksums release CLI and adds PATH, optional GitHub setup Action same assets, no implicit credentials/tests/config/hooks/publication. Local reference plugin/service fixtures, no mandatory external cloud account; S3 reference later separate.
 
-- Version 0.1.0 has executables for Linux x64 and arm64 with glibc 2.34 or later. They are compiled ahead of time (Native AOT), see [executable size](../executable-size.md). The executable needs no .NET, but the OpenSSL library `libssl`. Without it, every operation is an ordinary error with exit code 2.
+- Version 0.1.0 has executables for Linux x64 and arm64 with glibc 2.34 or later, and for Windows x64 from Windows 10 version 1809. They are compiled ahead of time (Native AOT), see [executable size](../executable-size.md). The executable needs no .NET, but on Linux the OpenSSL library `libssl`. Without it, every operation is an ordinary error with exit code 2.
+- Windows gets a `.tar.gz` as well: the system has had `tar` since version 1803, and one format keeps packaging and its checks the same. Its installer is a PowerShell script, because Windows has no bash. The executable is not signed.
 - The integration packages bundle the shared engine. `Notaro.Engine` is not published, because no .NET API is promised.
 
 ## Related specifications

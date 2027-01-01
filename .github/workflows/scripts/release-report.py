@@ -5,7 +5,7 @@ release-report.py FOLDER COMMIT    the folder contains one result.json of regres
 """
 import json, pathlib, sys
 
-TARGETS = {"linux x64": "Linux x64", "linux arm64": "Linux arm64"}
+TARGETS = {"linux x64": "Linux x64", "linux arm64": "Linux arm64", "windows x64": "Windows x64"}
 regression = pathlib.Path(__file__).resolve().parents[3] / "regression"
 # A case that says nothing about a system carries a mark after its name.
 cases = {" ".join(line.split()[:4]): line.split()[4:] for line in (regression / "coverage.txt").read_text().splitlines()}
