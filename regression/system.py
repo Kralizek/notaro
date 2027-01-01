@@ -45,7 +45,9 @@ def verify_checksums(folder):
 
 def extract(archive, name, folder):
     with tarfile.open(archive) as source:
-        source.extract(name, folder, filter="data")
+        target = folder / name
+        target.write_bytes(source.extractfile(name).read())
+        target.chmod(0o755)
 
 
 # A process that can be interrupted alone, together with everything that it starts.
