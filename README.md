@@ -86,6 +86,7 @@ See the [installation guide](docs/installation.md) for exact-version examples, s
 - **Declare all relevant inputs.** The operating system and architecture, environment variables, installed tools, external services and ignored files are not included by default: a success on Linux also counts on Windows, and one in Debug for `Configuration=Release notaro run -- dotnet test`. [Configure](skills/notaro/references/configuration.md) what affects your validation, or run it without reuse if you cannot describe its dependencies reliably.
 - **Evidence is not an artifact cache.** A generic attestation records a successful exit, not that every internal check ran. Reuse restores no outputs. Run artifact-producing steps normally when their outputs are needed, and keep checks against changing external data outside reuse.
 - **Evidence is trusted, not signed.** Anyone who can write to the store can claim a success. Restrict publishing rights to trusted people and jobs.
+- **Leave the workspace alone during a validation.** Notaro reads it file by file, not as an atomic snapshot, so concurrent changes, including deliberate ones, [can mislead it](docs/design/trust.md#changes-to-the-workspace-during-a-validation). Validate in a trusted, suitably isolated environment. This is not a defense against a malicious local user or process.
 - **Always run when you need fresh results.** Use `notaro run --force -- COMMAND` or `NOTARO_FORCE=true` for native `dotnet test`, for example when producing coverage reports.
 
 ## Documentation

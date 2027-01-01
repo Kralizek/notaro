@@ -46,6 +46,12 @@ The contributions are `{"schema":"git/1","workspace":".","entries":"<sha256>"}` 
 - Paths that differ only in case or Unicode normalization, untracked nested repositories, submodules, named pipes, sockets and paths that are not valid UTF-8 are rejected.
 - `filesystem` accepts `settings.exclude`: root-relative patterns with `*`, `?` and `**`. A match also excludes everything below it.
 
+### Reads are not atomic
+
+The Git and filesystem inputs observe the workspace as it is on disk, by path. For each entry they check that none of its parent folders is a link, and then open the file by its whole path. On Linux and macOS the open refuses a link as the final component (`O_NOFOLLOW`). On Windows the final component is checked beforehand, but the open does not refuse a link. Neither makes the traversal as a whole atomic: there is a time-of-check/time-of-use race. The filesystem walk that lists the files has it too.
+
+If a parent folder (on Windows, also the file itself) is replaced by a link between the check and the open, the input hashes bytes from outside the workspace under a workspace path. The [recheck](native-integrations.md) is another read of the same kind. It notices a difference from the first observation, but not a replacement that misleads both reads alike. The result can then be evidence for content that the workspace never held, or a hit for it. [Trust](trust.md#changes-to-the-workspace-during-a-validation) says what this means for consumers. Closing the race is possible hardening for later, tracked in [#27](https://github.com/Kralizek/notaro/issues/27).
+
 ### Platform input
 
 Built-in **kind: platform** (input only) contributes normalized OS and architecture, accounting for both host OS architecture and Notaro process architecture when emulated (e.g. `{"os":"linux","osArchitecture":"x64","processArchitecture":"x64"}`; `os` is `linux`, `windows` or `macos`, architectures are lowercase .NET names such as `x64` and `arm64`). This does not claim the child runs at the same architecture as Notaro; declare materially relevant child toolchain/runtime explicitly. No preset includes it: declare it where a success on one system does not count for another. This does not fingerprint every SDK, OS version or runtime/environment dependency.
