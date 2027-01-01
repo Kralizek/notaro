@@ -3,6 +3,10 @@
 Canonical instructions for agents that develop this repository. Agent-specific files
 (`CLAUDE.md`, `.github/copilot-instructions.md`) only point here; change rules here, not there.
 Guidance for agents that *use* Notaro is a separate product deliverable (`skills/notaro/`).
+Consumer documentation is canonical in `docs/guide/`; the skill is derived from it. Edit the
+guide, then run `python3 .github/workflows/scripts/skill-references.py`, which writes
+`skills/notaro/references/`. Product documentation links to the guide, never into the skill,
+except to `SKILL.md` or the folder to introduce or install it.
 
 ## Sources of truth
 
@@ -65,7 +69,8 @@ These are reminders; the linked documents define the exact semantics.
 | `tests/` | `Notaro.{Engine,Cli,VSTest,MTP}.Tests` and `Notaro.Engine.IntegrationTests` |
 | `regression/` | Regression and acceptance harness with its fixtures |
 | `protocols/` | Language-independent OpenCLI, JSON and protobuf contracts |
-| `features/notaro`, `actions/setup`, `skills/notaro` | Distribution and consumer guidance |
+| `docs/guide` | Canonical consumer manual |
+| `features/notaro`, `actions/setup`, `skills/notaro` | Distribution, and agent guidance derived from the guide |
 
 - Dependencies flow toward Engine, which knows nothing of the CLI, VSTest, MTP or Hooksmith.
 - One solution (`Notaro.slnx`), central package management, shared build properties.

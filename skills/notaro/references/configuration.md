@@ -1,3 +1,5 @@
+<!-- Generated from docs/guide/configuration.md by .github/workflows/scripts/skill-references.py. Do not edit. -->
+
 # Configuration
 
 Without `notaro.yaml`, the only input is the whole Git repository, and the store is `notaro/store` on `origin`. Outside a repository, all files of the current directory count and evidence stays in the user's local data.

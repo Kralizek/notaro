@@ -1,3 +1,5 @@
+<!-- Generated from docs/guide/troubleshooting.md by .github/workflows/scripts/skill-references.py. Do not edit. -->
+
 # Troubleshooting
 
 Start with `notaro verify --format json -- COMMAND`. It is safe: it starts and changes nothing. Compare `validation.identity` and `validation.fingerprint` between the two situations that should be equal.
@@ -29,11 +31,22 @@ Line endings count as well, and `git status` does not show such a difference. `g
 | `input.failed`, `provider.failed`, `provider.protocol` | An input or store program failed or answered wrongly. Its error output is shown before the report. For an `environment` input, several spellings of one variable have different values: remove one. If the message says that a part was not known before the build, the solution hook is missing |
 | `configuration.invalid`, `usage.invalid`, `alias.mismatch` | The message names the setting. `compositionReuse` existed only in release candidates: remove it |
 | `store.recovery-required` | The local store was deleted. Run `notaro refresh`. Unpublished failures are lost, so use `--force` for important validations |
-| `store.corrupt`, `sync.remote-corrupt` | Do not edit or delete files. Tell the user |
+| `store.corrupt`, `sync.remote-corrupt` | Do not edit or delete files. Keep them as they are and report the problem |
 | `sync.no-remote`, `sync.remote-unavailable`, `sync.push-rejected` | Remote, credentials or branch rules. Local evidence is safe |
-| `sync.history-rewritten` | The store branch was force-pushed or replaced. Only the user can decide which history is right |
+| `sync.history-rewritten` | The store branch was force-pushed or replaced. Only the owner of the repository can decide which history is right |
 | `sync.contention` | Many publishers. Repeat `notaro publish` |
 | `composition.incomplete` | The command as a whole has no evidence: a project could not prove a success, the solution hook is missing, or a script contains the `dotnet test`. Projects with `created` or `reused` are not affected. Look at the others, if there are any |
+| `store.unavailable` | The local store cannot be read or written, for example because of permissions or because another process held its lock too long. Repeat; do not delete files |
+| `store.revision-invalid`, `record.invalid`, `record.cycle`, `json.invalid`, `identity.invalid`, `path.invalid` | A record or an answer of a provider breaks the [contracts](providers.md#contracts). The message says which value |
+| `git.failed` | A Git command failed. The message contains its output |
+| `sync.branch-collision` | Another remote branch is in the way of the store branch. Choose another name with the [store](configuration.md#store) setting `branch` |
+| `sync.warning` | A synchronization worked, but there is something to check, for example unpublished events that a deleted local store may have lost |
+| `sync.not-supported` | The store cannot be synchronized. Nothing was done, and that is not an error |
+| `events.unavailable`, `events.delivery` | The file of `--events-output` cannot be opened, and then nothing runs, or some events were not written, which does not change the exit code |
+| `child.aborted`, `invocation.cancelled` | The command was stopped by a signal or cancelled. No evidence changed for its result |
+| `evidence.superseded` | Other evidence for the same inputs takes precedence. Nothing to do |
+| `evidence.cleanup-failed` | Old evidence of the whole command could not be removed. The message says why |
+| `internal.error` | A defect. Report it with the message |
 | `process.start-failed` | The command does not exist or cannot be executed. It is started without a shell |
 | `invocation.nested` | The command itself uses `notaro run`. Use only one of them |
 | `integration.silent` | The command contained no instrumented tests, but the policy expects them. Check the packages |

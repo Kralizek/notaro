@@ -36,7 +36,7 @@ Rebuild the container.
     version: X.Y.Z
 ```
 
-See [CI and sharing](../skills/notaro/references/ci.md) for a complete workflow and evidence-store permissions. Keep checks against changing data, such as the NuGet audit, [in a step without Notaro](../skills/notaro/references/ci.md#checks-that-must-run-every-time).
+See [CI and sharing](guide/ci.md) for a complete workflow and evidence-store permissions. Keep checks against changing data, such as the NuGet audit, [in a step without Notaro](guide/ci.md#checks-that-must-run-every-time).
 
 ## Windows (PowerShell)
 

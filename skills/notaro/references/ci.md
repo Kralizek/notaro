@@ -1,3 +1,5 @@
+<!-- Generated from docs/guide/ci.md by .github/workflows/scripts/skill-references.py. Do not edit. -->
+
 # CI and sharing
 
 `run`, `verify` and `dotnet test` work offline. Only `refresh` and `publish` use the network, with the Git credentials of the environment.
@@ -73,3 +75,4 @@ The step makes no promise that the advisory data is complete, current or availab
 - Trusted configuration does not make a job safe that runs untrusted code: that code could publish.
 - For an untrusted checkout, take the configuration from a trusted place: `notaro run --config /trusted/notaro.yaml --root "$PWD" -- COMMAND`.
 - Where a real execution is required, use `--force`. A reused success is a statement about an earlier run.
+- Leave the workspace alone during a validation. Notaro reads it file by file, not as an atomic snapshot, so concurrent changes, including deliberate ones, can mislead it. Validate in a trusted, suitably isolated environment. This is not a defense against a malicious local user or process.

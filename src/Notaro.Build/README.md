@@ -13,5 +13,5 @@ The root hook of [Notaro](https://github.com/Kralizek/notaro) for solutions. It 
 Without it, a plain `dotnet test` of a solution runs normally but uses and records no evidence. Test projects also need
 `Notaro.VSTest` or `Notaro.MTP`.
 
-Notaro is an evidence engine for validations. See [the repository](https://github.com/Kralizek/notaro) for its
-documentation. Use the same version of all Notaro packages and of the `notaro` executable.
+Notaro is an evidence engine for validations. See the [.NET guide](https://github.com/Kralizek/notaro/blob/master/docs/guide/dotnet.md), the
+[other documentation](https://github.com/Kralizek/notaro/blob/master/docs/guide/README.md) and [the repository](https://github.com/Kralizek/notaro). Use the same version of all Notaro packages and of the `notaro` executable.
