@@ -7,6 +7,10 @@ A03 a_warm_hit_does_not_survive_a_lost_execute_permission - - not-on:windows
 A03 content_behind_an_ignored_link_is_never_fingerprinted_as_absent - -
 A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests net10.0 -
 A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests net11.0 -
+A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests_about_colliding_names net10.0 - not-on:macos not-on:windows
+A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests_about_colliding_names net11.0 - not-on:macos not-on:windows
+A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests_about_modes_and_special_files net10.0 - not-on:windows
+A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests_about_modes_and_special_files net11.0 - not-on:windows
 A03 unusual_entries - -
 A04 platform_is_an_explicit_input - -
 A04 provider_version_is_not_evidence - -

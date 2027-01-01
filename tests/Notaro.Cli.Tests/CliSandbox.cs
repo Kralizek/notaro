@@ -24,6 +24,12 @@ internal sealed class CliProcess(string directory)
     public Process Start(string[] arguments)
     {
         var start = new ProcessStartInfo("dotnet") { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true };
+        if (OperatingSystem.IsWindows())
+        {
+            // So that a test can cancel it without cancelling itself.
+            start.CreateNewProcessGroup = true;
+        }
+
         foreach (string argument in (string[])["exec", Path.Combine(AppContext.BaseDirectory, "notaro.dll"), .. arguments])
         {
             start.ArgumentList.Add(argument);

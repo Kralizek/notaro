@@ -229,12 +229,6 @@ public sealed class ExecutionTests : IDisposable
     [Test]
     public async Task A_child_that_is_killed_has_no_result()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.Ignore("Windows has no signals.");
-            return;
-        }
-
         CliResult result = await _cli.Json("run", ["--preserve-exit-code"], "kill");
         Assert.That((result.ExitCode, result.Node("execution"), result.Node("evidence")), Is.EqualTo((2, "aborted", "notAttempted")));
         Assert.That(result.Codes, Is.EqualTo(new[] { "child.aborted" }));
@@ -244,15 +238,9 @@ public sealed class ExecutionTests : IDisposable
     [TestCase(PosixSignal.SIGINT)]
     public async Task Cancellation_ends_the_child_and_still_reports(PosixSignal signal)
     {
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.Ignore("Windows cannot send this signal to one process.");
-            return;
-        }
-
         using Process process = _cli.Start(["run", "--format", "json", "--", .. CliSandbox.Validator("wait")]);
         Assert.That(() => _cli.Executions, Is.EqualTo(1).After(20_000, 50));
-        process.Signal(signal);
+        Cancel(process, signal);
         CliResult result = await CliSandbox.Complete(process);
 
         Assert.That((result.ExitCode, result.Node("execution"), result.Codes[0]), Is.EqualTo((2, "aborted", "invocation.cancelled")));
@@ -266,17 +254,11 @@ public sealed class ExecutionTests : IDisposable
     [TestCase("current")]
     public async Task Cancellation_ends_the_program_of_an_input(string directory)
     {
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.Ignore("Windows cannot send this signal to one process.");
-            return;
-        }
-
         string started = _cli.Path("started"), command = string.Join(", ", CliSandbox.Validator("slow-input", started).Select(static a => JsonSerializer.Serialize(a)));
         GitSandbox.Write(_cli.Repository, "notaro.yaml", $"version: 1\nroot: true\ninputs: {{slow: {{kind: executable, settings: {{command: [{command}], workingDirectory: {directory}}}}}}}\nstore: {{kind: git}}\n");
         using Process process = _cli.Start(["run", "--format", "json", "--", .. CliSandbox.Validator("exit", "0")]);
         Assert.That(() => File.Exists(started) && File.ReadAllText(started).EndsWith('\n'), Is.True.After(20_000, 50));
-        process.Signal(PosixSignal.SIGTERM);
+        Cancel(process, PosixSignal.SIGTERM);
         CliResult result = await CliSandbox.Complete(process);
 
         Assert.That((result.ExitCode, result.Codes[0], _cli.Executions), Is.EqualTo((2, "invocation.cancelled", 0)));
@@ -317,4 +299,8 @@ public sealed class ExecutionTests : IDisposable
         Contracts.AssertMatches("report.schema.json", (await _cli.Json("run", s_none, "exit", "3")).Json);
         Contracts.AssertMatches("report.schema.json", (await _cli.Json("verify", s_none, "exit", "0")).Json);
     }
+
+    /// <summary>Windows can send only Ctrl+Break to one process, and it reaches everything that the process started as well.</summary>
+    private static void Cancel(Process process, PosixSignal signal)
+        => Assert.That(process.Signal(OperatingSystem.IsWindows() ? PosixSignal.SIGQUIT : signal), Is.True);
 }

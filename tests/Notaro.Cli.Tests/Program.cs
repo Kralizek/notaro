@@ -68,6 +68,12 @@ switch (args)
         Thread.Sleep(60_000);
         return 0;
     case ["kill"]:
+        if (OperatingSystem.IsWindows())
+        {
+            // There are no signals. An access violation is an end that says as little about the result.
+            Environment.Exit(unchecked((int)0xC0000005));
+        }
+
         System.Diagnostics.Process.GetCurrentProcess().Kill();
         Thread.Sleep(60_000);
         return 0;

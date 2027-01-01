@@ -28,8 +28,12 @@ def rejected(w, context, *options, **kwargs):
 
 unit("A01", "Notaro.Engine.Tests", "Fingerprints_match_the_golden_vectors", "Command_identities_match_the_golden_vectors", "Valid_documents_have_the_golden_form", "Ambiguous_documents_are_rejected",
      "Invalid_utf8_is_rejected", "Constructed_strings_with_lone_surrogates_are_rejected_instead_of_replaced", "A_missing_value_is_an_error_and_not_null", "Inputs_must_exist_and_have_unique_names", "Structure_digests_match_the_golden_vectors")
-unit("A03", "Notaro.Engine.IntegrationTests", "Covered_links_contribute_their_text", "Links_that_escape_the_snapshot_are_rejected", "Special_unreadable_and_colliding_entries_are_rejected",
-     "The_executable_mode_counts_even_if_git_ignores_it", "A_folder_that_became_a_link_counts_only_through_a_covered_link", "A_link_behind_an_uncovered_link_is_rejected_as_well", "A_file_that_became_a_folder_is_absent_only_if_git_lists_the_content", "What_cannot_be_examined_is_not_absent")
+unit("A03", "Notaro.Engine.IntegrationTests", "Covered_links_contribute_their_text", "Links_that_escape_the_snapshot_are_rejected", "Unreadable_files_are_rejected",
+     "A_folder_that_became_a_link_counts_only_through_a_covered_link", "A_link_behind_an_uncovered_link_is_rejected_as_well", "A_file_that_became_a_folder_is_absent_only_if_git_lists_the_content", "What_cannot_be_examined_is_not_absent")
+unit("A03", "Notaro.Engine.IntegrationTests", "Special_files_are_rejected", "The_executable_mode_counts_even_if_git_ignores_it", about="modes_and_special_files",
+     not_on={"windows": "files have no execute permission there, and folders contain no pipes or devices"})
+unit("A03", "Notaro.Engine.IntegrationTests", "Colliding_names_are_rejected", about="colliding_names",
+     not_on={"windows": "the file system cannot store two such names", "macos": "the file system normally cannot store two such names"})
 unit("A05", "Notaro.Engine.Tests", "An_ancestor_configuration_wins_across_a_git_boundary", "The_closest_configuration_must_be_valid_and_is_never_merged", "Invalid_configurations_are_rejected", "Invalid_input_settings_are_rejected")
 unit("A06", "Notaro.Engine.IntegrationTests", "Malformed_plugin_responses_are_protocol_errors", "Executable_output_is_hashed_exactly_and_failure_is_an_error", "A_failing_plugin_is_an_error")
 unit("A07", "Notaro.Engine.IntegrationTests", "Store_plugins_are_checked_and_may_not_support_synchronization", "Missing_store_operations_are_errors_but_missing_synchronization_is_not", "Find_returns_every_distinct_key_once", "Records_survive_the_transport_unchanged")
@@ -237,7 +241,8 @@ def services_in_another_language(tools):
     with Shell(tools) as w:
         log = w.base / "service.log"
         w.configure(inputs={"i": {"kind": "service", "settings": {"command": [*SERVICE, "input", CONTRACT, str(log)]}}})
-        expect([w.notaro("run").executed, w.notaro("run").executed], [1, 0], "input service")
+        cold, warm = w.notaro("run"), w.notaro("run")
+        expect([cold.executed, warm.executed], [1, 0], "input service", cold)
         lines = log.read_text().split()
         expect((lines.count("start"), lines.count("stop")), (2, 2), "one process per invocation, which ends", lines)
         log.unlink()

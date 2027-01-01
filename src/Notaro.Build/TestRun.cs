@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Runtime.InteropServices;
 
 namespace Notaro.Build;
 
@@ -8,10 +7,8 @@ namespace Notaro.Build;
 /// Names the <c>dotnet test</c> that a task works for. MTP has no identification of its own: its projects are prepared in the
 /// process of the command, but SDK 11 builds them in an MSBuild server, which works for one command after another.
 /// </summary>
-internal static partial class TestRun
+internal static class TestRun
 {
-    private const int SocketLevel = 1, PeerCredentials = 17;
-
     /// <summary>The name of the run, equal in both processes, or null when the command is not known for certain.</summary>
     public static string? Find()
     {
@@ -20,7 +17,7 @@ internal static partial class TestRun
             return NameOf(Environment.ProcessId);
         }
 
-        int[] clients = OperatingSystem.IsLinux() ? [.. FindPeers().Distinct().Where(static p => DotnetTestCommand.OfProcess(p) is not null)] : [];
+        int[] clients = [.. ClientProcesses.Find().Distinct().Where(static p => p != Environment.ProcessId && DotnetTestCommand.OfProcess(p) is not null)];
         return clients.Length == 1 ? NameOf(clients[0]) : null;
     }
 
@@ -45,23 +42,4 @@ internal static partial class TestRun
             return null;
         }
     }
-
-    /// <summary>Every process that is connected to this one by a local socket. The system vouches for their IDs.</summary>
-    private static IEnumerable<int> FindPeers()
-        => from file in Directory.GetFileSystemEntries("/proc/self/fd")
-           let peer = GetPeer(int.Parse(Path.GetFileName(file), CultureInfo.InvariantCulture))
-           where peer > 0 && peer != Environment.ProcessId
-           select peer;
-
-    /// <summary>Zero when the descriptor is no such socket.</summary>
-    private static int GetPeer(int descriptor)
-    {
-        // struct ucred: process, user and group.
-        Span<int> credentials = stackalloc int[3];
-        int size = credentials.Length * sizeof(int);
-        return GetOption(descriptor, SocketLevel, PeerCredentials, ref MemoryMarshal.GetReference(credentials), ref size) == 0 ? credentials[0] : 0;
-    }
-
-    [LibraryImport("libc", EntryPoint = "getsockopt")]
-    private static partial int GetOption(int descriptor, int level, int option, ref int value, ref int size);
 }

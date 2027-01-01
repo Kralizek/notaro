@@ -93,12 +93,11 @@ internal sealed class DotnetTestCommand
     public static DotnetTestCommand? OfCorrelation(string correlationId)
         => int.TryParse(correlationId.Split('_')[0], NumberStyles.None, CultureInfo.InvariantCulture, out int client) ? OfProcess(client) : null;
 
-    /// <summary>Only Linux lets another process read the exact arguments.</summary>
     public static DotnetTestCommand? OfProcess(int process)
     {
         try
         {
-            return OperatingSystem.IsLinux() ? Parse(File.ReadAllText($"/proc/{process}/cmdline").TrimEnd('\0').Split('\0')) : null;
+            return ClientProcesses.ReadArguments(process) is { } arguments ? Parse(arguments) : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

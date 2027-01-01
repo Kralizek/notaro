@@ -47,15 +47,18 @@ def generic(identity, **options):
     return scenario(identity, sdks=(None,), platforms=(None,), **options)
 
 
-def unit(identity, suite, *tests, frameworks=("net10.0", "net11.0")):
-    """Repository tests that show this scenario. They must exist and have passed; their number says nothing."""
+def unit(identity, suite, *tests, frameworks=("net10.0", "net11.0"), about="", not_on=None):
+    """
+    Repository tests that show this scenario. They must exist and have passed; their number says nothing. A second group for
+    the same scenario and suite, such as one that does not apply everywhere, needs to say what it is about.
+    """
     def demonstrated_by_named_tests(tools, framework):
         found = harness.Unit.of(suite, framework)
         for test in tests:
             expect(set(found.get(test, ["not executed"])), {"Passed"}, f"{suite}: {test}")
         return {"tests": list(tests)}
-    demonstrated_by_named_tests.__name__ += "_of_" + suite.replace(".", "_")
-    scenario(identity, sdks=frameworks, platforms=(None,))(demonstrated_by_named_tests)
+    demonstrated_by_named_tests.__name__ += "_of_" + suite.replace(".", "_") + (f"_about_{about}" if about else "")
+    scenario(identity, sdks=frameworks, platforms=(None,), not_on=not_on)(demonstrated_by_named_tests)
 
 
 def expect(actual, expected, context, detail=""):
