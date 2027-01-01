@@ -27,10 +27,18 @@ These are reminders; the linked documents define the exact semantics.
 - A composition is structure, never positive evidence. Verify every constituent; a disabled
   part prevents full verification. ([records](docs/design/records.md)) When all are verified, the
   whole command is skipped, without an opt-in. ([configuration](docs/design/configuration.md))
-- The configured inputs are the whole contract of equivalence. Presets contain the source alone.
-  Never add the platform, a variable or a tool version implicitly, and give the engine no knowledge
-  of .NET variables: document what a skipped command cannot notice, and the input that declares it.
-  ([inputs](docs/design/input-providers.md))
+- **Notaro is a validation-evidence platform, not a build system.** The core guarantees reuse only
+  for admissible evidence against the same validation identity and configured input contributions.
+  Consumers own the completeness of those inputs, their validator's prerequisites and required
+  artifacts; reuse restores nothing. Integrations own workload-specific execution, eligibility and
+  diagnostics, not the consumer's declaration of equivalence. See the
+  [responsibility boundary](docs/foundation.md#responsibility-boundary).
+- The core and generic CLI/coordinator stay workload-agnostic. No hidden inputs, automatic
+  dependency discovery, workload-specific command interpretation or environment injection.
+  The current presets contain source alone. Future opt-in workload presets may help consumers
+  configure explicit inputs, but must not silently change the fingerprint contract.
+  Document what a skipped command cannot observe and how to declare it.
+  ([configuration](docs/design/configuration.md))
 - Store state is an event set. Joins union events, never delete them, and never revive a record
   that has not observed an invalidation. No last-writer-wins. ([store state](docs/design/store-state.md))
 - Evidence lives in local files, one envelope per fingerprint. Git is only the transport, used
@@ -172,6 +180,13 @@ actionable finding with reasons and evidence:
 | High | Low | Fix opportunistically, or record a specific follow-up with rationale |
 | Low | High | Fix opportunistically, or record a specific follow-up with rationale |
 | Low | Low | Fix if easy and worthwhile, or dismiss with an explicit reason |
+
+When reviewing changes to the engine, CLI, configuration, integrations or consumer guidance,
+check the [responsibility boundary](docs/foundation.md#responsibility-boundary). In particular,
+reject hidden workload-specific inputs or behavior in the generic core; require explicit
+configuration and evidence that relevant declared differences cause a miss while equivalent
+portable inputs still reuse. Do not promise that reuse produces artifacts or proves undeclared
+dependencies. A proposed change to this boundary requires the owner's decision before implementation.
 
 When reviewing, check every change of what builds the executable: the runner images and jobs in
 `publish.yml`, `executable.sh`, and the .NET SDK version. They decide the glibc that users need.

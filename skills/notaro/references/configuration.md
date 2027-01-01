@@ -13,7 +13,7 @@ store:
   kind: git
 ```
 
-Nothing else counts unless you add it: not the operating system, not an environment variable, not the version of a tool. A success on one machine is then reused on every other one with the same files.
+Nothing else counts unless you add it: not the operating system, not an environment variable, not the version of a tool. A success on one machine can then be reused on another with the same files. You are responsible for ensuring that the validation is equivalent: explicitly declare every relevant input or run without reuse. No preset or integration can guarantee that your application's dependencies are all declared.
 
 The file is found from the current directory upwards, and its folder is the workspace root. There is one file: nothing is merged. The inputs apply to every validation in the workspace, so a changed variable for the linter also runs the tests again.
 
@@ -53,7 +53,7 @@ inputs:
 - The output must be the same every time for the same situation. A timestamp prevents all reuse.
 - An input that fails is an error with exit code 2, never a missing value.
 - **Platform:** add `platform` if the result can depend on the operating system or architecture: native code, paths, file systems, tests that are skipped on one system. Leave it out if a success on one system really counts for every other, for example for most linters. Equal files alone do not prove that.
-- **Variables:** declare those that change the result, such as `Configuration`, a region or a feature flag. Do not list variables that only describe the machine or the job, such as `CI`, `HOME` or a build number: they differ everywhere and prevent all reuse between machines.
+- **Variables:** declare those that change the result, such as `Configuration`, a region or a feature flag. Do not include machine or job metadata merely because it exists, since it can prevent reuse across machines. Include it if it actually changes the validation: `CI`, `HOME` or a build number may be relevant to some workloads.
 - The variables are those of `notaro run` itself, or of a plain `dotnet test`. Notaro does not see one that a wrapped script sets for its own commands. Names that start with `NOTARO_` are not allowed.
 - Values are not stored, only their digest. The digest of a guessable secret can be guessed.
 
