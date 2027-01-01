@@ -1,6 +1,6 @@
 {
   "id": "notaro",
-  "version": "0.1.0",
+  "version": "1.0.0-alpha.1",
   "name": "Notaro",
   "description": "Installs the notaro command. It configures nothing and handles no credentials.",
   "documentationURL": "https://github.com/Kralizek/notaro/tree/master/features/notaro",
@@ -8,7 +8,7 @@
   "options": {
     "version": {
       "type": "string",
-      "default": "0.1.0",
+      "default": "1.0.0-alpha.1",
       "description": "An exact released version, without 'v'."
     },
     "sha256": {

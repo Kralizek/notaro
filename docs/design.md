@@ -1,4 +1,4 @@
-# Notaro 0.1.0 — Design index
+# Notaro 1.0.0 — Design index
 
 Status: settled behavioral baseline for implementation planning, not compiled interfaces. See [foundation](foundation.md), [acceptance](acceptance.md) and [review closure](https://github.com/Kralizek/notaro/issues/2#issuecomment-8251700168). Illustrative field spellings and schema fragments are v1 working contracts: version-controlled executable schemas and golden vectors are implementation deliverables; they must preserve these semantics. Routine details below make conservative choices within the agreed design; no new feature authorization.
 

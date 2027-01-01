@@ -1,6 +1,6 @@
 # Protocol contracts
 
-Language-independent contracts of Notaro 0.1.0. The [design specifications](../docs/design.md) define their semantics.
+Language-independent contracts of Notaro 1.0.0. The [design specifications](../docs/design.md) define their semantics.
 
 | Path | Content |
 | --- | --- |

@@ -4,8 +4,6 @@ Consumer-visible changes. The format follows [Keep a Changelog](https://keepacha
 
 ## Unreleased
 
-## 0.1.0
-
 First release.
 
 - `notaro run` starts a validator only if there is no evidence of an equivalent successful run, and `notaro verify` checks that without starting anything. Both work without any configuration in a Git repository, and the evidence also counts on another operating system or architecture: add the input `platform` where a validation depends on them. What you staged or committed does not matter, also for deleted and moved files: evidence of a run before `git add` counts for the commit.

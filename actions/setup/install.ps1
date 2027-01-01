@@ -7,7 +7,7 @@
     function Fail($reason) { throw "Notaro was not installed: $reason" }
 
     $version = $env:VERSION
-    if ($version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') { Fail "'$version' is not an exact version such as 0.1.0." }
+    if ($version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') { Fail "'$version' is not an exact version such as 1.0.0." }
     $url = if ($env:DOWNLOAD_URL) { $env:DOWNLOAD_URL } else { "https://github.com/Kralizek/notaro/releases/download/v$version" }
 
     if ($env:OS -ne 'Windows_NT') { Fail 'this installer is for Windows.' }

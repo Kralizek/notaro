@@ -8,7 +8,7 @@ Guidance for agents that *use* Notaro is a separate product deliverable (`skills
 
 1. [Design index](docs/design.md) and its linked specifications define behavior.
 2. [Acceptance index](docs/acceptance.md) defines the 54 scenarios (A01–F06) that demonstrate it.
-3. [Issue #8](https://github.com/Kralizek/notaro/issues/8) tracks 0.1.0: work packages, exact
+3. [Issue #8](https://github.com/Kralizek/notaro/issues/8) tracks 1.0.0: work packages, exact
    approved layout and the
    [implementation direction](https://github.com/Kralizek/notaro/issues/8#issuecomment-8252580459).
 
