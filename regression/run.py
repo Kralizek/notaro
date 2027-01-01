@@ -13,7 +13,7 @@ from harness import PLATFORMS, SDKS, Tools, run
 SCENARIOS, EXCEPTIONS, MEASUREMENTS = [], {}, ("F04", "F05")
 COVERAGE = pathlib.Path(__file__).with_name("coverage.txt")
 KNOWN = [f"{group}{i:02}" for group, count in {"A": 8, "B": 13, "C": 10, "D": 7, "E": 10, "F": 6}.items() for i in range(1, count + 1)]
-DEFERRED = {"F06": "needs a separately authorized trial in another repository"}
+DEFERRED = {"F06": "a separate trial in a real repository, see #34 and #35"}
 # What each job of a gate must run. Pull requests leave out the measurements, a release does not.
 NATIVE = lambda sdk: lambda c: c[0][0] in "BE" and c[2] == sdk
 SHARDS = {

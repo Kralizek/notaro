@@ -8,7 +8,7 @@ python3 regression/run.py E --sdk 11.0.101     # by scenario prefix and SDK
 python3 regression/run.py C02 D --output r.json
 ```
 
-It needs Python 3.11, Git, Deno, Docker and both .NET SDKs that `harness.py` pins. It runs on Linux and Windows. Windows also needs Go, the Python package `pywinpty`, and Docker with Windows containers. `--tools FOLDER` keeps the built packages for the next run. Use a new folder after every change: MSBuild servers keep loaded assemblies.
+It needs Python 3.11, Git, Deno, Docker and both .NET SDKs that `harness.py` pins. It runs on Linux, Windows and macOS. Docker is not needed on macOS. Windows also needs Go, the Python package `pywinpty`, and Docker with Windows containers. `--tools FOLDER` keeps the built packages for the next run. Use a new folder after every change: MSBuild servers keep loaded assemblies.
 
 - `--artifacts FOLDER` tests existing files, for example those of a release candidate.
 - The result lists every case by scenario ID with commit, operating system, architecture and SDK, and names the scenarios that were not tested.

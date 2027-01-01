@@ -1,5 +1,5 @@
 """F02, F03: the files of a release on machines that have never seen .NET or Notaro."""
-import json, pathlib, re, tarfile, tempfile, zipfile
+import json, os, pathlib, re, shutil, tarfile, tempfile, zipfile
 
 import harness, system
 from harness import EXECUTABLE, REPOSITORY, Shell, run
@@ -7,7 +7,6 @@ from run import expect, generic
 
 GLIBC, OLDEST_GLIBC, MUSL = "debian:12-slim", "almalinux:9", "alpine:3.22"
 WINDOWS = "mcr.microsoft.com/windows/nanoserver:ltsc2025"  # Its version must be that of the host.
-NO_INSTALLER = {"macos": "there is no installer yet, see #41"}
 
 
 def container(image, script, *mounts, network="none", env=()):
@@ -17,7 +16,9 @@ def container(image, script, *mounts, network="none", env=()):
 
 @generic("F02")
 def executable_without_dotnet(tools):
-    """No .NET, no Git and no ICU. The only requirement is the OpenSSL library on Linux, and nothing on Windows."""
+    """No .NET, no Git and no ICU. The only requirement is the OpenSSL library on Linux, and nothing elsewhere."""
+    if system.NAME == "macos":
+        return executable_in_a_bare_macos(tools)
     if system.WINDOWS:
         return executable_in_a_bare_windows(tools)
     executable = (tools.notaro, "/usr/local/bin/notaro")
@@ -36,6 +37,25 @@ wc -l < /work/marker; cat /work/second""", executable, network="bridge")
     expect(r.returncode, 0, "with OpenSSL", r.stdout + r.stderr)
     executions, *report = r.stdout.splitlines()
     expect((executions.strip(), json.loads("\n".join(report))["validation"]["execution"]), ("1", "reused"), "one execution, then reuse", r.stdout)
+
+
+def executable_in_a_bare_macos(tools):
+    """There are no containers of macOS. Instead, the sandbox hides .NET and everything else that does not belong to the system."""
+    hidden = ["/usr/local", "/opt", "/Library/Developer", "/Applications", str(pathlib.Path.home() / ".dotnet"), str(pathlib.Path.home() / ".nuget"), os.environ.get("DOTNET_ROOT", "/usr/local/share/dotnet")]
+    profile = "(version 1)(allow default)(deny file-read* " + " ".join(f'(subpath "{pathlib.Path(p).resolve()}")' for p in hidden) + ")"
+    with tempfile.TemporaryDirectory() as folder:
+        folder = pathlib.Path(folder).resolve()
+        (folder / "source").mkdir()
+        (folder / "source/file.txt").write_text("content")
+        shutil.copy(tools.notaro, folder / "notaro")
+        command = ["/usr/bin/sandbox-exec", "-p", profile, "/bin/sh", "-c", """set -e
+if command -v dotnet || command -v git || ls "$HIDDEN" 2>/dev/null; then exit 9; fi
+../notaro --version
+../notaro run --quiet -- sh -c 'echo executed >> ../marker'
+../notaro run --format json -- sh -c 'echo executed >> ../marker' > ../second"""]
+        r = run(command, folder / "source", {"PATH": "/bin", "HOME": str(folder), "TMPDIR": str(folder), "HIDDEN": hidden[-1]})
+        expect((r.returncode, r.stdout.strip()), (0, harness.VERSION), "without .NET and Git", r.stdout + r.stderr)
+        expect(((folder / "marker").read_text().count("executed"), json.loads((folder / "second").read_text())["validation"]["execution"]), (1, "reused"), "one execution, then reuse")
 
 
 def executable_in_a_bare_windows(tools):
@@ -58,6 +78,9 @@ def command_line_of_the_executable(tools):
     if system.NAME == "linux":
         r = container(OLDEST_GLIBC, "notaro --version", (tools.notaro, "/usr/local/bin/notaro"))
         expect((r.returncode, r.stdout.strip()), (0, harness.VERSION), "with the oldest supported glibc, 2.34", r.stderr)
+    if system.NAME == "macos":
+        oldest = re.search(r"minos (\S+)", run(["otool", "-l", tools.notaro], REPOSITORY, check=True).stdout)[1]
+        expect(oldest, "14.0", "the oldest supported macOS")
     contract = json.loads((REPOSITORY / "protocols/opencli/notaro.json").read_text())
     values = {"FILE": "file", "DIRECTORY": ".", "NAME": "name", "FORMAT": "json", "POLICY": "required"}
     with Shell(tools) as w:
@@ -83,11 +106,13 @@ def contents(tools):
         expect("<dependency id=" in nuspec and package != "MTP", False, f"{package} has no dependencies that reach the user's tests")
 
 
-@generic("F03", not_on=NO_INSTALLER)
+@generic("F03")
 def installer(tools):
     """The installer of the Dev Container Feature and of the setup Action, in clean images. Windows has its own."""
     if system.WINDOWS:
         return installer_of_windows(tools)
+    if system.NAME == "macos":
+        return installer_of_macos(tools)
     feature = REPOSITORY / "features/notaro"
     mounts = ((feature, "/feature"), (tools.feed, "/assets"))
     sums = {l.split()[1]: l.split()[0] for l in (tools.feed / "SHA256SUMS").read_text().splitlines()}
@@ -114,6 +139,36 @@ def installer(tools):
     expect((code, installed, "riscv64 is not supported" in output), (1, False, True), "another architecture", output)
     r = container(MUSL, "apk add -q bash curl && bash /feature/install.sh; code=$?; command -v notaro; exit $code", *mounts, network="bridge", env=base)
     expect((r.returncode, "musl" in r.stderr), (1, True), "musl", r.stdout + r.stderr)
+
+
+def installer_of_macos(tools):
+    script = REPOSITORY / "features/notaro/install.sh"
+    checksum = next(l.split()[0] for l in (tools.feed / "SHA256SUMS").read_text().splitlines() if l.endswith(tools.archive.name))
+    with Shell(tools) as w:
+        shims, home = w.base / "shims", w.base / "home"
+        shims.mkdir()
+        home.mkdir()
+
+        def install(**env):
+            """Like a user who pipes the downloaded text into the bash 3.2 of the system, with the tools of the system."""
+            base = {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(home), "TMPDIR": str(w.base), "VERSION": harness.VERSION, "DOWNLOAD_URL": tools.feed.resolve().as_uri()}
+            r = run(["/bin/bash", "-c", f"cat '{script}' | /bin/bash"], w.root, base | env)
+            return r.returncode, r.stdout + r.stderr
+
+        (shims / "uname").write_text('#!/bin/sh\n[ "$1" = -m ] && echo x86_64 || echo Darwin\n')
+        (shims / "sysctl").write_text("#!/bin/sh\necho ${ROSETTA:-0}\n")
+        for shim in shims.iterdir():
+            shim.chmod(0o755)
+        other, default = {"PATH": f"{shims}:/usr/bin:/bin"}, home / ".local/bin/notaro"
+        for name, env in {"a wrong checksum": {"SHA256": "0" * 64}, "an unknown version": {"VERSION": "9.9.9"}, "a range": {"VERSION": "latest"}, "an Intel Mac": other}.items():
+            code, output = install(**env)
+            expect((code, default.exists(), "was not installed" in output), (1, False, True), name, output)
+        for name, env in {"the checksums of the release": {}, "a pinned checksum, replacing a file": {"SHA256": checksum.upper()}, "a terminal under Rosetta": other | {"ROSETTA": "1"}}.items():
+            code, output = install(**env)
+            expect((code, "Add that folder to your PATH" in output, run([default, "--version"], w.root).stdout.strip()), (0, True, harness.VERSION), name, output)
+        expect(sorted(p.name for p in home.iterdir()), [".local"], "no configuration, and no change of a shell profile")
+        code, output = install(INSTALL_DIRECTORY=str(w.base / "chosen"))
+        expect((code, (w.base / "chosen/notaro").exists(), "Add that folder" in output), (0, True, False), "a chosen folder", output)
 
 
 def installer_of_windows(tools):
@@ -155,7 +210,7 @@ def installer_of_windows(tools):
                 execute(w, shell, set_path, NEW_PATH=before)
 
 
-@generic("F03", not_on=NO_INSTALLER)
+@generic("F03")
 def action_uses_the_same_installer(tools):
     text = (REPOSITORY / "actions/setup/action.yml").read_text()
     shell, script, command = ("pwsh", "install.ps1", ["pwsh", "-NoProfile", "-Command"]) if system.WINDOWS else ("bash", "features/notaro/install.sh", ["bash", "-eo", "pipefail", "-c"])

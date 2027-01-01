@@ -70,7 +70,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        os: [ubuntu-24.04-arm, windows-2025]
+        os: [ubuntu-24.04-arm, windows-2025, macos-15]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -157,7 +157,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
         part:
           - { name: engine and distribution, shards: --shard engine --shard measurements }
           - { name: SDK 10, shards: --shard sdk10 }
@@ -181,6 +181,10 @@ jobs:
           path: artifacts
       - if: runner.os == 'Windows'
         run: pip install pywinpty==3.0.2
+      - if: runner.os == 'macOS'
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       # There is no 'python3' on Windows.
       - run: python regression/run.py --artifacts artifacts --jobs 3 --output result.json ${{ matrix.part.shards }}
       - uses: actions/upload-artifact@v7

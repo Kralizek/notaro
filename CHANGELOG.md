@@ -12,5 +12,5 @@ First release.
 - Evidence is stored locally. `notaro publish` and `notaro refresh` share it over a branch of a Git remote, `notaro/store` by default.
 - `notaro.yaml` selects inputs and the store. Own inputs and stores can be programs in any language, through JSON over standard input and output or gRPC.
 - JSON reports, documented exit codes, and an event stream for Hooksmith.
-- Self-contained executables of about 20 MB for Linux x64 and arm64 with glibc 2.34 or later, and for Windows x64. The one for Windows is not signed.
-- A Dev Container Feature, a GitHub setup action, and an installer for Windows.
+- Self-contained executables of about 20 MB for Linux x64 and arm64 with glibc 2.34 or later, for Windows x64, and for macOS 14 or later on Apple silicon. Those for Windows and macOS are not signed by a registered developer.
+- A Dev Container Feature, a GitHub setup action, and installers for Windows and macOS.

@@ -14,7 +14,7 @@ Why the executable is compiled ahead of time, and what the alternatives cost. Me
 | Trimmed, ReadyToRun, compressed | 29.4 MB | 23.5 MB | 169 ms | 247 ms | 365 ms | 74 MB |
 | **Native AOT** | **19.9 MB** | **9.0 MB** | **10 ms** | **30 ms** | **51 ms** | **25 MB** |
 
-Linux x64, .NET SDK 11.0.101, medians of 15 alternating runs of `notaro run -- true` in a repository with one file. The numbers compare strategies; they are not a promise. For arm64, the executable went from 118.5 MB to 20.5 MB. The one for Windows x64 has 20.7 MB.
+Linux x64, .NET SDK 11.0.101, medians of 15 alternating runs of `notaro run -- true` in a repository with one file. The numbers compare strategies; they are not a promise. For arm64, the executable went from 118.5 MB to 20.5 MB. Those for Windows x64 and macOS arm64 have 20.7 MB and 18.7 MB.
 
 - Trimming removes the precompiled code of the framework, so everything is compiled at every start. That makes a hit, the most common operation, more than twice as slow. ReadyToRun brings the code back, and the size with it.
 - Only trimming with compression is smaller than Native AOT, by 4 MB, and a hit takes 27 times as long.
@@ -25,6 +25,10 @@ Linux x64, .NET SDK 11.0.101, medians of 15 alternating runs of `notaro run -- t
 - **Reflection.** `Spectre.Console.Cli` does not support trimming or ahead-of-time compilation officially. It and the `notaro` assembly are therefore kept whole, options are only `string` and `bool`, and the acceptance case `command_line_of_the_executable` uses every command and option of the published file. Look at this again when its version changes. Its warnings are the only accepted ones; all others fail the build.
 - **Platforms.** Each executable is linked on a runner of its own system and architecture.
 - **Debug symbols** are in a separate file, which a release does not contain. Stack traces have method names, but no line numbers.
+
+## macOS
+
+The .NET SDK decides the oldest macOS, currently 14. `command_line_of_the_executable` fails when that changes. Then update `README.md`, `features/notaro/install.sh`, `docs/design/distribution.md` and `CHANGELOG.md` together.
 
 ## glibc
 

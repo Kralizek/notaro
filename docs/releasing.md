@@ -11,7 +11,7 @@ The runner image that builds an executable for Linux decides the glibc that user
 | Part | Destination |
 | --- | --- |
 | `Notaro.Build`, `Notaro.VSTest`, `Notaro.MTP` | NuGet.org, GitHub Packages, GitHub release |
-| `notaro-VERSION-linux-x64.tar.gz`, `-linux-arm64.tar.gz`, `-win-x64.tar.gz` and `SHA256SUMS` | GitHub release |
+| `notaro-VERSION-linux-x64.tar.gz`, `-linux-arm64.tar.gz`, `-win-x64.tar.gz`, `-osx-arm64.tar.gz` and `SHA256SUMS` | GitHub release |
 | Dev Container Feature with the checksums of its version | `ghcr.io/kralizek/notaro/notaro` |
 | `actions/setup`, with the installer for Windows | The tag itself |
 
