@@ -20,15 +20,15 @@ Notaro is a platform, not a build system. You and the repository owner are respo
 | Execute in any case | `notaro run --force -- COMMAND ARG...` |
 | Get or share evidence | `notaro refresh`, `notaro publish` |
 
-`--` is required, and everything after it is the exact command. It is started directly, without a shell: for pipes or `&&`, wrap a script. Another argument or directory is another validation.
+`--` is required, and everything after it is the exact command, started without a shell. Another argument or directory is another validation.
 
-Use `--format json` to decide something in a program; it is the only standard output then. Read `outcome`, `validation.execution` and `diagnostics[].code`, never the text. A diagnostic with a `partId` is about that part. For a command with .NET tests, `validation.parts[]` has the same fields per project. `evidence` says what happened to the record: `created`, `invalidated`, `unchanged`, `superseded`, `inputsChanged`, `notEligible`, `notAttempted` or `error`. With the .NET packages, the command itself shows `notAttempted` and `composition` says whether it can be skipped next time: `registered` or `unchanged` means yes, `incomplete` no. `invalidated` means that no earlier success for these inputs counts any more, whether or not there was one. `verification` is `verified`, `missing`, `disabled` (opted out), `notEvaluated` or `error`. `execution` is `reused`, `succeeded`, `failed`, `aborted`, `noTests`, `incomplete` or `notStarted`; parts of a command that was reused as a whole are `notStarted`.
+To decide something in a program, use `--format json` and read `outcome`, `validation.execution`, `validation.parts[]` and `diagnostics[].code`, never the text. The fields and their values are in [commands and results](references/commands.md).
 
 | Exit code | Meaning | What to do |
 | --- | --- | --- |
 | 0 | Passed, executed or reused | Continue |
 | 1 | The validator failed, or `verify` found no evidence | See `childExitCode`. After `verify`, use `run`. If `verify` still misses, look at `validation.parts[]`: one `disabled` project means that the whole command is never verified |
-| 2 | Notaro could not do its job completely. This says nothing about the validated code, and evidence may have changed before the error | Read `diagnostics`; see [troubleshooting](references/troubleshooting.md) |
+| 2 | Notaro could not do its job completely. This says nothing about the validated code, and evidence may have changed before the error | Read `diagnostics`; see [troubleshooting](references/troubleshooting.md). For `store.corrupt`, `sync.remote-corrupt` or `sync.history-rewritten`, tell the user |
 | 3 | The command passed, but the inputs changed meanwhile. Parts that finished earlier may have new evidence | Run it once more. If it repeats, the command writes a file that counts: see `git status` |
 
 ## Adding Notaro to a repository
@@ -49,7 +49,21 @@ Use `--format json` to decide something in a program; it is the only standard ou
 - Use `--force` when you need files that the command creates, such as build outputs, packages or reports, or when the user asks for a real run. Reuse restores nothing, and a skipped `dotnet test` does not build either and exits with 0 without the report that `--logger` names.
 - Do not wrap a command that already runs `notaro run`, and do not add `--no-build` or test filters to evidence runs. With the .NET packages they never give evidence. Without them they do, and after a reused build `--no-build` tests whatever was built last: the evidence can be **false**.
 
+## Measuring for a user
+
+When the user asks whether Notaro pays off, follow [measuring the impact](references/measuring.md) in their repository, and:
+
+- Tell them first what you will run and how long it takes. Change nothing in their checkout, remote or shared systems.
+- Ask what developers and agents run locally, and on which system. If there are no opportunities for reuse, say so and ask whether to continue.
+- Whether CI may skip a required check is the user's decision, never yours.
+- Commit IDs, paths, test names and logs of a private repository stay with the user. Publish only aggregates, and only if asked.
+- Keep scripts, raw results and the commit list where the user wants them, then delete the clones, packages and images that you created.
+
 ## Read when needed
+
+These files are copies of the Notaro guide for the version of this skill, so they work without a network.
+
+- [Commands and results](references/commands.md): options, exit codes, report fields
 
 - [Configuration](references/configuration.md): inputs, variables, aliases, reuse of whole commands
 - [.NET tests](references/dotnet.md): packages, solution hook, opt-outs

@@ -1,3 +1,5 @@
+<!-- Generated from docs/guide/providers.md by .github/workflows/scripts/skill-references.py. Do not edit. -->
+
 # Own inputs and stores
 
 First check whether a built-in input is enough: `environment` for variables, or `executable` for a command that prints the relevant value.
@@ -36,4 +38,10 @@ json.dump({"version": 1, "value": digest, "provenance": {"identity": "schema-ver
 
 A store keeps at most one record per fingerprint and answers `find`, `put` and `remove`. The difficult part is `observedRevision`: a success that has not seen a failure must not replace it. A `put` with an outdated revision answers `superseded`; a `remove` always takes effect. `refresh` and `publish` may answer `notSupported`.
 
-Contracts, which are normative: [plugin.schema.json](https://github.com/Kralizek/notaro/blob/master/protocols/json/plugin.schema.json), [record.schema.json](https://github.com/Kralizek/notaro/blob/master/protocols/json/record.schema.json), [provider.proto](https://github.com/Kralizek/notaro/blob/master/protocols/proto/notaro/provider/v1/provider.proto), with the [plugin](https://github.com/Kralizek/notaro/blob/master/docs/design/plugin-protocol.md) and [service](https://github.com/Kralizek/notaro/blob/master/docs/design/service-protocol.md) rules. Working examples in Python and TypeScript are in [regression/providers](https://github.com/Kralizek/notaro/tree/master/regression/providers).
+## Contracts
+
+`find` takes `fingerprints` and answers a `revision` and a `record`, or `null`, for each. `put` and `remove` take the `observedRevision` of that answer and answer `applied`, `superseded` or `unchanged`. A `describe` request is answered with the `role`, `input` or `store`, and the `capabilities`; `synchronization` means `refresh` and `publish`.
+
+A service is started once for each `notaro` invocation. It gets `NOTARO_SERVICE_ENDPOINT`, `unix:` followed by the path of a socket that it must create and serve with HTTP/2 without TLS. This also applies to Windows, where Node.js and Deno cannot listen on such a socket: use a plugin there. The service answers `Describe` within 30 seconds of its start, exits when its standard input ends, and is terminated 5 seconds later.
+
+These contracts are normative: [plugin.schema.json](https://github.com/Kralizek/notaro/blob/master/protocols/json/plugin.schema.json), [record.schema.json](https://github.com/Kralizek/notaro/blob/master/protocols/json/record.schema.json), [provider.proto](https://github.com/Kralizek/notaro/blob/master/protocols/proto/notaro/provider/v1/provider.proto), with the [plugin](https://github.com/Kralizek/notaro/blob/master/docs/design/plugin-protocol.md) and [service](https://github.com/Kralizek/notaro/blob/master/docs/design/service-protocol.md) rules and the [rules of store state](https://github.com/Kralizek/notaro/blob/master/docs/design/store-state.md). Working examples in Python and TypeScript are in [regression/providers](https://github.com/Kralizek/notaro/tree/master/regression/providers).

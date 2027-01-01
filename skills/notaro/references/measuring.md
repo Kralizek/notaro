@@ -1,6 +1,8 @@
+<!-- Generated from docs/guide/measuring.md by .github/workflows/scripts/skill-references.py. Do not edit. -->
+
 # Measuring the impact of adopting Notaro
 
-Measure in the user's own repository: the one that may adopt Notaro, with its own commits and its own commands. Results from a sample project or another repository do not answer the question. Use its real history in disposable clones, with and without Notaro, and compare.
+Measure in your own repository: the one that may adopt Notaro, with its own commits and its own commands. Results from a sample project or another repository do not answer the question. Use its real history in disposable clones, with and without Notaro, and compare.
 
 The main benefit to look for is the **handoff**: a developer or an agent validates a change locally, pushes it, and CI accepts that run instead of repeating it. Reuse depends on the content, never on the commit: between two commits with different content there is nothing to save, and between two with the same content there is. The result answers three questions, in this order:
 
@@ -8,7 +10,7 @@ The main benefit to look for is the **handoff**: a developer or an agent validat
 2. **Does it hit?** How often does CI, or anybody else, validate content that was already validated?
 3. **Does it pay?** How much time does a hit save, and what does a miss cost?
 
-Tell the user first what you will run and how long it takes. The steps below change nothing in their checkout, their remote or shared systems.
+The steps below change nothing in your checkout, your remote or shared systems.
 
 ## 1. Estimate first
 
@@ -18,14 +20,14 @@ Look for identical content that is validated more than once: a local run before 
 
 Read the history of the CI system, without changing anything:
 
-- **Pushes:** how many CI runs follow a push? Each one is a candidate if its author ran the checks before. The history of CI does not show that: ask the user what developers and agents run locally, and on which system.
+- **Pushes:** how many CI runs follow a push? Each one is a candidate if its author ran the checks before. The history of CI does not show that: find out what developers and coding agents run locally, and on which system.
 - **Pull requests:** CI often tests the merge with the target branch. It has the files of the developer only if the target has not moved since. Count how often the tree of the merge (`git rev-parse 'COMMIT^{tree}'`) equals that of the branch.
 - **Repeats inside CI:** how many runs validated a tree that a successful run had validated before?
 - **Time:** how long do the build, the tests and the other checks take?
 
 Without a CI history, count the commits that share a tree: `git log --format=%T | sort | uniq -c | sort -rn`. Then compare each merge with its branch.
 
-These are opportunities, not savings. If nobody validates locally and CI hardly ever repeats content, say so and ask whether to continue.
+These are opportunities, not savings. If nobody validates locally and CI hardly ever repeats content, there is little to gain, and you can stop here.
 
 ## 2. Prepare
 
@@ -99,7 +101,7 @@ Write reports outside the repository: a file that the shell creates there is a n
 
 If later steps need build outputs, a whole-command hit breaks them: a clean checkout has none. Try it, and keep a separate build step without Notaro, or a plain `dotnet test`, which always builds. If CI builds with `-warnaserror`, use the same argument locally: `notaro run -- dotnet test -warnaserror` is another command than the one without it, so it starts and builds, and reuses only the projects.
 
-Accepting a local run means trusting the machine and the person: evidence is not signed. Whether CI may skip a required check on that basis is the **user's decision**, never yours. Present the [trust rules](ci.md#trust) with the numbers, and the option to run everything with `--force` at chosen points, such as before a release.
+Accepting a local run means trusting the machine and the person: evidence is not signed. Whether CI may skip a required check on that basis is a **decision for whoever owns the repository**. Present the [trust rules](ci.md#trust) with the numbers, and the option to run everything with `--force` at chosen points, such as before a release.
 
 ## 5. Replay with `notaro run`
 
@@ -175,6 +177,6 @@ State what was run, then give correctness, hits and time separately:
 | Checks external data that changes, such as advisories | A separate step without Notaro in every CI run, with auditing enabled |
 | Hits only if fewer files counted | A separate experiment. First find what the tests read outside their own folder |
 
-Never multiply one measured hit by all CI runs: a run is saved only if somebody validated the same content before and published it. Results of one repository and one machine do not hold for others. Commit IDs, paths, test names and logs of a private repository stay with the user; publish only aggregates, and only if asked.
+Never multiply one measured hit by all CI runs: a run is saved only if somebody validated the same content before and published it. Results of one repository and one machine do not hold for others. Commit IDs, paths, test names and logs of a private repository stay private; publish only aggregates, and only if you want to share them.
 
-Afterwards, keep the scripts, raw results and commit list where the user wants them, then delete the clones, packages and images that you created.
+Afterwards, keep the scripts, raw results and commit list, then delete the clones, packages and images that you created.

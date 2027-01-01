@@ -33,7 +33,7 @@ notaro verify -- npm run lint    # check evidence only; never execute the comman
 
 To share evidence, push the tested source to your remote and run `notaro publish`. In CI, check out the source, run `notaro refresh` and use the same validation command.
 
-By default, the evidence is stored locally and shared explicitly through your repository's `notaro/store` branch. No separate cache server is required. See [CI and sharing](skills/notaro/references/ci.md) for a complete workflow and trust guidance.
+By default, the evidence is stored locally and shared explicitly through your repository's `notaro/store` branch. No separate cache server is required. See [CI and sharing](docs/guide/ci.md) for a complete workflow and trust guidance.
 
 ## Works with your existing tools
 
@@ -53,7 +53,7 @@ No application changes or integration packages are needed for generic validation
 
 Notaro also integrates directly with VSTest and Microsoft.Testing.Platform. Add `Notaro.VSTest` or `Notaro.MTP` to test projects and `Notaro.Build` to the solution. A plain `dotnet test` can then reuse results per test project and target framework, running projects without reusable evidence. `notaro run -- dotnet test` skips the whole command, including the build, when every project has evidence.
 
-See the [.NET integration guide](skills/notaro/references/dotnet.md) for setup, supported SDKs and eligibility.
+See the [.NET integration guide](docs/guide/dotnet.md) for setup, supported SDKs and eligibility.
 
 ## Real-world results
 
@@ -68,7 +68,7 @@ In a controlled local-to-CI rehearsal using a real .NET solution with 11 test pr
 
 The median of three rounds includes restore, whitespace checks, script tests and strict build, but excludes checkout and tool setup. This was a rehearsal with disposable clones and a local Git remote, on one Linux x64 machine with .NET SDK 10 and VSTest. It was not a production CI run, a cross-platform measurement or a forecast of savings. A fresh run is necessary when evidence does not match; the actual benefit depends on your workload and hit rate.
 
-[Read the experiment and limitations](https://github.com/Kralizek/notaro/issues/34#issuecomment-8274145470) or [measure the impact on your own repository](skills/notaro/references/measuring.md).
+[Read the experiment and limitations](https://github.com/Kralizek/notaro/issues/34#issuecomment-8274145470) or [measure the impact on your own repository](docs/guide/measuring.md).
 
 ## Install
 
@@ -83,21 +83,23 @@ See the [installation guide](docs/installation.md) for exact-version examples, s
 ## Trust and limitations
 
 - **Inputs define equivalence.** By default, in a Git repository, tracked and non-ignored files count, and nothing else. A change to those files triggers a fresh run. Commit IDs and timestamps themselves do not matter.
-- **You own validation equivalence.** Declare every input and parameter that can affect the result. The operating system and architecture, environment variables, installed tools, external services and ignored files are not included by default: a success on Linux also counts on Windows, and one in Debug for `Configuration=Release notaro run -- dotnet test`. [Configure](skills/notaro/references/configuration.md) what affects your validation, or run it without reuse if you cannot describe its dependencies reliably.
+- **You own validation equivalence.** Declare every input and parameter that can affect the result. The operating system and architecture, environment variables, installed tools, external services and ignored files are not included by default: a success on Linux also counts on Windows, and one in Debug for `Configuration=Release notaro run -- dotnet test`. [Configure](docs/guide/configuration.md) what affects your validation, or run it without reuse if you cannot describe its dependencies reliably.
 - **Evidence is not an artifact cache.** A generic attestation records a successful exit, not that every internal check ran. Reuse restores no outputs. You are responsible for producing prerequisites and required artifacts normally, and keeping checks against changing external data outside reuse.
 - **Evidence is trusted, not signed.** Anyone who can write to the store can claim a success. Restrict publishing rights to trusted people and jobs.
-- **Leave the workspace alone during a validation.** Notaro reads it file by file, not as an atomic snapshot, so concurrent changes, including deliberate ones, [can mislead it](docs/design/trust.md#changes-to-the-workspace-during-a-validation). Validate in a trusted, suitably isolated environment. This is not a defense against a malicious local user or process.
+- **Leave the workspace alone during a validation.** Notaro reads it file by file, not as an atomic snapshot, so concurrent changes, including deliberate ones, [can mislead it](docs/guide/ci.md#trust). Validate in a trusted, suitably isolated environment. This is not a defense against a malicious local user or process.
 - **Always run when you need fresh results.** Use `notaro run --force -- COMMAND` or `NOTARO_FORCE=true` for native `dotnet test`, for example when producing coverage reports.
 
 ## Documentation
 
+- [Guide](docs/guide/README.md)
 - [Installation](docs/installation.md)
-- [Configuration](skills/notaro/references/configuration.md)
-- [CI and sharing](skills/notaro/references/ci.md)
-- [.NET tests](skills/notaro/references/dotnet.md)
-- [Custom inputs and stores](skills/notaro/references/providers.md)
-- [Measuring the impact](skills/notaro/references/measuring.md)
-- [Troubleshooting](skills/notaro/references/troubleshooting.md)
+- [Commands and results](docs/guide/commands.md)
+- [Configuration](docs/guide/configuration.md)
+- [CI and sharing](docs/guide/ci.md)
+- [.NET tests](docs/guide/dotnet.md)
+- [Custom inputs and stores](docs/guide/providers.md)
+- [Measuring the impact](docs/guide/measuring.md)
+- [Troubleshooting](docs/guide/troubleshooting.md)
 - [Agent skill](skills/notaro/SKILL.md) for coding agents that use Notaro
 
 For contributors: [design](docs/design.md), [acceptance scenarios](docs/acceptance.md), [contributing](CONTRIBUTING.md) and [security](SECURITY.md).

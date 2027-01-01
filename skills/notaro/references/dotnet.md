@@ -1,3 +1,5 @@
+<!-- Generated from docs/guide/dotnet.md by .github/workflows/scripts/skill-references.py. Do not edit. -->
+
 # .NET tests
 
 Supports `dotnet test` with the .NET 10 and 11 SDKs. Evidence is kept per test project and target framework.
