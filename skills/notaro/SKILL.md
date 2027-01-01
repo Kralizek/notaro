@@ -9,6 +9,8 @@ Guidance for repositories that use Notaro 0.1, not for changing Notaro itself.
 
 A successful validation leaves an **attestation** for a **fingerprint**: a digest of its identity and all configured inputs. Equal fingerprint means reuse, anything else means a fresh run. If the validator later fails with the same fingerprint, the evidence is removed. A validation that was cancelled or whose inputs changed proves nothing. This is decided for each .NET project on its own: one run can create, remove and keep evidence at the same time, whatever its exit code is.
 
+Notaro is a platform, not a build system. You and the repository owner are responsible for configuring all relevant inputs, ensuring the validator does the intended work, and producing required artifacts. A match proves equivalence of the **declared** inputs, not that every dependency was declared. Native integrations can provide stronger observations of their own execution; do not rely on implicit workload-specific input discovery.
+
 ## Commands
 
 | Goal | Command |
@@ -32,7 +34,7 @@ Use `--format json` to decide something in a program; it is the only standard ou
 ## Adding Notaro to a repository
 
 1. Try `notaro run --format json -- COMMAND` twice without any configuration, and read the second report. `validation.execution` is `reused`: the command did not start. With the .NET packages, it starts again if a project has no evidence. Then look at `validation.parts[]`: each project is `reused` or has a reason not to be.
-2. If something ran again, find out why before you change anything: [troubleshooting](references/troubleshooting.md). An opted-out project, skipped tests or a changing input are as likely as a generated file. Ignore in `.gitignore` only files that the command generates, such as `TestResults/`. A fresh run is correct whenever a source or relevant input changed, so never hide one to get a hit.
+2. If something ran again, find out why before you change anything: [troubleshooting](references/troubleshooting.md). An opted-out project, skipped tests or a changing input are as likely as a generated file. Ignore generated files that are not relevant inputs, such as `TestResults/` when no validation reads them. Do not exclude a file that a validation depends on just because another command generates it. A fresh run is correct whenever a source or relevant input changed, so never hide one to get a hit.
 3. Ask what else can change the result: the operating system or architecture, the version of the SDK, interpreter or tool, environment variables (for .NET also those that MSBuild reads as properties, such as `Configuration`), an untracked file that Git ignores (such as local settings), a database, a network service. **None of these counts by default.** Declare each as an input in `notaro.yaml`; see [configuration](references/configuration.md). If you cannot, do not use Notaro for that validation.
 4. If evidence is shared between machines, fix the line endings: `* text=auto eol=lf` in `.gitattributes`. Notaro compares the bytes on disk, and whether a file is executable.
 5. For `dotnet test`, prefer the packages over wrapping alone: they reuse per project. See [.NET tests](references/dotnet.md).
