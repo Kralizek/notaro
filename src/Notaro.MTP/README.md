@@ -9,12 +9,12 @@ inputs, and records new evidence after a successful run. Reference it from every
 
 To test a whole solution, also import the root hook from `Notaro.Build`. It supports SDK-style projects with the .NET 10 and 11
 SDKs, through `dotnet test` on a solution, solution filter or project. Runs with `--no-build` or a filter execute normally and
-record nothing.
+record nothing. A project that gives no evidence says why, in the output of `dotnet test` and in the report of `notaro run`.
 
 | MSBuild property | Effect |
 | --- | --- |
 | `NotaroAttestationEnabled=false` | The project always runs and never has evidence. |
-| `NotaroAllowSkippedTests=true` | A successful run counts as evidence although some tests were skipped. |
+| `NotaroAllowSkippedTests=true` | A successful run counts as evidence although some tests were skipped. Use it only if the inputs cover everything that decides whether a test is skipped. |
 
 A project that is not executed produces no new test report or coverage. Set the environment variable `NOTARO_FORCE=true` when you
 need one. Below `notaro run`, set it for that command or use `notaro run --force`: setting it inside a wrapped script has no effect.

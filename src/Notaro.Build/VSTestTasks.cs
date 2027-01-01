@@ -2,6 +2,7 @@ using System.Text;
 
 using Microsoft.Build.Framework;
 
+using Notaro.Invocations;
 using Notaro.Native;
 
 using Proto = Notaro.Protocols.Invocation.V1;
@@ -35,20 +36,18 @@ public sealed class BeginVSTest : NativeTask
         }
 
         string directory = NativeSession.PathOf(CorrelationId.Length > 0 ? CorrelationId : Guid.NewGuid().ToString("N"));
-        NativeSession? session = NativeSession.ReadAll(directory).FirstOrDefault(s => s.Parts.IsEmpty || s.Find(test.Key) is not null);
+        NativeSession? session = ReadSessions(directory, out NativeSession? unreadable).FirstOrDefault(s => s.Parts.IsEmpty || s.Find(test.Key) is not null) ?? unreadable;
         SessionPart? declared = session?.Find(test.Key);
-        string? partial = test.GetPartialReason();
-        string? obstacle = session is not null ? session.Obstacle
-            : NativeLink.HasInvocation ? NoBuild || IsWatching ? "" : null
-            : "the inputs were not observed before the build. Import Notaro.Build in Directory.Solution.targets";
-        if (!NativeLink.HasInvocation && (partial ?? obstacle) is not null)
+        Diagnostic? partial = test.GetPartialReason() is { } reason ? DotnetDiagnostics.Partial(reason) : null;
+        Diagnostic? obstacle = session is not null ? session.Obstacle
+            : NoBuild ? DotnetDiagnostics.NoBuild
+            : IsWatching ? DotnetDiagnostics.Watch
+            : NativeLink.HasInvocation ? null
+            : DotnetDiagnostics.NotObserved;
+        if (!NativeLink.HasInvocation && (partial ?? obstacle) is { } known)
         {
-            // Without an invocation there is nobody to tell, and nothing that could be recorded.
-            if (partial is null)
-            {
-                Report($"no evidence is used or recorded, because {obstacle}.");
-            }
-
+            // Without an invocation, nothing could be recorded.
+            Report(known.Message);
             return;
         }
 
@@ -60,13 +59,13 @@ public sealed class BeginVSTest : NativeTask
             ValidationPart actual = test.ToPart(link.Root);
             if (declared is not null && declared.Part != actual)
             {
-                obstacle ??= PartDescription.Changed;
+                obstacle ??= DotnetDiagnostics.Changed;
             }
 
             if (!NativeLink.HasInvocation && obstacle is not null)
             {
                 await link.DisposeAsync().ConfigureAwait(false);
-                Report($"no evidence is used or recorded, because {obstacle}.");
+                Report(obstacle.Message);
                 return;
             }
 
@@ -75,9 +74,13 @@ public sealed class BeginVSTest : NativeTask
                 link.Restore(declared);
             }
 
+            // An opted-out project needs no other reason. Unknown options can also hide what the command names, so they come first.
+            Diagnostic? explanation = partial ?? obstacle ?? (NativeLink.HasInvocation && session is null ? DotnetDiagnostics.ScopeUnknown : null);
+            IEnumerable<Diagnostic> reasons = !test.AttestationEnabled ? []
+                : [.. explanation is null ? [] : new[] { explanation }, .. declared is null ? DotnetDiagnostics.AboutForce(link.Invocation) : []];
             string partId = declared?.PartId ?? Guid.NewGuid().ToString("N");
             Proto.BeginResponse begun = await link.BeginAsync(partId, actual, partial is not null,
-                reuseAllowed: NativeLink.HasInvocation || notes.WillBePrinted || MessagesVisible, evidenceEligible: obstacle is null).ConfigureAwait(false);
+                reuseAllowed: NativeLink.HasInvocation || notes.WillBePrinted || MessagesVisible, evidenceEligible: obstacle is null, reasons).ConfigureAwait(false);
             if (begun.Decision == Proto.ExecutionDecision.Reuse)
             {
                 await link.CompleteAsync(new Proto.CompleteRequest { ExecutionId = begun.ExecutionId, Outcome = Proto.ExecutionOutcome.Reused, SuccessAttestationAllowed = false }).ConfigureAwait(false);
@@ -96,7 +99,7 @@ public sealed class BeginVSTest : NativeTask
             }
 
             string result = Path.Combine(NativeSession.CreateDirectory(Path.GetFileName(directory)), $"result-{Guid.NewGuid():N}.json");
-            var execution = new VSTestExecution(link, begun.ExecutionId, result, test, notes);
+            var execution = new VSTestExecution(link, begun, result, test, notes);
 
             // MSBuild disposes it when the build ends. That is the only notice of a failed test run, because MSBuild runs no
             // later target of the project then. It waits for this before it reports the end of the build.
@@ -141,7 +144,7 @@ public sealed class CompleteVSTest : NativeTask
 }
 
 /// <summary>A test project that is being executed.</summary>
-internal sealed class VSTestExecution(NativeLink link, string executionId, string result, PartDescription test, UserNotes notes) : IDisposable
+internal sealed class VSTestExecution(NativeLink link, Proto.BeginResponse begun, string result, PartDescription test, UserNotes notes) : IDisposable
 {
     private int _concluded;
 
@@ -158,10 +161,12 @@ internal sealed class VSTestExecution(NativeLink link, string executionId, strin
         {
             await using (link.ConfigureAwait(false))
             {
-                await link.CompleteAsync(TestCounts.Conclude(executionId, TestCounts.Read(result), process, test.AllowSkippedTests)).ConfigureAwait(false);
+                var counts = TestCounts.Read(result);
+                Proto.CompleteRequest request = TestCounts.Conclude(begun.ExecutionId, counts, process, test.AllowSkippedTests);
+                await link.CompleteAsync(request, DotnetDiagnostics.AboutResult(begun, counts, request)).ConfigureAwait(false);
             }
 
-            problem = link.Warnings is { Length: > 0 } warnings ? string.Join(" ", warnings) : null;
+            problem = link.Notes is { Length: > 0 } known ? string.Join(" ", known) : null;
             File.Delete(result);
         }
         catch (Exception e)

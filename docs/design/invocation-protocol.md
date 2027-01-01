@@ -20,9 +20,23 @@ The contract is [invocation.proto](../../protocols/proto/notaro/invocation/v1/in
 - **Compatibility:** every call carries the metadata `notaro-protocol: 1`. Any other value is rejected and makes the explicit invocation fail with exit code 2. An integration that does not support the announced version still makes one call, so that its presence is not mistaken for silence.
 - **Early capture:** the coordinator observes shared inputs before it starts the child. If an input depends on the validation, only parts whose descriptor was declared before the build are captured. `Begin` of any other part is not eligible.
 - **Plan:** `DeclareResponse` contains the expected decision per part, because one platform must know all of them before its first launch. It never replaces `Begin`.
-- **Repeated declarations:** an identical request is a retry and gets the answer of the first one, for every declaration of the invocation. A new occurrence needs new part IDs. A second, different manifest means that there is no authoritative scope, so no composition is registered.
+- **Repeated declarations:** an identical request is a retry and gets the answer of the first one, for every declaration of the invocation. Diagnostics do not count for the comparison. A new occurrence needs new part IDs. A second, different manifest means that there is no authoritative scope, so no composition is registered.
 - **Nested wrapper:** `notaro run` below an active invocation declares an incomplete scope to its parent, starts nothing and exits 2.
 - **Drain:** calls that are in progress when the child exits get 5 seconds.
+
+### Diagnostics of integrations
+
+Each of the three requests can carry `diagnostics`: a code, a severity and a message. They explain what an integration decided. They are **presentation only**: no code, severity, message or number of them changes a decision, an outcome, a record or an exit code. That includes `ERROR`. The coordinator transports and shows them without knowing what a code means.
+
+- **Scope:** the request determines it. What `Declare` carries is about the invocation, and what `Begin` and `Complete` carry is about that part. A diagnostic never creates a part, and an integration makes no extra call for one.
+- **Codes** are stable and belong to the integration, in a namespace of its own such as `dotnet.`. They are lowercase words separated by dots, up to 100 characters. Anything else is shown as `integration.diagnostic`.
+- **Severity:** an unspecified or unknown value counts as a warning.
+- **Messages** are for people, and name the remedy. They never contain secrets or the value of a variable. The coordinator makes one line of them: it removes terminal sequences and control and format characters, and cuts after 1000 characters.
+- **Number:** 20 for the invocation and 20 for each part. `integration.diagnostics-dropped` says that there were more.
+- **Retries:** two requests that differ only in their diagnostics are the same request, never a contradiction. The report contains each diagnostic once for its scope, so a retry repeats nothing and adds only what is new. A rejected request adds nothing.
+- **Compatibility:** the version stays 1. Requests without diagnostics are complete. An older coordinator ignores the fields, so the run is the same and only the explanations are missing.
+- **Errors of Notaro itself**, such as a failed provider, still come from the coordinator with their own code, and still fail the explicit invocation.
+
 ### Reporting and decision semantics
 
 Begin requires explicit partial/reuse_allowed/attestation_enabled/evidence_eligible. The coordinator must establish the required pre-build observation itself or through the trusted integration seam; an asserted true flag cannot substitute for a missing observation. Reason precedence: disabled, partial, not eligible, force, platform reuse unsupported, verification. Disabled/partial/not-eligible causes Execute without lookup, reusable evidence, or mutation (including on failure). In contrast, reuse_allowed=false only forbids reuse and still permits eligible fresh evidence when inputs/provenance are valid. A Begin that is not eligible prevents certifying the corresponding required part or registering a complete parent composition; explicitly opted-out parts remain structural.

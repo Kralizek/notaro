@@ -45,7 +45,19 @@ internal sealed class NativeLink : IAsyncDisposable
     public string Root { get; }
 
     /// <summary>Everything worth telling the user of a standalone run. An explicit invocation reports for itself.</summary>
-    public ImmutableArray<string> Warnings => [.. _diagnostics.ToImmutable().Where(static d => d.Severity != DiagnosticSeverity.Info).Select(static d => d.Message).Distinct()];
+    public ImmutableArray<string> Notes => [.. _diagnostics.ToImmutable().Where(static d => d.FromIntegration || d.Severity != DiagnosticSeverity.Info).Select(static d => d.Message).Distinct()];
+
+    /// <summary>
+    /// A value of <see cref="ForceVariable"/> that the explicit invocation overrules, in words that do not repeat an unexpected
+    /// value. Null without such a conflict. Only whoever started the invocation decides about force.
+    /// </summary>
+    public static string? GetOverruledForce(InvocationDescriptor? invocation) => invocation is null ? null : Environment.GetEnvironmentVariable(ForceVariable) switch
+    {
+        null or "" => null,
+        "true" => invocation.Force ? null : $"{ForceVariable}=true",
+        "false" => invocation.Force ? $"{ForceVariable}=false" : null,
+        _ => $"the value of {ForceVariable}",
+    };
 
     /// <param name="directory">Where the native command was started. The configuration is found from here, as the CLI does.</param>
     public static async Task<NativeLink> OpenAsync(string directory)
@@ -84,9 +96,10 @@ internal sealed class NativeLink : IAsyncDisposable
     /// <summary>
     /// Announces the parts and observes the inputs of those with a descriptor. Give a descriptor only while nothing has been built.
     /// </summary>
-    public async Task<IReadOnlyDictionary<string, (bool Reuse, InputObservation? Captured)>> DeclareAsync(bool complete, IEnumerable<(string Id, ValidationPart? Part)> parts)
+    /// <param name="diagnostics">About the invocation as a whole.</param>
+    public async Task<IReadOnlyDictionary<string, (bool Reuse, CaptureResult? Captured)>> DeclareAsync(bool complete, IEnumerable<(string Id, ValidationPart? Part)> parts, params IEnumerable<Diagnostic> diagnostics)
     {
-        var request = new Proto.DeclareRequest { Complete = complete };
+        var request = new Proto.DeclareRequest { Complete = complete, Diagnostics = { diagnostics.Select(IntegrationDiagnostics.Write) } };
         request.Parts.AddRange(parts.Select(static p =>
         {
             var declared = new Proto.DeclaredPart { PartId = p.Id };
@@ -98,7 +111,7 @@ internal sealed class NativeLink : IAsyncDisposable
             return declared;
         }));
         Proto.DeclareResponse response = await CallAsync(c => c.DeclareAsync(request, Timeout()), c => c.DeclareAsync(request)).ConfigureAwait(false);
-        IReadOnlyDictionary<string, InputObservation> captured = _coordinator?.GetCaptured() ?? ImmutableDictionary<string, InputObservation>.Empty;
+        IReadOnlyDictionary<string, CaptureResult> captured = _coordinator?.GetCaptured() ?? ImmutableDictionary<string, CaptureResult>.Empty;
         return response.Planned.ToDictionary(static p => p.PartId, p => (p.Decision == Proto.ExecutionDecision.Reuse, captured.GetValueOrDefault(p.PartId)), StringComparer.Ordinal);
     }
 
@@ -111,13 +124,27 @@ internal sealed class NativeLink : IAsyncDisposable
         }
     }
 
-    public Task<Proto.BeginResponse> BeginAsync(string partId, ValidationPart part, bool partial, bool reuseAllowed, bool evidenceEligible)
+    /// <param name="diagnostics">About this part. They explain the other arguments and change nothing.</param>
+    public Task<Proto.BeginResponse> BeginAsync(string partId, ValidationPart part, bool partial, bool reuseAllowed, bool evidenceEligible, params IEnumerable<Diagnostic> diagnostics)
     {
-        var request = new Proto.BeginRequest { PartId = partId, Part = RecordProto.WritePart(part), Partial = partial, ReuseAllowed = reuseAllowed, EvidenceEligible = evidenceEligible };
+        var request = new Proto.BeginRequest
+        {
+            PartId = partId,
+            Part = RecordProto.WritePart(part),
+            Partial = partial,
+            ReuseAllowed = reuseAllowed,
+            EvidenceEligible = evidenceEligible,
+            Diagnostics = { diagnostics.Select(IntegrationDiagnostics.Write) },
+        };
         return CallAsync(c => c.BeginAsync(request, Timeout()), c => c.BeginAsync(request));
     }
 
-    public Task<Proto.CompleteResponse> CompleteAsync(Proto.CompleteRequest request) => CallAsync(c => c.CompleteAsync(request, Timeout()), c => c.CompleteAsync(request));
+    /// <param name="diagnostics">About the part of this execution.</param>
+    public Task<Proto.CompleteResponse> CompleteAsync(Proto.CompleteRequest request, params IEnumerable<Diagnostic> diagnostics)
+    {
+        request.Diagnostics.AddRange(diagnostics.Select(IntegrationDiagnostics.Write));
+        return CallAsync(c => c.CompleteAsync(request, Timeout()), c => c.CompleteAsync(request));
+    }
 
     public async ValueTask DisposeAsync()
     {

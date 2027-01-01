@@ -30,7 +30,11 @@ internal enum DiagnosticSeverity { Info, Warning, Error }
 
 internal enum Participation { None, Observed }
 
-internal sealed record Diagnostic(string Code, DiagnosticSeverity Severity, string Message, string? PartId = null);
+internal sealed record Diagnostic(string Code, DiagnosticSeverity Severity, string Message, string? PartId = null)
+{
+    /// <summary>Told by an integration. Then it only explains, whatever its severity, and no outcome depends on it.</summary>
+    public bool FromIntegration { get; init; }
+}
 
 /// <summary>What happened to one validation. Verification, execution and evidence are independent facts.</summary>
 internal sealed record ValidationNode(ValidationIdentity Identity, PortablePath WorkingDirectory, PortablePath? Target = null)
@@ -158,9 +162,12 @@ internal sealed class DiagnosticBag
 {
     private readonly ConcurrentQueue<Diagnostic> _items = new();
 
-    public bool HasErrors => _items.Any(static d => d.Severity == DiagnosticSeverity.Error);
+    /// <summary>True when something failed in Notaro itself.</summary>
+    public bool HasErrors => _items.Any(static d => d is { Severity: DiagnosticSeverity.Error, FromIntegration: false });
 
-    public void Add(string code, DiagnosticSeverity severity, string message, string? partId = null) => _items.Enqueue(new Diagnostic(code, severity, message, partId));
+    public void Add(string code, DiagnosticSeverity severity, string message, string? partId = null) => Add(new Diagnostic(code, severity, message, partId));
+
+    public void Add(Diagnostic diagnostic) => _items.Enqueue(diagnostic);
 
     public void Error(Exception exception, string? partId = null) => Add(
         exception is NotaroException known ? known.Code : DiagnosticCodes.InternalError, DiagnosticSeverity.Error, exception.Message, partId);

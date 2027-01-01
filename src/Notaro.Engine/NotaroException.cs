@@ -51,6 +51,8 @@ public static class DiagnosticCodes
     public const string IntegrationIncompatible = "integration.incompatible";
     public const string IntegrationIncomplete = "integration.incomplete";
     public const string CompositionIncomplete = "composition.incomplete";
+    public const string IntegrationDiagnostic = "integration.diagnostic";
+    public const string IntegrationDiagnosticsDropped = "integration.diagnostics-dropped";
     public const string IntegrationSilent = "integration.silent";
     public const string GenericEvidenceIgnored = "integration.generic-evidence-ignored";
 }

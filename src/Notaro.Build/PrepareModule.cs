@@ -15,8 +15,9 @@ namespace Notaro.Build;
 /// </summary>
 public sealed partial class PrepareModule : NativeTask
 {
+    private const string Ambiguous = "the command was declared more than once";
     private static readonly Lock s_lock = new();
-    private static (NativeSession? Session, string Directory, string? Obstacle)? s_run;
+    private static (NativeSession? Session, string Directory, bool IsAmbiguous)? s_run;
 
     [Required]
     public ITaskItem Part { get; set; } = null!;
@@ -47,7 +48,7 @@ public sealed partial class PrepareModule : NativeTask
             return;
         }
 
-        (NativeSession? session, string directory, string? noSession) = FindRun(command);
+        (NativeSession? session, string directory, bool isAmbiguous) = FindRun(command);
         SessionPart? declared = session?.Find(test.Key);
         bool wrapped = NativeLink.HasInvocation;
         var notes = new UserNotes(directory);
@@ -59,15 +60,21 @@ public sealed partial class PrepareModule : NativeTask
 
         // Not before it is needed: the obstacle of a session may be that there is no valid configuration.
         ValidationPart Describe() => test.ToPart(wrapped ? InvocationDescriptor.FromEnvironment()!.Root : ConfigurationResolver.Resolve(StartupDirectory).Root);
-        string? partial = command.HasPassedArguments ? "arguments for the test platform" : command.Foreign ?? test.GetPartialReason();
-        string? obstacle = command.NoBuild ? "'--no-build' does not show which inputs the tests were built from" : IsWatching ? "'dotnet watch' is not supported"
-            : session is not null ? session.Obstacle ?? (declared is null ? "the project was not declared before the build" : declared.Part != Describe() ? PartDescription.Changed : null)
+        Diagnostic? partial = (command.HasPassedArguments ? "an argument for the test platform" : command.Foreign ?? test.GetPartialReason()) is { } selection ? DotnetDiagnostics.Partial(selection) : null;
+        Diagnostic? obstacle = command.NoBuild ? DotnetDiagnostics.NoBuild : IsWatching ? DotnetDiagnostics.Watch
+            : session is not null ? session.Obstacle ?? (declared is null ? DotnetDiagnostics.Entry("the project was not declared before the build") : declared.Part != Describe() ? DotnetDiagnostics.Changed : null)
             // The coordinator observed the inputs itself, but only the hook can tell whether the MSBuild server built with the same variables.
-            : wrapped && !UsesEnvironment() ? null : noSession;
+            : wrapped && !UsesEnvironment() ? null
+            : isAmbiguous ? DotnetDiagnostics.Entry(Ambiguous)
+            : wrapped ? DotnetDiagnostics.BuilderUnknown
+            : DotnetDiagnostics.NotObserved;
 
         // SDK 11 fails a run in which no test was executed, unless every module ignores that. Evidence exists only for a part
         // that executed tests, so without Notaro this run would have executed some. That argument needs every decision in advance.
-        string? planObstacle = !test.HasWholeRunVerdict ? null : session is null ? noSession ?? "the modules of the run are not known" : session.PlanObstacle ?? GetExitCodeObstacle();
+        Diagnostic? planObstacle = !test.HasWholeRunVerdict ? null
+            : session is not null ? session.PlanObstacle ?? GetExitCodeObstacle()
+            : isAmbiguous ? DotnetDiagnostics.NoReuse(DotnetDiagnostics.EntryUnproven, Ambiguous)
+            : DotnetDiagnostics.PlanMissing;
         bool planned = test.HasWholeRunVerdict && partial is null && planObstacle is null && command.Foreign is null && session!.Parts.Any(static p => p.Reuse);
         if (planned)
         {
@@ -75,9 +82,13 @@ public sealed partial class PrepareModule : NativeTask
         }
 
         bool useful = wrapped || (test.AttestationEnabled && partial is null && obstacle is null);
-        if (!wrapped && test.AttestationEnabled && partial is null && (obstacle ?? (declared?.Reuse == true ? planObstacle : null)) is { } reason)
+        ImmutableArray<Diagnostic> reasons = test.AttestationEnabled ? [.. Explain()] : [];
+        if (!wrapped)
         {
-            notes.AddWarning(obstacle is null ? $"evidence exists but is not used, because {reason}." : $"no evidence is used or recorded, because {reason}.");
+            foreach (Diagnostic reason in reasons)
+            {
+                notes.AddWarning(reason.Message);
+            }
         }
 
         if (!useful && !planned)
@@ -87,15 +98,38 @@ public sealed partial class PrepareModule : NativeTask
 
         // The module runs with the settings of now, whatever was declared.
         var envelope = new ModuleEnvelope(test.Name, session?.StartupDirectory ?? StartupDirectory, directory, declared is null ? new SessionPart(test.Key, Guid.NewGuid().ToString("N"), Describe(), null, false) : declared with { Part = Describe() },
-            useful, partial is not null, obstacle is null, planObstacle is null && (!test.HasWholeRunVerdict || declared?.Reuse == true), test.AllowSkippedTests);
+            useful, partial is not null, obstacle is null, planObstacle is null && (!test.HasWholeRunVerdict || declared?.Reuse == true), test.AllowSkippedTests, wrapped ? reasons : []);
         Envelope = envelope.Write(directory);
+
+        IEnumerable<Diagnostic> Explain()
+        {
+            InvocationDescriptor? invocation = wrapped ? InvocationDescriptor.FromEnvironment() : null;
+            if ((partial ?? obstacle) is { } reason)
+            {
+                yield return reason;
+            }
+            else if (planObstacle is not null && (session is null ? invocation is { Force: false } : declared!.Reuse))
+            {
+                yield return planObstacle;
+            }
+            else if (session is null)
+            {
+                yield return DotnetDiagnostics.ScopeUnknown;
+            }
+
+            // Otherwise the entry has told it for all projects.
+            foreach (Diagnostic force in declared is null ? DotnetDiagnostics.AboutForce(invocation) : [])
+            {
+                yield return force;
+            }
+        }
     }
 
     /// <summary>
     /// Finds what the entry of this command left before the build. It is stored under the name of this process, because
     /// a concurrent run of the same command may have observed other inputs.
     /// </summary>
-    private (NativeSession? Session, string Directory, string? Obstacle) FindRun(DotnetTestCommand command)
+    private (NativeSession? Session, string Directory, bool IsAmbiguous) FindRun(DotnetTestCommand command)
     {
         lock (s_lock)
         {
@@ -105,17 +139,18 @@ public sealed partial class PrepareModule : NativeTask
             }
 
             string directory = NativeSession.CreateDirectory(TestRun.Find()), startup = PhysicalPath.Resolve(StartupDirectory);
+            NativeSession? unreadable = null;
             NativeSession[] entries = command.NoBuild ? []
-                : [.. NativeSession.ReadAll(directory).Where(s => PhysicalPath.Resolve(s.StartupDirectory) == startup && command.IsEntry(s.Entry, StartupDirectory))];
-            s_run = entries.Length == 1 ? (entries[0], directory, null)
-                : (null, directory, entries.Length > 0 ? "the command was declared more than once" : "the inputs were not observed before the build by this command. Import Notaro.Build in Directory.Solution.targets");
+                : [.. ReadSessions(directory, out unreadable).Where(s => PhysicalPath.Resolve(s.StartupDirectory) == startup && command.IsEntry(s.Entry, StartupDirectory))];
+            s_run = unreadable is not null ? (unreadable, directory, false) : entries.Length == 1 ? (entries[0], directory, false) : (null, directory, entries.Length > 1);
             return s_run.Value;
         }
     }
 
     /// <summary>The variable takes precedence over arguments, so Notaro cannot add anything to it.</summary>
-    private static string? GetExitCodeObstacle()
-        => Environment.GetEnvironmentVariable("TESTINGPLATFORM_EXITCODE_IGNORE") is { Length: > 0 } ignored && !ignored.Split(';').Contains("8") ? "TESTINGPLATFORM_EXITCODE_IGNORE is set" : null;
+    private static Diagnostic? GetExitCodeObstacle()
+        => Environment.GetEnvironmentVariable("TESTINGPLATFORM_EXITCODE_IGNORE") is { Length: > 0 } ignored && !ignored.Split(';').Contains("8")
+            ? DotnetDiagnostics.NoReuse(DotnetDiagnostics.ReuseUnsafe, "TESTINGPLATFORM_EXITCODE_IGNORE is set") : null;
 
     private protected override void Report(string text)
     {
