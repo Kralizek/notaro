@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 using Microsoft.Build.Framework;
@@ -17,7 +18,7 @@ public sealed partial class PrepareModule : NativeTask
 {
     private const string Ambiguous = "the command was declared more than once";
     private static readonly Lock s_lock = new();
-    private static (NativeSession? Session, string Directory, bool IsAmbiguous)? s_run;
+    private static (NativeSession? Session, string Directory, bool IsAmbiguous, bool IsUnnamed)? s_run;
 
     [Required]
     public ITaskItem Part { get; set; } = null!;
@@ -48,7 +49,7 @@ public sealed partial class PrepareModule : NativeTask
             return;
         }
 
-        (NativeSession? session, string directory, bool isAmbiguous) = FindRun(command);
+        (NativeSession? session, string directory, bool isAmbiguous, bool isUnnamed) = FindRun(command);
         SessionPart? declared = session?.Find(test.Key);
         bool wrapped = NativeLink.HasInvocation;
         var notes = new UserNotes(directory);
@@ -66,6 +67,7 @@ public sealed partial class PrepareModule : NativeTask
             // The coordinator observed the inputs itself, but only the hook can tell whether the MSBuild server built with the same variables.
             : wrapped && !UsesEnvironment() ? null
             : isAmbiguous ? DotnetDiagnostics.Entry(Ambiguous)
+            : isUnnamed ? DotnetDiagnostics.CommandUnknown
             : wrapped ? DotnetDiagnostics.BuilderUnknown
             : DotnetDiagnostics.NotObserved;
 
@@ -74,6 +76,7 @@ public sealed partial class PrepareModule : NativeTask
         Diagnostic? planObstacle = !test.HasWholeRunVerdict ? null
             : session is not null ? session.PlanObstacle ?? GetExitCodeObstacle()
             : isAmbiguous ? DotnetDiagnostics.NoReuse(DotnetDiagnostics.EntryUnproven, Ambiguous)
+            : isUnnamed ? DotnetDiagnostics.PlanUnknown
             : DotnetDiagnostics.PlanMissing;
         bool planned = test.HasWholeRunVerdict && partial is null && planObstacle is null && command.Foreign is null && session!.Parts.Any(static p => p.Reuse);
         if (planned)
@@ -114,7 +117,7 @@ public sealed partial class PrepareModule : NativeTask
             }
             else if (session is null)
             {
-                yield return DotnetDiagnostics.ScopeUnknown;
+                yield return isUnnamed ? DotnetDiagnostics.ScopeUnnamed : DotnetDiagnostics.ScopeUnknown;
             }
 
             // Otherwise the entry has told it for all projects.
@@ -129,7 +132,7 @@ public sealed partial class PrepareModule : NativeTask
     /// Finds what the entry of this command left before the build. It is stored under the name of this process, because
     /// a concurrent run of the same command may have observed other inputs.
     /// </summary>
-    private (NativeSession? Session, string Directory, bool IsAmbiguous) FindRun(DotnetTestCommand command)
+    private (NativeSession? Session, string Directory, bool IsAmbiguous, bool IsUnnamed) FindRun(DotnetTestCommand command)
     {
         lock (s_lock)
         {
@@ -141,9 +144,26 @@ public sealed partial class PrepareModule : NativeTask
             string directory = NativeSession.CreateDirectory(TestRun.Find()), startup = PhysicalPath.Resolve(StartupDirectory);
             NativeSession? unreadable = null;
             NativeSession[] entries = command.NoBuild ? []
-                : [.. ReadSessions(directory, out unreadable).Where(s => PhysicalPath.Resolve(s.StartupDirectory) == startup && command.IsEntry(s.Entry, StartupDirectory))];
-            s_run = unreadable is not null ? (unreadable, directory, false) : entries.Length == 1 ? (entries[0], directory, false) : (null, directory, entries.Length > 1);
+                : [.. ReadSessions(directory, out unreadable).Where(IsOfThisCommand)];
+            s_run = unreadable is not null ? (unreadable, directory, false, false) : entries.Length == 1 ? (entries[0], directory, false, false)
+                : (null, directory, entries.Length > 1, entries.Length == 0 && !command.NoBuild && HasUnnamed());
             return s_run.Value;
+
+            bool IsOfThisCommand(NativeSession s) => PhysicalPath.Resolve(s.StartupDirectory) == startup && command.IsEntry(s.Entry, StartupDirectory);
+
+            // It may belong to a concurrent run of the same command. Either way, there is a hook.
+            bool HasUnnamed()
+            {
+                try
+                {
+                    using var own = Process.GetCurrentProcess();
+                    return NativeSession.ReadUnnamed(own.StartTime.ToUniversalTime()).Any(IsOfThisCommand);
+                }
+                catch (Exception e) when (e is NotaroException or IOException or UnauthorizedAccessException)
+                {
+                    return false;
+                }
+            }
         }
     }
 

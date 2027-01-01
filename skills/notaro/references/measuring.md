@@ -85,7 +85,7 @@ Repeat it for a few commits, and for the situations that occur here. The table d
 | The developer used only plain `dotnet test`, CI uses `notaro run -- dotnet test` | With the packages: CI starts the command and builds, and reuses each project. Without them: miss, because a plain `dotnet test` leaves no evidence |
 | The local run failed or skipped tests | Miss with the packages. Without them, skipped tests count as a success |
 
-For a wrapped command, the arguments must be the same in both places; an additional logger is another command. With the packages, a VSTest logger makes no difference for the projects, but it does for skipping the whole command. MTP with `--report-trx` currently runs every project and records nothing. Also, `--no-build` in CI prevents all reuse. A miss that only comes from a difference between the local and the CI command is the cheapest improvement: recommend one command for both.
+For a wrapped command, the arguments must be the same in both places; an additional logger is another command. With the packages, a VSTest logger or `--report-trx` of MTP makes no difference for the projects, but it does for skipping the whole command. Also, `--no-build` in CI prevents all reuse. A miss that only comes from a difference between the local and the CI command is the cheapest improvement: recommend one command for both.
 
 **Three results, count them separately:**
 

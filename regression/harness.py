@@ -39,8 +39,19 @@ internal static class Probe {
       case "fail": throw new Exception("deliberate failure");
       case "crash": Environment.FailFast("deliberate crash"); break;
       case "exit0": Environment.Exit(0); break;
+      case "kill": System.Diagnostics.Process.GetCurrentProcess().Kill(); System.Threading.Thread.Sleep(30000); break;
+      case "nested": Nested(Environment.ProcessPath!); break;
+      case "nested-only": Nested(Environment.ProcessPath!); Environment.Exit(0); break;
       case "hang": System.Threading.Thread.Sleep(30000); break;
-      case "edit": File.AppendAllText(Path.Combine(Environment.GetEnvironmentVariable("PROBE_ROOT")!, "Lib", "Shared.cs"), "// edited\\n"); break; } } }
+      case "edit": File.AppendAllText(Path.Combine(Environment.GetEnvironmentVariable("PROBE_ROOT")!, "Lib", "Shared.cs"), "// edited\\n"); break; } }
+  // Another run of this very module, which succeeds, in the way that a test of a test tool would start one.
+  static void Nested(string module) {
+    if (Environment.GetEnvironmentVariable("NOTARO_MTP_RESULT") is not null) throw new Exception("the tests can see where the result belongs");
+    foreach (string option in new[] { "--no-banner", "--report-trx" }) {
+      var start = new System.Diagnostics.ProcessStartInfo(module) { RedirectStandardOutput = true }; start.ArgumentList.Add(option);
+      foreach (string variable in new System.Collections.Generic.List<string>(start.Environment.Keys)) if (variable.StartsWith("PROBE_") || variable.StartsWith("TESTINGPLATFORM_")) start.Environment.Remove(variable);
+      using var process = System.Diagnostics.Process.Start(start)!; process.StandardOutput.ReadToEnd(); process.WaitForExit();
+      if (process.ExitCode != 0) throw new Exception("the nested run failed: " + process.ExitCode); } } }
 """
 
 

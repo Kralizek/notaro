@@ -35,6 +35,9 @@ public sealed class DotnetTestCommandTests
     public void The_entry_is_what_the_command_names(string line, string path, bool expected) => Assert.That(Parse(line).IsEntry(Path.Combine(_root, path), _root), Is.EqualTo(expected));
 
     [TestCase("-c Release -p:A=B -p C=D --verbosity:quiet -m:1 -warnaserror --collect Coverage", null)]
+    [TestCase("--report-trx --report-trx-filename=x.trx --crashdump --crashdump-type Mini", null)]
+    [TestCase("--hangdump", "--hangdump")]
+    [TestCase("--retry-failed-tests 2", "--retry-failed-tests")]
     [TestCase("--filter X", "--filter")]
     [TestCase("--minimum-expected-tests 3", "--minimum-expected-tests")]
     [TestCase("@more.rsp", "@more.rsp")]

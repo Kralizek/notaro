@@ -22,6 +22,24 @@ public class CountingExtensionTests
         Assert.That(TestCounts.Read(path), Is.EqualTo(new TestCounts(1, 1, 1, false)));
     }
 
+    [TestCase("/s/result-1.json", "", "/s/result-1.json.70", true, TestName = "The module binds the file to itself")]
+    [TestCase("/s/result-1.json.50", "--report-trx --internal-testhostcontroller-pid 50", "/s/result-1.json.50", false, TestName = "The host of the module accepts it")]
+    [TestCase("/s/result-1.json.50", "--report-trx --internal-testhostcontroller-pid 5", null, false, TestName = "The host of another controller does not")]
+    [TestCase("/s/result-1.json.150", "--internal-testhostcontroller-pid 50", null, false, TestName = "The whole process ID counts")]
+    [TestCase("/s/result-1.json", "--internal-testhostcontroller-pid 50", null, false, TestName = "A host never binds it")]
+    [TestCase("/s/result-1.json.50", "--internal-testhostcontroller-pid", null, false, TestName = "A controller without a process")]
+    [TestCase("/s/result-1.json.50", "--internal-retry-pipename p", null, false, TestName = "An attempt of a retry does not")]
+    public void Only_the_module_and_its_own_host_report(string given, string arguments, string? path, bool keep)
+        => Assert.That(TestingPlatformBuilderHook.Claim(given, arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries), 70), Is.EqualTo((path, keep)));
+
+    [Test]
+    public async Task The_tests_cannot_see_where_the_result_belongs()
+    {
+        Environment.SetEnvironmentVariable(TestingPlatformBuilderHook.Variable, "x");
+        await new CountingExtension("x").OnTestSessionStartingAsync(new Session());
+        Assert.That(Environment.GetEnvironmentVariable(TestingPlatformBuilderHook.Variable), Is.Null);
+    }
+
     private static async Task Report(CountingExtension extension, string id, params TestNodeStateProperty[] states)
     {
         foreach (TestNodeStateProperty state in states)

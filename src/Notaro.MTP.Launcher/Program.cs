@@ -1,6 +1,9 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 
+using Notaro;
 using Notaro.Build;
 using Notaro.Invocations;
 using Notaro.MTP.Launcher;
@@ -48,15 +51,15 @@ if (envelope.TakesPart)
 }
 
 string result = Path.Combine(envelope.Session, $"result-{Guid.NewGuid():N}.json");
-int exitCode = await ModuleProcess.RunAsync(args[1], [.. own, .. appended], begun is null ? null : result);
+(int exitCode, int module) = await ModuleProcess.RunAsync(args[1], [.. own, .. appended], begun is null ? null : result);
 if (begun is not null)
 {
     try
     {
         NativeProcess process = exitCode switch { 0 => NativeProcess.Succeeded, 2 or 8 => NativeProcess.Failed, _ => NativeProcess.Unexplained };
-        var counts = TestCounts.Read(result);
+        TestCounts? counts = ReadCounts(string.Create(CultureInfo.InvariantCulture, $"{result}.{module}"));
         Proto.CompleteRequest request = TestCounts.Conclude(begun.ExecutionId, counts, process, envelope.AllowSkippedTests);
-        await link!.CompleteAsync(request, DotnetDiagnostics.AboutResult(begun, counts, request));
+        await link!.CompleteAsync(request, [.. DotnetDiagnostics.AboutResult(begun, counts, request), .. DotnetDiagnostics.AboutMissingResult(begun, counts, exitCode, process)]);
         foreach (string note in link.Notes)
         {
             Warn(note);
@@ -76,6 +79,19 @@ if (link is not null)
 // The SDK was told to ignore 8 because this part has evidence of executed tests. If it was executed after all and has none,
 // that is an error which must not disappear.
 return exitCode == 8 && envelope is { ReuseAllowed: true, Part.Reuse: true } ? 1 : exitCode;
+
+static TestCounts? ReadCounts(string path)
+{
+    try
+    {
+        return TestCounts.Read(path);
+    }
+    catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotaroException or InvalidOperationException or FormatException)
+    {
+        // Whatever is in it, it is no result.
+        return null;
+    }
+}
 
 void Warn(string text) => notes.AddWarning($"{envelope.Name}: {text}");
 
@@ -97,6 +113,12 @@ namespace Notaro.MTP.Launcher
             ["--no-ansi"] = 0,
             ["--no-progress"] = 0,
             ["--output"] = 1,
+            ["--report-trx"] = 0,
+            ["--report-trx-filename"] = 1,
+            // They matter only after a crash, which is never a success. '--hangdump' is different: its timeout ends a slow run.
+            ["--crashdump"] = 0,
+            ["--crashdump-filename"] = 1,
+            ["--crashdump-type"] = 1,
         };
 
         /// <summary>Names the first argument that is unknown, without its value, or returns null. It may select tests. This includes response files.</summary>
@@ -104,12 +126,14 @@ namespace Notaro.MTP.Launcher
         {
             for (int i = 0; i < arguments.Length; i++)
             {
-                if (!s_neutral.TryGetValue(arguments[i], out int values))
+                // '--option value', '--option=value' and '--option:value' are the same.
+                int separator = arguments[i].AsSpan().IndexOfAny('=', ':');
+                if (!s_neutral.TryGetValue(separator < 0 ? arguments[i] : arguments[i][..separator], out int values) || (separator >= 0 && values == 0))
                 {
                     return arguments[i] is ['-' or '@', ..] ? arguments[i].Split('=', ':')[0] : "an argument for the test platform";
                 }
 
-                i += values;
+                i += separator < 0 ? values : 0;
             }
 
             return null;
@@ -123,7 +147,8 @@ namespace Notaro.MTP.Launcher
         private const int Terminate = 15;
 
         /// <param name="result">Null when nobody needs the counts.</param>
-        public static async Task<int> RunAsync(string command, string[] arguments, string? result)
+        /// <returns>The process ID tells the file of this module from those of other processes.</returns>
+        public static async Task<(int ExitCode, int ProcessId)> RunAsync(string command, string[] arguments, string? result)
         {
             var start = new ProcessStartInfo(command, arguments) { UseShellExecute = false };
             if (result is not null)
@@ -147,7 +172,7 @@ namespace Notaro.MTP.Launcher
                 }
             });
             await module.WaitForExitAsync();
-            return module.ExitCode;
+            return (module.ExitCode, module.Id);
         }
 
         [LibraryImport("libc", EntryPoint = "kill")]

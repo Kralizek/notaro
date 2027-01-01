@@ -22,6 +22,8 @@ internal static class DotnetDiagnostics
     public const string RunPartial = "dotnet.run.partial";
     public const string ReuseUnsafe = "dotnet.reuse.unsafe";
     public const string TestsSkipped = "dotnet.tests.skipped";
+    public const string ResultUnavailable = "dotnet.result.unavailable";
+    public const string RunAborted = "dotnet.run.aborted";
     public const string ForceIgnored = "dotnet.force.ignored";
 
     private const string AddHook = "Import Notaro.Build in Directory.Solution.targets";
@@ -32,6 +34,15 @@ internal static class DotnetDiagnostics
     public static Diagnostic ScopeUnknown { get; } = new(HookMissing, DiagnosticSeverity.Info, $"Without the solution hook, Notaro does not know all projects of the run, so it cannot record the command as a whole. {AddHook}.");
 
     public static Diagnostic PlanMissing { get; } = NoReuse(HookMissing, $"SDK 11 judges the test projects together, so every decision must be known before the first one starts. Only the solution hook makes that possible. {AddHook}");
+
+    private const string Unnamed = "the MSBuild server could not tell which command it built for, so its observation cannot be used", UseNoServer = "If this happens again, set DOTNET_CLI_USE_MSBUILD_SERVER=0";
+
+    /// <summary>The same three, when the hook exists but its observation has no owner.</summary>
+    public static Diagnostic CommandUnknown { get; } = NoEvidence(EntryUnproven, $"{Unnamed}. {UseNoServer}");
+
+    public static Diagnostic ScopeUnnamed { get; } = new(EntryUnproven, DiagnosticSeverity.Info, $"Notaro cannot record the command as a whole, because {Unnamed}. {UseNoServer}.");
+
+    public static Diagnostic PlanUnknown { get; } = NoReuse(EntryUnproven, $"{Unnamed}. {UseNoServer}");
 
     public static Diagnostic ServerEnvironment { get; } = NoEvidence(EnvironmentUnproven,
         "the MSBuild server may build with the environment variables of an earlier command. To use an 'environment' input, set DOTNET_CLI_USE_MSBUILD_SERVER=0");
@@ -65,9 +76,7 @@ internal static class DotnetDiagnostics
     /// <param name="request">What is reported about it. It decides, and this only explains.</param>
     public static IEnumerable<Diagnostic> AboutResult(Proto.BeginResponse begun, TestCounts? counts, Proto.CompleteRequest request)
     {
-        // Otherwise the reason is known since the beginning, and it is another one.
-        bool eligible = begun.Reason is not (Proto.DecisionReason.AttestationDisabled or Proto.DecisionReason.Partial or Proto.DecisionReason.NotEligible);
-        if (eligible && request is { Outcome: Proto.ExecutionOutcome.Succeeded, SuccessAttestationAllowed: false } && counts is { Skipped: > 0 and var skipped })
+        if (IsEligible(begun) && request is { Outcome: Proto.ExecutionOutcome.Succeeded, SuccessAttestationAllowed: false } && counts is { Skipped: > 0 and var skipped })
         {
             string tests = skipped == 1 ? "1 test was skipped" : FormattableString.Invariant($"{skipped} tests were skipped");
             yield return new(TestsSkipped, DiagnosticSeverity.Warning, counts.Passed == 0
@@ -75,6 +84,29 @@ internal static class DotnetDiagnostics
                 : $"No evidence is recorded, because {tests}. Set the MSBuild property NotaroAllowSkippedTests=true for this project only if its inputs cover everything that decides whether a test is skipped.");
         }
     }
+
+    /// <summary>Why a module of MTP left nothing that proves what its tests did. Both cases are reported as an aborted execution.</summary>
+    public static IEnumerable<Diagnostic> AboutMissingResult(Proto.BeginResponse begun, TestCounts? counts, int exitCode, NativeProcess process)
+    {
+        string code = FormattableString.Invariant($"exit code {exitCode}");
+        if (!IsEligible(begun))
+        {
+            yield break;
+        }
+
+        if (process == NativeProcess.Unexplained || counts is { Aborted: true })
+        {
+            yield return new(RunAborted, DiagnosticSeverity.Warning, $"No evidence is recorded, because the test process did not finish its run normally ({code}).");
+        }
+        else if (counts is null)
+        {
+            yield return new(ResultUnavailable, DiagnosticSeverity.Warning,
+                $"No evidence is recorded, because Notaro could not observe the results of the tests. This does not mean that they were aborted: the test process ended with {code}, but that alone proves nothing. An option such as '--retry-failed-tests', or a test that ends the process, can be the cause.");
+        }
+    }
+
+    /// <summary>Otherwise the reason is known since the beginning, and it is another one.</summary>
+    private static bool IsEligible(Proto.BeginResponse begun) => begun.Reason is not (Proto.DecisionReason.AttestationDisabled or Proto.DecisionReason.Partial or Proto.DecisionReason.NotEligible);
 
     private static Diagnostic NoEvidence(string code, string reason, DiagnosticSeverity severity = DiagnosticSeverity.Warning) => new(code, severity, IntegrationDiagnostics.Clean($"No evidence is used or recorded, because {reason}."));
 }

@@ -36,6 +36,19 @@ public sealed class DotnetDiagnosticsTests
         }
     }
 
+    [TestCase(0, DotnetDiagnostics.ResultUnavailable)]
+    [TestCase(2, DotnetDiagnostics.ResultUnavailable)]
+    [TestCase(7, DotnetDiagnostics.RunAborted)]
+    public void A_missing_result_is_not_called_an_abort_unless_it_was_one(int exitCode, string code)
+    {
+        NativeProcess process = exitCode switch { 0 => NativeProcess.Succeeded, 2 => NativeProcess.Failed, _ => NativeProcess.Unexplained };
+        Diagnostic told = DotnetDiagnostics.AboutMissingResult(new Proto.BeginResponse { Reason = Proto.DecisionReason.NotVerified }, null, exitCode, process).Single();
+        Assert.That(told.Code, Is.EqualTo(code));
+        Assert.That(told.Message, Does.Contain($"exit code {exitCode}"));
+        Assert.That(DotnetDiagnostics.AboutMissingResult(new Proto.BeginResponse { Reason = Proto.DecisionReason.Partial }, null, exitCode, process), Is.Empty);
+        Assert.That(DotnetDiagnostics.AboutMissingResult(new Proto.BeginResponse(), new TestCounts(1, 0, 0, false), 0, NativeProcess.Succeeded), Is.Empty);
+    }
+
     [TestCase("--filter", "'--filter'")]
     [TestCase("@secret/path.rsp", "a response file")]
     [TestCase("a filter in the run settings", "a filter in the run settings")]

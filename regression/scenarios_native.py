@@ -1,8 +1,8 @@
 """E01-E10: native integrations in real test projects."""
-import json, re, subprocess, sys, time
+import json, pathlib, re, subprocess, sys, time
 
 import system
-from harness import PROVIDERS, SDKS, SKIPPED, WITHOUT_SERVER, Workspace
+from harness import PROVIDERS, SDKS, SKIPPED, WITHOUT_SERVER, Workspace, remove
 from run import expect, scenario
 
 
@@ -314,6 +314,33 @@ def the_missing_hook_is_explained(tools, sdk, platform):
         expect((text.exit_code, len(re.findall(r"dotnet\.hook\.missing: .* \[A/A\.csproj, B/B\.csproj\]", text.output))), (0, 1), "one line of text for both", text)
 
 
+@scenario("E04", sdks=SDKS[1:], platforms=["mtp"])
+def a_command_that_the_msbuild_server_cannot_identify(tools, sdk, platform):
+    """The server looks at the arguments of its client, and this way of starting the SDK looks different. The hook did its work all the same."""
+    with Case(tools, sdk, platform) as w:
+        w.project("A").project("B", "mstest").solution("All", "A", "B").commit()
+        # A server of its own, because the SDK does without a busy one.
+        w.env["MSBUILDNODEHANDSHAKESALT"] = w.base.name
+        listed = subprocess.run(["dotnet", "--list-sdks"], capture_output=True, text=True, check=True).stdout
+        host = pathlib.Path(re.search(rf"^{re.escape(sdk)} \[(.*)\]", listed, re.M)[1]) / sdk / "dotnet.dll"
+        w.test_command = lambda target, *options: ["dotnet", "exec", host, "test", "--solution", target, *options]
+        plain = w.test("All.slnx")
+        expect((plain.exit_code, names(plain.executed), w.leaves()), (0, ["A", "B"], []), "executed, and nothing is recorded", plain)
+        expect(("could not tell which command" in plain.output, "Directory.Solution.targets" in plain.output), (True, False), "the hook is not blamed", plain)
+        wrapped = w.wrapped("All.slnx")
+        expect((wrapped.exit_code, names(wrapped.executed), w.compositions()), (0, ["A", "B"], 0), "the command as a whole has no evidence", wrapped)
+        expect_reason(wrapped, "AB", "dotnet.entry.unproven", "could not tell which command", "DOTNET_CLI_USE_MSBUILD_SERVER=0")
+        verified = w.wrapped("All.slnx")
+        expect((names(verified.executed), {p: parts(verified)[p][2] for p in "AB"}), (["A", "B"], {"A": "verified", "B": "verified"}), "verified, but executed", verified)
+        expect_reason(verified, "AB", "dotnet.entry.unproven", "could not tell which command")
+        w.env |= WITHOUT_SERVER
+        expect([names(w.test("All.slnx").executed) for _ in range(2)], [[], []], "the remedy")
+        (w.root / "Directory.Solution.targets").unlink()
+        w.commit()
+        del w.env["DOTNET_CLI_USE_MSBUILD_SERVER"]
+        expect_reason(w.wrapped("All.slnx"), "AB", "dotnet.hook.missing", "Directory.Solution.targets", context="without the hook")
+
+
 @scenario("E04")
 def project_below_an_unhooked_traversal(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
@@ -477,15 +504,139 @@ def failures_that_say_nothing_about_the_tests(tools, sdk, platform):
         expect(w.wrapped("All.slnx").exit_code, 2, "but it stops an explicit run")
 
 
+def with_extensions(w):
+    """What '--report-trx' and its relatives need. They make a module run its tests in a child process."""
+    w.write("Directory.Build.targets", "<Project><ItemGroup Condition=\"'$(OutputType)' == 'Exe'\">" + "".join(f'<PackageReference Include="Microsoft.Testing.Extensions.{e}" Version="2.5.3" />' for e in ("TrxReport", "CrashDump", "HangDump", "Retry")) + "</ItemGroup></Project>")
+
+
+@scenario("E01", platforms=["mtp"])
+def reports_do_not_prevent_evidence(tools, sdk, platform):
+    with Case(tools, sdk, platform) as w:
+        w.project("A").project("B", "mstest").project("C", "nunit").solution("All", "A", "B")
+        with_extensions(w)
+        w.commit()
+        trx = ["--report-trx", "--results-directory", str(w.base / "results")]
+        for target, projects, runner in ("All.slnx", ["A", "B"], w.test), ("C/C.csproj", ["C"], w.test), ("All.slnx", ["A", "B"], w.wrapped), ("C/C.csproj", ["C"], w.wrapped):
+            context = f"{runner.__name__} {target}"
+            w.write("Lib/Shared.cs", f"public static class Shared {{ public static string Value => \"{context}\"; }}\n")
+            remove(w.base / "results") if (w.base / "results").exists() else None
+            cold = runner(target, *trx)
+            expect((cold.exit_code, names(cold.executed), len([f for f in (w.base / "results").rglob("*.trx") if f.parent.name != "merged"])), (0, projects, len(projects)), f"{context}: cold", cold)
+            expect("Notaro: No" in cold.output, False, f"{context}: there is nothing to explain", cold)
+            if runner == w.wrapped:
+                expect(({p: parts(cold)[p][:2] for p in projects}, reasons(cold)), ({p: ("succeeded", "created") for p in projects}, {}), f"{context}: recorded", cold)
+            for options in trx, [], ["--report-trx", "--report-trx-filename=other.trx"], ["--crashdump", "--crashdump-type", "Mini"]:
+                warm = w.test(target, *options)
+                expect((warm.exit_code, warm.executed), (0, {}), f"{context}: reused with {options}", warm)
+        w.write("Lib/Shared.cs", 'public static class Shared { public static string Value => "crash dump"; }\n')
+        cold = w.test("All.slnx", "--crashdump")
+        expect((cold.exit_code, names(cold.executed), w.test("All.slnx", "--report-trx").executed), (0, ["A", "B"], {}), "a crash dump that was not needed", cold)
+        # As properties of a project they are part of its identity, and behave the same.
+        project = (w.root / "C/C.csproj").read_text()
+        for option in "--report-trx", "--hangdump --hangdump-timeout 5m":
+            w.write("C/C.csproj", project.replace("<Nullable>", f"<TestingPlatformCommandLineArguments>{option}</TestingPlatformCommandLineArguments><Nullable>"))
+            expect([names(w.test("C/C.csproj").executed) for _ in range(2)], [["C"], []], f"{option} in the project")
+
+
+@scenario("E06", platforms=["mtp"])
+def reports_of_failed_skipped_and_missing_tests(tools, sdk, platform):
+    with Case(tools, sdk, platform) as w:
+        w.project("A").project("S", "nunit", skipped=True).project("E", "mstest", empty=True).solution("All", "A", "S")
+        with_extensions(w)
+        w.commit()
+        for runner in w.test, w.wrapped:
+            result = runner("All.slnx", "--report-trx", env={"NOTARO_FORCE": "true"})
+            expect((result.exit_code, len(w.leaves())), (0, 1), "only the project without skipped tests has evidence", result)
+            if runner == w.wrapped:
+                expect_reason(result, "S", "dotnet.tests.skipped", "1 test was skipped")
+            failed = runner("All.slnx", "--report-trx", env={"PROBE_A": "fail", "NOTARO_FORCE": "true"})
+            expect((failed.exit_code != 0, w.leaves()), (True, []), "a failure invalidates", failed)
+            empty = runner("E/E.csproj", "--report-trx")
+            expect((empty.exit_code != 0, w.leaves()), (True, []), "no tests", empty)
+            if runner == w.wrapped:
+                expect((parts(failed)["A"][:2], parts(empty)["E"][0], reasons(empty)), (("failed", "invalidated"), "noTests", {}), "the report", empty)
+
+
+# Runs in the module that the launcher starts, after the extension of Notaro was added, and replaces what was reported there.
+GARBLED = """using System; using System.IO; using System.Linq;
+public static class Garbled { public static void AddExtensions(Microsoft.Testing.Platform.Builder.ITestApplicationBuilder builder, string[] arguments) {
+  if (Environment.GetEnvironmentVariable("PROBE_GARBLED") is { } text && Environment.GetEnvironmentVariable("NOTARO_MTP_RESULT") is { } path && !arguments.Contains("--internal-testhostcontroller-pid"))
+    AppDomain.CurrentDomain.ProcessExit += (_, _) => File.WriteAllText(path, text); } }
+"""
+
+
+@scenario("E08", platforms=["mtp"])
+def results_without_a_trustworthy_source(tools, sdk, platform):
+    with Case(tools, sdk, platform) as w:
+        w.project("A", "mstest").project("B", "nunit").solution("All", "A", "B")
+        with_extensions(w)
+        w.write("A/Garbled.cs", GARBLED)
+        # In this file, it comes after the packages and thus after Notaro.
+        targets = (w.root / "Directory.Build.targets").read_text()
+        w.write("Directory.Build.targets", targets.replace("</Project>", """<ItemGroup Condition="'$(MSBuildProjectName)' == 'A'"><TestingPlatformBuilderHook Include="5B0C3A55-2C0D-4D53-9E0B-3A1F2A8B7C11"><DisplayName>Garbled</DisplayName><TypeFullName>Garbled</TypeFullName></TestingPlatformBuilderHook></ItemGroup></Project>"""))
+        w.commit()
+        seed = w.test("All.slnx", "--report-trx")
+        expect((seed.exit_code, len(w.leaves())), (0, 2), "the start", seed)
+        of_a = lambda: {v: r for v, r in w.evidence().items() if "/A.csproj" in v}
+        before = of_a()
+        unavailable, aborted = "dotnet.result.unavailable", "dotnet.run.aborted"
+        cases = [(option, environment, code) for option in ([], ["--report-trx"]) for environment, code in [
+            ({"PROBE_A": "crash"}, aborted), ({"PROBE_A": "kill"}, aborted),
+            ({"PROBE_A": "exit0"}, aborted if option else unavailable), ({"PROBE_A": "nested-only"}, aborted if option else unavailable),
+            *[({"PROBE_GARBLED": text}, unavailable) for text in ("", '{"passed":"2","failed":0,"skipped":0,"aborted":false}')]]]
+        for option, environment, code in cases:
+            for runner in w.test, w.wrapped:
+                context = f"{runner.__name__} {option} {environment}"
+                result = runner("All.slnx", *option, env=environment | {"NOTARO_FORCE": "true"})
+                expect((of_a(), "A" in names(result.executed)), (before, True), f"{context}: executed, and the evidence is untouched", result)
+                expect(result.exit_code != 0, "PROBE_A" in environment, f"{context}: the outcome of the platform", result)
+                if runner == w.test:
+                    expect(("could not observe the results" if code == unavailable else "did not finish its run normally") in result.output, True, f"{context}: the reason is shown", result)
+                else:
+                    expect(parts(result)["A"][:2], ("aborted", "notAttempted"), f"{context}: the report", result)
+                    expect_reason(result, "A", code, context=context)
+        for option in [], ["--report-trx"]:
+            nested = w.wrapped("All.slnx", *option, env={"PROBE_A": "nested", "NOTARO_FORCE": "true"})
+            counts = [record["data"] for records in of_a().values() for record in records]
+            expect((nested.exit_code, parts(nested)["A"][:2], counts), (0, ("succeeded", "created"), [{"passed": 2, "failed": 0, "skipped": 0}]), "a module that a test starts has a result of its own", nested)
+
+
+@scenario("E09", platforms=["mtp"])
+def retries_and_hang_dumps(tools, sdk, platform):
+    """They can change the verdict. Every attempt of a retry is a process of its own, and the last one alone does not tell what happened."""
+    with Case(tools, sdk, platform) as w:
+        w.project("A", "mstest").project("B", "nunit")
+        with_extensions(w)
+        w.commit()
+        for where in "command", "project":
+            if where == "project":
+                project = (w.root / "B/B.csproj").read_text()
+                w.write("B/B.csproj", project.replace("<Nullable>", "<TestingPlatformCommandLineArguments>--retry-failed-tests 2</TestingPlatformCommandLineArguments><Nullable>"))
+            count = len(w.leaves())
+            for runner in w.test, w.wrapped:
+                for environment in {}, {"PROBE_B": "fail"}:
+                    retried = runner("B/B.csproj", *(["--retry-failed-tests", "2"] if where == "command" else []), env=environment)
+                    expect((retried.exit_code != 0, retried.executed, len(w.leaves())), (bool(environment), {f"B@{w.framework}": 6 if environment else 2}, count), f"retry of the {where} {environment}", retried)
+                    if runner == w.wrapped:
+                        expect_reason(retried, "B", "dotnet.run.partial" if where == "command" else "dotnet.result.unavailable", "--retry-failed-tests", severity="info" if where == "command" else "warning")
+        hang = w.wrapped("A/A.csproj", "--hangdump", "--hangdump-type", "None", "--hangdump-timeout", "5s", env={"PROBE_A": "hang"})
+        expect((hang.exit_code != 0, parts(hang)["A"][1]), (True, "notAttempted"), "a timeout of the platform can turn a success into a failure", hang)
+        expect_reason(hang, "A", "dotnet.run.partial", "'--hangdump'", severity="info")
+
+
 @scenario("E08")
 def interrupted(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
-        w.project("A").project("B", "mstest").solution("All", "A", "B").commit()
+        w.project("A").project("B", "mstest").solution("All", "A", "B")
+        if platform == "mtp":
+            with_extensions(w)
+        w.commit()
         w.test("All.slnx")
         before = w.evidence()
-        for prefix in ([], [tools.notaro, "run", "--force", "--"]):
+        wrapper = [tools.notaro, "run", "--force", "--"]
+        for prefix, options in ([], []), (wrapper, []), *([([], ["--report-trx"]), (wrapper, ["--report-trx"])] if platform == "mtp" else []):
             environment = w.env | {"PROBE_A": "hang", "NOTARO_FORCE": "true"}
-            process = subprocess.Popen([str(c) for c in [*prefix, *w.test_command("All.slnx")]], cwd=w.root, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **system.SESSION)
+            process = subprocess.Popen([str(c) for c in [*prefix, *w.test_command("All.slnx", *options)]], cwd=w.root, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **system.SESSION)
             deadline = time.monotonic() + 90
             while not any(d.name.startswith("A@") for d in w.markers.iterdir()) and time.monotonic() < deadline:
                 time.sleep(0.1)
