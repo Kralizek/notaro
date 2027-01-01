@@ -525,7 +525,7 @@ def reports_do_not_prevent_evidence(tools, sdk, platform):
             expect("Notaro: No" in cold.output, False, f"{context}: there is nothing to explain", cold)
             if runner == w.wrapped:
                 expect(({p: parts(cold)[p][:2] for p in projects}, reasons(cold)), ({p: ("succeeded", "created") for p in projects}, {}), f"{context}: recorded", cold)
-            for options in trx, [], ["--report-trx", "--report-trx-filename", "other.trx"], ["--crashdump", "--crashdump-type", "Mini"]:
+            for options in trx, [], ["--report-trx", "--report-trx-filename=other.trx"], ["--crashdump", "--crashdump-type", "Mini"]:
                 warm = w.test(target, *options)
                 expect((warm.exit_code, warm.executed), (0, {}), f"{context}: reused with {options}", warm)
         w.write("Lib/Shared.cs", 'public static class Shared { public static string Value => "crash dump"; }\n')

@@ -126,12 +126,14 @@ namespace Notaro.MTP.Launcher
         {
             for (int i = 0; i < arguments.Length; i++)
             {
-                if (!s_neutral.TryGetValue(arguments[i], out int values))
+                // '--option value', '--option=value' and '--option:value' are the same.
+                int separator = arguments[i].AsSpan().IndexOfAny('=', ':');
+                if (!s_neutral.TryGetValue(separator < 0 ? arguments[i] : arguments[i][..separator], out int values) || (separator >= 0 && values == 0))
                 {
                     return arguments[i] is ['-' or '@', ..] ? arguments[i].Split('=', ':')[0] : "an argument for the test platform";
                 }
 
-                i += values;
+                i += separator < 0 ? values : 0;
             }
 
             return null;
