@@ -112,7 +112,7 @@ def urls_worktrees_and_namespaces(tools):
         w.notaro("publish")
         result.write_text("1")
         w.notaro("run", "--force", child=child)
-        w.git("remote", "set-url", "origin", f"file://{w.base}/origin.git")
+        w.git("remote", "set-url", "origin", (w.base / "origin.git").as_uri())
         expect((w.notaro("refresh").exit_code, w.notaro("verify", child=child).exit_code), (0, 1), "the unpublished failure survives another URL")
 
         w.git("worktree", "add", "-q", w.base / "tree", "-b", "tree")

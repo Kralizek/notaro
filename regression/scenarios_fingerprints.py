@@ -1,6 +1,7 @@
 """A01-A08: fingerprints, input providers and configuration."""
 import json, os, pathlib, sys
 
+import system
 from harness import CHILD, PROVIDERS, REPOSITORY, Shell, run
 from run import expect, generic, unit
 
@@ -250,7 +251,7 @@ def services_in_another_language(tools):
         rejected(w, "a service that ends at once")
 
 
-@generic("A03")
+@generic("A03", not_on={"windows": "files have no execute permission there"})
 def a_warm_hit_does_not_survive_a_lost_execute_permission(tools):
     with Shell(tools) as w:
         w.write("check.sh", f"#!/bin/sh\nexec {' '.join(CHILD)} exit 0\n")

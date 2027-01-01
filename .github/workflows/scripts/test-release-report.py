@@ -3,11 +3,11 @@
 import json, pathlib, subprocess, sys, tempfile, unittest
 
 root = pathlib.Path(__file__).resolve().parents[3]
-REQUIRED = [line.split() for line in (root / "regression/coverage.txt").read_text().splitlines()]
+REQUIRED = [line.split()[:4] for line in (root / "regression/coverage.txt").read_text().splitlines()]
 
 
 def report(change=lambda documents: None):
-    documents = [{"environment": {"architecture": a, "commit": "c0"}, "results": [{"scenario": i, "case": c, "sdk": None if s == "-" else s, "platform": None if p == "-" else p, "passed": True} for i, c, s, p in REQUIRED]} for a in ("x86_64", "aarch64")]
+    documents = [{"environment": {"system": "linux", "architecture": a, "commit": "c0"}, "results": [{"scenario": i, "case": c, "sdk": None if s == "-" else s, "platform": None if p == "-" else p, "passed": True} for i, c, s, p in REQUIRED]} for a in ("x64", "arm64")]
     change(documents)
     with tempfile.TemporaryDirectory() as folder:
         for i, document in enumerate(documents):

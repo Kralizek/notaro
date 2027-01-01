@@ -1,5 +1,13 @@
 """A JSON/stdio provider that shares no code with Notaro: an input, or a store that keeps one linear history in a file."""
-import contextlib, fcntl, json, os, pathlib, sys
+import contextlib, json, os, pathlib, sys
+
+if os.name == "nt":
+    import msvcrt
+    lock = lambda f: msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+    unlock = lambda f: (f.flush(), f.seek(0), msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1))
+else:
+    import fcntl
+    lock, unlock = lambda f: fcntl.flock(f, fcntl.LOCK_EX), lambda f: None
 
 mode, *rest = sys.argv[1:]
 request = json.load(sys.stdin)
@@ -15,11 +23,11 @@ def answer(**properties):
 def state(path):
     """A record and a counter per fingerprint. A writer that has not seen the latest counter does not get its record in."""
     with open(path, "a+") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
         f.seek(0)
+        lock(f)
         content = json.loads(f.read() or "{}")
         yield content
-        f.seek(0), f.truncate(), f.write(json.dumps(content))
+        f.seek(0), f.truncate(), f.write(json.dumps(content)), unlock(f)
 
 
 if mode == "store":

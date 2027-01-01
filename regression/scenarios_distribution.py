@@ -2,7 +2,7 @@
 import json, re
 
 import harness
-from harness import REPOSITORY, Shell, run
+from harness import EXECUTABLE, REPOSITORY, Shell, run
 from run import expect, generic
 
 GLIBC, OLDEST_GLIBC, MUSL = "debian:12-slim", "almalinux:9", "alpine:3.22"
@@ -55,7 +55,7 @@ def command_line_of_the_executable(tools):
 @generic("F02")
 def contents(tools):
     names = set(run(["tar", "-tzf", tools.archive], REPOSITORY, check=True).stdout.split())
-    expect(names, {"notaro", "LICENSE"}, "archive")
+    expect(names, {EXECUTABLE, "LICENSE"}, "archive")
     for package in ("Build", "VSTest", "MTP"):
         file = tools.feed / f"Notaro.{package}.{harness.VERSION}.nupkg"
         entries = run(["unzip", "-Z1", file], REPOSITORY, check=True).stdout.split()
