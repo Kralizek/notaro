@@ -92,6 +92,19 @@ internal static partial class DurableFile
         return true;
     }
 
+    /// <summary>
+    /// Flushes one more file after all moves. Windows cannot flush a folder, but NTFS logs changes in order, so this also writes
+    /// the earlier moves, as the flush of each next file does when files are replaced one by one.
+    /// </summary>
+    /// <param name="directory">On the same volume, for a temporary file.</param>
+    public static void FlushMoves(string directory)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            WriteNew([(Path.Combine(directory, "moved"), [0])], CancellationToken.None);
+        }
+    }
+
     public static async Task DeleteDirectoryAsync(string path, CancellationToken cancellationToken)
     {
         if (Directory.Exists(path))

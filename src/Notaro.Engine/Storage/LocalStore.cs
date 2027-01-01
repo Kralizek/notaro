@@ -120,6 +120,7 @@ internal class LocalStore(string directory, string storeId) : IValidationStore
                 _ = await UpdateAsync(envelope.Fingerprint, local => (StoreEnvelope.Join(local, envelope), true), token).ConfigureAwait(false);
             }
         }).ConfigureAwait(false);
+        DurableFile.FlushMoves(staging);
         await DurableFile.DeleteDirectoryAsync(staging, cancellationToken).ConfigureAwait(false);
     }
 
