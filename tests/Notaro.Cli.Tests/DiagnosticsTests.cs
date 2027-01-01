@@ -78,7 +78,7 @@ public sealed class DiagnosticsTests : IDisposable
         Assert.That(result.ExitCode, Is.Zero);
         Assert.That(told[0].Message, Is.EqualTo("[red]a[/]bc de f"));
         Assert.That(told[1..4].Select(static t => (t.Code, t.Severity)), Is.EqualTo(new[] { ("x.severity", "warning"), ("x.severity", "warning"), ("integration.diagnostic", "info") }));
-        Assert.That(told[4].Message, Is.EqualTo(new string('x', 1000) + "…"));
+        Assert.That(told[4].Message, Is.EqualTo(new string('x', 1000) + "..."));
         Assert.That(told[5].Message, Is.Empty);
         Assert.That(told.Count(static t => t.Code == "x.many"), Is.EqualTo(20));
         Assert.That(told.Count(static t => t is { Code: "integration.diagnostics-dropped", Part: "a" }), Is.EqualTo(1));

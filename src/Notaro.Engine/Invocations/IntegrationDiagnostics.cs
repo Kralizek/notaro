@@ -67,7 +67,7 @@ internal static partial class IntegrationDiagnostics
 
             if (clean.Length >= MessageLength)
             {
-                return clean.Append('…').ToString();
+                return clean.Append("...").ToString();
             }
         }
 
