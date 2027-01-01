@@ -8,9 +8,9 @@ python3 regression/run.py E --sdk 11.0.101     # by scenario prefix and SDK
 python3 regression/run.py C02 D --output r.json
 ```
 
-It needs Python 3.11, Git, Deno, both .NET SDKs that `harness.py` pins, and Linux. `--tools FOLDER` keeps the built packages for the next run. Use a new folder after every change: MSBuild servers keep loaded assemblies.
+It needs Python 3.11, Git, Deno, both .NET SDKs that `harness.py` pins, Docker, and Linux. `--tools FOLDER` keeps the built packages for the next run. Use a new folder after every change: MSBuild servers keep loaded assemblies.
 
-- `--artifacts FOLDER` tests existing files, for example those of a release candidate. F03 needs Docker.
+- `--artifacts FOLDER` tests existing files, for example those of a release candidate.
 - The result lists every case by scenario ID with commit, operating system, architecture and SDK, and names the scenarios that were not tested.
 - A test proves its execution with a marker file. No test report and no Notaro report is trusted for that.
 - `coverage.txt` lists every required case. A run fails if the registered cases differ from it, so a lost one cannot look like a success. After an intended change, run `run.py --write-coverage` and review the difference.

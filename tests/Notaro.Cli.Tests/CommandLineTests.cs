@@ -1,7 +1,10 @@
 using System.Text.Json;
 
+using Notaro.Cli.Commands;
 using Notaro.Cli.Presentation;
 using Notaro.Invocations;
+
+using Spectre.Console.Cli;
 
 namespace Notaro.Cli.Tests;
 
@@ -99,6 +102,16 @@ public sealed class CommandLineTests
         static string[] Describe(JsonElement root) => [.. root.GetProperty("commands").EnumerateArray().Select(static c => c.GetProperty("name").GetString() + ": "
             + string.Join(' ', (c.TryGetProperty("options", out JsonElement options) ? options.EnumerateArray() : default)
                 .Select(static o => o.GetProperty("name").GetString() + (o.TryGetProperty("arguments", out JsonElement a) ? "=" + a[0].GetProperty("name").GetString() : "")).Order(StringComparer.Ordinal)))];
+    }
+
+    /// <summary>For other types, the framework needs converters or generic types that are missing in the published executable.</summary>
+    [Test]
+    public void Options_have_types_that_work_without_runtime_code_generation()
+    {
+        Type[] options = [.. typeof(OperationSettings).Assembly.GetTypes().Where(static t => t.IsAssignableTo(typeof(CommandSettings)))
+            .SelectMany(static t => t.GetProperties()).Where(static p => p.IsDefined(typeof(CommandOptionAttribute), true) || p.IsDefined(typeof(CommandArgumentAttribute), true))
+            .Select(static p => p.PropertyType).Distinct()];
+        Assert.That(options, Is.EquivalentTo(new[] { typeof(string), typeof(bool) }));
     }
 
     [Test]

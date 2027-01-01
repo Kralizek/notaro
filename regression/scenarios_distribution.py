@@ -5,7 +5,7 @@ import harness
 from harness import REPOSITORY, Shell, run
 from run import expect, generic
 
-GLIBC, MUSL = "debian:12-slim", "alpine:3.22"
+GLIBC, OLDEST_GLIBC, MUSL = "debian:12-slim", "almalinux:9", "alpine:3.22"
 
 
 def container(image, script, *mounts, network="none", env=()):
@@ -32,6 +32,24 @@ wc -l < /work/marker; cat /work/second""", executable, network="bridge")
     expect(r.returncode, 0, "with OpenSSL", r.stdout + r.stderr)
     executions, *report = r.stdout.splitlines()
     expect((executions.strip(), json.loads("\n".join(report))["validation"]["execution"]), ("1", "reused"), "one execution, then reuse", r.stdout)
+
+
+@generic("F02")
+def command_line_of_the_executable(tools):
+    """The executable is compiled ahead of time, and its command framework uses reflection. Unit tests run other code."""
+    r = container(OLDEST_GLIBC, "notaro --version", (tools.notaro, "/usr/local/bin/notaro"))
+    expect((r.returncode, r.stdout.strip()), (0, harness.VERSION), "with the oldest supported glibc, 2.34", r.stderr)
+    contract = json.loads((REPOSITORY / "protocols/opencli/notaro.json").read_text())
+    values = {"FILE": "file", "DIRECTORY": ".", "NAME": "name", "FORMAT": "json", "POLICY": "required"}
+    with Shell(tools) as w:
+        for command in (c for c in contract["commands"] if c["name"] != "help"):
+            name, options = command["name"], command.get("options", [])
+            help_text = run([tools.notaro, name, "--help"], w.root, w.env)
+            expect((help_text.returncode, [o["name"] for o in options if o["name"] not in help_text.stdout]), (0, []), f"help of {name}", help_text.stdout + help_text.stderr)
+            # Every option is accepted: with all of them, only the unknown one at the end is an error.
+            given = [a for o in options for a in [o["name"], *(values[v["name"]] for v in o.get("arguments", []))]]
+            r = run([tools.notaro, name, *given, "--unknown"], w.root, w.env)
+            expect((r.returncode, "Unknown option '--unknown'" in (r.stdout + r.stderr).replace("\\u0027", "'")), (2, True), f"options of {name}", r.stdout + r.stderr)
 
 
 @generic("F02")

@@ -13,4 +13,4 @@ Installs the `notaro` command in a Dev Container, from a GitHub release and afte
 | `version` | The version of the feature | An exact released version, without `v` |
 | `sha256` | Checksums of the release | Expected SHA-256 of the archive for this architecture |
 
-It supports x64 and arm64 images with glibc. In Debian and Ubuntu images it also installs `curl`, `ca-certificates` and `openssl` if they are missing; other images must provide them. It adds no configuration, hooks or credentials, and never runs or publishes anything.
+It supports x64 and arm64 images with glibc 2.34 or later, such as Ubuntu 22.04 and Debian 12. In Debian and Ubuntu images it also installs `curl`, `ca-certificates` and `openssl` if they are missing; other images must provide them. It adds no configuration, hooks or credentials, and never runs or publishes anything.

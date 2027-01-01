@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 
 using Notaro.Cli.Commands;
@@ -52,6 +53,7 @@ internal sealed class CliApplication(TextWriter output, TextWriter error, Signal
         }
     }
 
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The framework creates generic types only for branches, lookups and flags with values. Notaro has none, and NUnit checks that.")]
     internal CommandApp Create(Terminal terminal, ImmutableArray<string>? command)
     {
         var app = new CommandApp();

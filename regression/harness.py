@@ -69,7 +69,7 @@ class Tools:
 
     def prepare(self):
         if not self.archive.exists():
-            run(["bash", ".github/workflows/scripts/package.sh", VERSION, self.feed, RUNTIME], REPOSITORY, check=True, timeout=600)
+            run(["bash", ".github/workflows/scripts/package.sh", VERSION, self.feed], REPOSITORY, check=True, timeout=600)
         run(["sha256sum", "--check", "--strict", "--ignore-missing", "SHA256SUMS"], self.feed, check=True)
         self.notaro.parent.mkdir(parents=True, exist_ok=True)
         run(["tar", "-xzf", self.archive, "-C", self.notaro.parent, "notaro"], REPOSITORY, check=True)

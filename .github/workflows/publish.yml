@@ -34,16 +34,15 @@ env:
   DOTNET_NOLOGO: 1
 
 jobs:
-  package:
-    name: Build the release files
+  version:
+    name: Calculate the version
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
+      base-version: ${{ steps.version.outputs['base-version'] }}
       tag: ${{ steps.version.outputs.tag }}
       release-notes-start-tag: ${{ steps.version.outputs['release-notes-start-tag'] }}
-      artifact-id: ${{ steps.upload.outputs.artifact-id }}
-      checksums-sha256: ${{ steps.checksums.outputs.sha256 }}
     steps:
       - name: Require the default branch
         if: github.ref != 'refs/heads/master'
@@ -61,14 +60,55 @@ jobs:
           bump: ${{ inputs.bump }}
           channel: ${{ inputs.release_channel != 'stable' && inputs.release_channel || '' }}
           minimum-version: 0.1.0
+
+  # An executable is linked on a machine of its own architecture. The image decides the oldest supported glibc, which is
+  # documented: see docs/executable-size.md before changing it here or in the job 'package'.
+  executable:
+    name: Build the arm64 executable
+    needs: version
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bash .github/workflows/scripts/executable.sh "$VERSION" archives
+      - uses: actions/upload-artifact@v7
+        with:
+          name: executable arm64
+          path: archives
+          if-no-files-found: error
+
+  package:
+    name: Build the release files
+    needs: [version, executable]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      version: ${{ needs.version.outputs.version }}
+      tag: ${{ needs.version.outputs.tag }}
+      release-notes-start-tag: ${{ needs.version.outputs['release-notes-start-tag'] }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      checksums-sha256: ${{ steps.checksums.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
       # A stable release needs its own section. A prerelease may use the one of its base version or 'Unreleased'.
       - name: Extract the changelog
         id: changelog
         uses: Kralizek/github-actions/actions/extract-changelog-section@v0.8
         with:
-          version: ${{ steps.version.outputs.version }}
+          version: ${{ needs.version.outputs.version }}
           fallback-versions: |
-            ${{ inputs.release_channel != 'stable' && steps.version.outputs['base-version'] || '' }}
+            ${{ inputs.release_channel != 'stable' && needs.version.outputs['base-version'] || '' }}
             ${{ inputs.release_channel != 'stable' && 'Unreleased' || '' }}
           required: ${{ inputs.release_channel == 'stable' }}
           title: '## Changelog'
@@ -82,10 +122,14 @@ jobs:
           python3 protocols/tools/verify-vectors.py
           dotnet build --warnaserror
           dotnet test --no-build -m:1 -p:TestTfmsInParallel=false
-      - name: Build the packages and executables
+      - uses: actions/download-artifact@v7
+        with:
+          name: executable arm64
+          path: archives
+      - name: Build the packages and the x64 executable
         env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: bash .github/workflows/scripts/package.sh "$VERSION" artifacts
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bash .github/workflows/scripts/package.sh "$VERSION" artifacts archives/*.tar.gz
       - name: Record the checksums
         id: checksums
         env:
