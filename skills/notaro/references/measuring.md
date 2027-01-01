@@ -45,13 +45,14 @@ Do this before the long replay: a replay in order does not find these cases, and
 
 - **Outputs of a skipped command.** Take a commit A whose tests fail and a later B that fixes them. Without such a pair, take two commits with different tests. Run only the build with Notaro on A, then on B, and return to A: the build is reused, but the outputs are those of B. A `notaro run -- dotnet test --no-build` now tests B and records evidence for A. This shows only if A has no evidence for its tests yet. The same can happen with every pair of commands of which one reads what the other wrote.
 - **No outputs at all.** In a checkout without build outputs, as in CI with shared evidence, the build is reused and `--no-build` fails. Once published, this false failure also cancels a success that another clone recorded for the same command and content without knowing of it.
-- **Environment and skipped tests.** Look for variables and installed tools that the tests read. Run with Notaro in one situation, then in the other, and compare. Without the packages, a command with skipped tests that exits with 0 counts as a success. The packages prevent only that: if a tool is installed on the developer's machine, the test **passes** there, and CI without the tool reuses the success. They also do not notice [variables that MSBuild reads](dotnet.md#set-up).
+- **Environment and skipped tests.** Look for variables and installed tools that the tests read. Run with Notaro in one situation, then in the other, and compare. Without the packages, a command with skipped tests that exits with 0 counts as a success. The packages prevent only that: if a tool is installed on the developer's machine, the test **passes** there, and CI without the tool reuses the success. A skipped command also does not notice [variables that MSBuild reads](configuration.md#reuse-of-whole-commands): after a success in Debug, try `Configuration=Release notaro run -- dotnet test`, then declare the variable and try again, also with another spelling of the name.
+- **Another system or SDK.** Neither counts unless it is [declared](configuration.md#inputs). If developers and CI use different operating systems or architectures, run the checks on both **before** you share evidence between them, and look for tests that are skipped, or differ, on one of them. If you find one, add the `platform` input. Try another SDK with the whole command as well.
 - **Ignored files.** They are not inputs. Change or delete one that the command reads, for example below `obj/`.
 - **A real failure.** It must never be reused, and with the packages the projects that passed must keep their evidence.
 
 A possible false success comes first in the report, whatever the savings are. Name the remedy and try it: declare the [input](configuration.md#inputs), use the packages, wrap build and tests as one command, or do not use Notaro for that command.
 
-An input that always differs between the developer and CI, such as the variable `CI`, makes the result correct but prevents **every** handoff. Prefer the packages if they solve the case, or let developers set the same value. Rehearse the handoff again after every new input.
+An input that always differs between the developer and CI, such as the variable `CI`, makes the result correct but prevents **every** handoff. Declare only variables that change the result, not those that describe the job. Prefer the packages if they solve the case, or let developers set the same value. Unset and empty are different values. Rehearse the handoff again after every new input.
 
 ### Changing external data
 
@@ -84,15 +85,26 @@ Repeat it for a few commits, and for the situations that occur here. The table d
 | CI tests the merge, and the target has not moved | Hit |
 | CI tests the merge, and the target has moved, even by documentation | Miss |
 | An untracked file, or a change that was not committed, existed during the local run | Miss: other content was tested |
-| The developer ran Debug, CI runs Release | Miss with the packages. Without them, different arguments miss, but a variable is not noticed |
-| Another operating system, architecture or, with the packages, SDK version | Miss. If the rehearsal cannot show it, report it as not tested |
+| The developer ran Debug, CI runs Release | Miss if it is an argument (`-c Release`) or a declared variable. An **undeclared variable is a false hit** for `notaro run`. Only a plain `dotnet test` with the packages notices `Configuration` by itself |
+| Another operating system or architecture, `platform` not declared | Hit, if the files are the same byte for byte and all other inputs are equal. Correct only if the checks are portable. If the rehearsal cannot show it, report it as not tested |
+| The same, `platform` declared | Miss |
+| Another SDK version | `notaro run`: a **false hit**, unless the SDK is declared or pinned in `global.json`. Plain `dotnet test` with the packages: miss |
+| The developer used only plain `dotnet test`, CI uses `notaro run -- dotnet test` | Partial: CI starts the command and builds, and reuses each project |
 | The local run failed or skipped tests | Miss with the packages. Without them, skipped tests count as a success |
 
 For a wrapped command, the arguments must be the same in both places; an additional logger is another command. With the packages, loggers make no difference, but `--no-build` in CI prevents all reuse. A miss that only comes from a difference between the local and the CI command is the cheapest improvement: recommend one command for both.
 
-**What counts as a hit:** for a wrapped command, `validation.execution` is `reused`. With the packages, every project in `validation.parts[]` is `reused`, while the command itself is `succeeded`, and `notaro verify` can exit with 1. Write reports outside the repository: a file that the shell creates there is a new input.
+**Three results, count them separately:**
 
-With the packages, CI still restores and builds, and skips only the tests. If later steps need build outputs, keep the build. If CI builds with `-warnaserror`, try `dotnet test -warnaserror` in CI: it used the evidence of a plain local `dotnet test`, and in a clean checkout warnings still failed the job.
+| Result | In the report of `notaro run` | What was saved |
+| --- | --- | --- |
+| Whole command reused | `validation.execution` is `reused`, there is no `childExitCode`; the parts are `verified` and `notStarted` | Everything, also the build. No outputs and no reports exist afterwards |
+| Projects reused | `validation.execution` is `succeeded`, some or all `validation.parts[]` are `reused` | Only the tests of these projects |
+| Real execution | No part is `reused` | Nothing |
+
+Write reports outside the repository: a file that the shell creates there is a new input.
+
+If later steps need build outputs, a whole-command hit breaks them: a clean checkout has none. Try it, and keep a separate build step without Notaro, or a plain `dotnet test`, which always builds. If CI builds with `-warnaserror`, use the same argument locally: `notaro run -- dotnet test -warnaserror` is another command than the one without it, so it starts and builds, and reuses only the projects.
 
 Accepting a local run means trusting the machine and the person: evidence is not signed. Whether CI may skip a required check on that basis is the **user's decision**, never yours. Present the [trust rules](ci.md#trust) with the numbers, and the option to run everything with `--force` at chosen points, such as before a release.
 
@@ -120,8 +132,8 @@ Only for `dotnet test`. Use another clone with an empty store.
 
 1. On the oldest commit of the sample, make one commit that only adds the packages and the solution hook ([set up](dotnet.md#set-up)). With central package management, put the version in an `ItemGroup` of its own: beside other versions, later updates conflict.
 2. Rebase the later commits on it, locally, with `git rebase --rebase-merges`: without the option, merge commits are lost. Keep a list of original and new commits, and check with `git diff ORIGINAL NEW` that every pair differs only by the instrumentation.
-3. For each commit, run plain `dotnet test` twice, then `notaro run --integration required --format json -- dotnet test`. On some commits, start with `notaro run`, so that it also meets new content. Do not use `--no-build`: it never gives evidence here. If CI uses it, adopting the packages changes that command; say so in the recommendation, and use the new command for the control too.
-4. Compare the passed, failed and skipped tests **per project** with the control. Count hits in `validation.parts[]`: the command itself starts, so its own `execution` is `succeeded` even if every project was reused. Reused projects print no counts; the report has the original ones in `attestation.data` of the part. On a few commits, watch the `testhost` processes to see which projects really ran.
+3. For each commit, run plain `dotnet test` twice, then `notaro run --integration required --format json -- dotnet test` twice: the first starts and reuses the projects, the second is skipped as a whole. On some commits, start with `notaro run`, so that it also meets new content. Do not use `--no-build`: it never gives evidence here. If CI uses it, adopting the packages changes that command; say so in the recommendation, and use the new command for the control too.
+4. Compare the passed, failed and skipped tests **per project** with the control. Count whole commands, projects and real executions [separately](#4-rehearse-the-handoff). Reused projects print no counts; the report has the original ones in `attestation.data` of the part. On a few commits, watch the `testhost` processes to see which projects really ran.
 5. Produce a mixed run: with a new fingerprint, test one project, then the solution. An untracked file that is not ignored gives a new fingerprint without touching the code.
 6. Return to earlier commits here as well.
 
@@ -135,12 +147,12 @@ Only now, on one representative commit. The replay itself is no measurement if a
 - Compare equal states: an incremental build with an incremental build, and a clean one with a clean one. Developers usually have the first, CI the second. Restore dependencies before.
 - Clean runs: use a new path for every clone, and set `MSBUILDDISABLENODEREUSE=1` and `UseSharedCompilation=false` on both sides. Compiler servers that survive from an earlier run can otherwise mix fast and slow times.
 - Measure the **whole CI job** too, in new clones: as it is today, and as proposed with a hit and with a miss. These numbers decide, because the proposed job may build differently. From them, give the hit rate at which it pays: `cost of a miss / (cost of a miss + saving of a hit)`, both against today. This is a threshold, not a forecast.
-- Measure the direct command, a cold miss, a hit, and `verify`. With the packages, also a mixed run, and the build alone with and without them.
+- Measure the direct command, a cold miss, a hit, and `verify`. With the packages, a hit of the whole command, a run that starts but reuses every project (plain `dotnet test`, or the first `notaro run` after it), a mixed run, and the build alone with and without them.
 - A **cold miss** has no evidence for its inputs: what the first run of new content costs. Produce a new one for every repetition, with an untracked file that is not ignored and changes each time. Confirm it in the report: `verification` is `missing` and `evidence` is `created`.
 - A **forced run** (`run --force`, or `NOTARO_FORCE=true dotnet test`) executes although evidence exists and does not look for it (`notEvaluated`). It is what a deliberate real run costs. Never report it as a miss or count it in a hit rate. If you measure it, give it its own row, even if the times are similar.
 - The overhead is the cold miss minus the direct command, in the same state.
-- A hit with the packages still builds. A hit without them does not, but also leaves no outputs. Do not compare the two as if they did the same.
-- If the direct command is faster than `notaro verify`, one run is enough: wrapping it cannot gain. With the packages, the lower limit is the build, not `verify`.
+- A hit of the whole command does not build and leaves no outputs. Reused projects still cost the build. Do not compare the two as if they did the same.
+- If the direct command is faster than `notaro verify`, one run is enough: wrapping it cannot gain. If the command has to start, the lower limit is the build, not `verify`.
 - CPU time does not include containers and may miss compiler servers.
 
 ## 8. Report
@@ -149,6 +161,8 @@ State what was run, then give correctness, hits and time separately:
 
 - agreement with the control, as "N of M", and every false success or failure;
 - the handoff: each situation from section 4, hit or miss, the time of the whole CI job today, with a hit and with a miss, and the hit rate at which it pays;
+- whole-command hits, runs with only projects reused, and forced runs, each in its own row;
+- which systems, SDKs and variables were compared, and which were not;
 - other hits: repeat, return, same content in another commit;
 - median and range for each command: direct, cold miss, hit, and forced in a row of its own if measured;
 - what was skipped, changed or not tested, including differences from CI;
@@ -162,7 +176,9 @@ State what was run, then give correctness, hits and time separately:
 | `dotnet test` of a solution | Prefer the packages |
 | Correct, but the slowest project is never eligible | No gain yet. Name what has to change first |
 | One command needs the outputs of another | Wrap them as one, or do not use Notaro for them |
-| Depends on something that is not an input | Declare it first, then measure again |
+| Depends on something that is not an input, such as a variable, the SDK or the system | Declare it first, then measure again |
+| Developers and CI use different systems | Share only checks that were shown to behave the same on both. Otherwise declare `platform` |
+| A later step needs the build of a skipped command | A separate build step without Notaro |
 | Checks external data that changes, such as advisories | A separate step without Notaro in every CI run, with auditing enabled |
 | Hits only if fewer files counted | A separate experiment. First find what the tests read outside their own folder |
 

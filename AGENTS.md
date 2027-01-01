@@ -25,7 +25,12 @@ These are reminders; the linked documents define the exact semantics.
 - Only a definitive successful execution creates an attestation. There are no failure records;
   a definitive failure with consistent inputs invalidates. ([domain](docs/design/domain.md))
 - A composition is structure, never positive evidence. Verify every constituent; a disabled
-  part prevents full verification. ([records](docs/design/records.md))
+  part prevents full verification. ([records](docs/design/records.md)) When all are verified, the
+  whole command is skipped, without an opt-in. ([configuration](docs/design/configuration.md))
+- The configured inputs are the whole contract of equivalence. Presets contain the source alone.
+  Never add the platform, a variable or a tool version implicitly, and give the engine no knowledge
+  of .NET variables: document what a skipped command cannot notice, and the input that declares it.
+  ([inputs](docs/design/input-providers.md))
 - Store state is an event set. Joins union events, never delete them, and never revive a record
   that has not observed an invalidation. No last-writer-wins. ([store state](docs/design/store-state.md))
 - Evidence lives in local files, one envelope per fingerprint. Git is only the transport, used
@@ -88,6 +93,8 @@ python3 regression/run.py                                  # acceptance scenario
   concurrency and native wiring.
 - The regression harness may use any suitable runtime (Python, Deno, shell). Its fixtures are
   real NUnit, xUnit and MSTest projects, across VSTest, MTP and SDKs 10 and 11.
+- Evidence crosses systems. What enters a fingerprint or an identity must be the same on all of them;
+  the handoff jobs of `regression.yml` prove it with real executables.
 - Spike PRs [#5](https://github.com/Kralizek/notaro/pull/5) and
   [#6](https://github.com/Kralizek/notaro/pull/6) are evidence. Reimplement their cases; keep
   their branches and never merge their code.
