@@ -47,7 +47,7 @@ internal static class DotnetDiagnostics
 
     public static Diagnostic Entry(string reason) => NoEvidence(EntryUnproven, reason);
 
-    public static Diagnostic Failure(Exception exception) => NoEvidence(PreparationFailed, exception.Message.TrimEnd('.'));
+    public static Diagnostic Failure(Exception exception) => new(PreparationFailed, DiagnosticSeverity.Warning, IntegrationDiagnostics.Clean($"No evidence is used or recorded: {exception.Message}"));
 
     /// <param name="reason">The name of an option or property, or a description.</param>
     public static Diagnostic Partial(string reason)

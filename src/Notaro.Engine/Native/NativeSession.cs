@@ -119,7 +119,12 @@ internal sealed record NativeSession(string Entry, string StartupDirectory, Diag
     private static NativeSession Read(string text)
     {
         JsonElement json = CanonicalJson.Parse(Encoding.UTF8.GetBytes(text));
-        json.RequireVersion(Version, Code);
+        if (json.Required("version", Code) is not { ValueKind: JsonValueKind.Number } version || !version.TryGetInt32(out int number) || number != Version)
+        {
+            // Only these packages write it.
+            throw new NotaroException(Code, "The Notaro packages of this build have different versions. Use the same version for all of them.");
+        }
+
         return new NativeSession(json.RequiredString("entry", Code), json.RequiredString("startupDirectory", Code), ReadOptionalDiagnostic(json, "obstacle"), ReadOptionalDiagnostic(json, "planObstacle"),
             [.. json.RequiredArray("parts", Code).Select(ReadPart)]);
     }

@@ -1,7 +1,10 @@
+using System.Collections.Immutable;
+
 using Microsoft.Build.Framework;
 
 using Notaro.Configuration;
 using Notaro.Invocations;
+using Notaro.Native;
 
 using MSBuildTask = Microsoft.Build.Utilities.Task;
 
@@ -45,6 +48,21 @@ public abstract class NativeTask : MSBuildTask
         WorkspaceConfiguration configuration = InvocationDescriptor.FromEnvironment() is { } invocation
             ? ConfigurationResolver.Resolve(invocation.WorkingDirectory, invocation.ConfigurationPath, invocation.Root) : ConfigurationResolver.Resolve(StartupDirectory);
         return configuration.Inputs.Values.Any(static i => i.Kind == "environment");
+    }
+
+    /// <param name="unreadable">A session whose obstacle is that the real ones cannot be read, or null.</param>
+    private protected ImmutableArray<NativeSession> ReadSessions(string directory, out NativeSession? unreadable)
+    {
+        try
+        {
+            unreadable = null;
+            return NativeSession.ReadAll(directory);
+        }
+        catch (NotaroException e)
+        {
+            unreadable = new NativeSession("", StartupDirectory, DotnetDiagnostics.Failure(e), null, []);
+            return [];
+        }
     }
 
     private protected abstract Task RunAsync();

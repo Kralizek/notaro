@@ -36,7 +36,7 @@ public sealed class BeginVSTest : NativeTask
         }
 
         string directory = NativeSession.PathOf(CorrelationId.Length > 0 ? CorrelationId : Guid.NewGuid().ToString("N"));
-        NativeSession? session = NativeSession.ReadAll(directory).FirstOrDefault(s => s.Parts.IsEmpty || s.Find(test.Key) is not null);
+        NativeSession? session = ReadSessions(directory, out NativeSession? unreadable).FirstOrDefault(s => s.Parts.IsEmpty || s.Find(test.Key) is not null) ?? unreadable;
         SessionPart? declared = session?.Find(test.Key);
         Diagnostic? partial = test.GetPartialReason() is { } reason ? DotnetDiagnostics.Partial(reason) : null;
         Diagnostic? obstacle = session is not null ? session.Obstacle

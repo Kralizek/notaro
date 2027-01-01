@@ -139,9 +139,10 @@ public sealed partial class PrepareModule : NativeTask
             }
 
             string directory = NativeSession.CreateDirectory(TestRun.Find()), startup = PhysicalPath.Resolve(StartupDirectory);
+            NativeSession? unreadable = null;
             NativeSession[] entries = command.NoBuild ? []
-                : [.. NativeSession.ReadAll(directory).Where(s => PhysicalPath.Resolve(s.StartupDirectory) == startup && command.IsEntry(s.Entry, StartupDirectory))];
-            s_run = entries.Length == 1 ? (entries[0], directory, false) : (null, directory, entries.Length > 1);
+                : [.. ReadSessions(directory, out unreadable).Where(s => PhysicalPath.Resolve(s.StartupDirectory) == startup && command.IsEntry(s.Entry, StartupDirectory))];
+            s_run = unreadable is not null ? (unreadable, directory, false) : entries.Length == 1 ? (entries[0], directory, false) : (null, directory, entries.Length > 1);
             return s_run.Value;
         }
     }

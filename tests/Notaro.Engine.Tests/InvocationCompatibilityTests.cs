@@ -40,6 +40,21 @@ public sealed class InvocationCompatibilityTests
     }
 
     [Test]
+    public void A_session_of_another_version_names_the_cause()
+    {
+        string directory = Directory.CreateTempSubdirectory("notaro-session-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "session-old.json"), """{"version":1,"entry":"/a","startupDirectory":"/","obstacle":null,"planObstacle":null,"parts":[]}""");
+            Assert.That(() => NativeSession.ReadAll(directory), Throws.InstanceOf<NotaroException>().With.Message.Contains("Use the same version for all"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Test]
     public void A_session_keeps_why_an_observation_failed()
     {
         var part = new ValidationPart(new ValidationIdentity("test:a"), null, new PortablePath("a"), true);

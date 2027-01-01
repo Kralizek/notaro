@@ -55,7 +55,7 @@ These explain why a project has no evidence or was executed although it has some
 | `dotnet.entry.unproven` | Something else may have been built before the observation. Test a solution with the hook, or one project directly |
 | `dotnet.settings.changed` | A target of the build changes the test settings. Set them in the project file instead |
 | `dotnet.reuse.unsafe` | MTP with SDK 11 cannot skip single projects here: a project does not use Notaro, or `TESTINGPLATFORM_EXITCODE_IGNORE` is set |
-| `dotnet.preparation.failed` | The message contains the cause |
+| `dotnet.preparation.failed` | The message contains the cause, for example packages of different versions |
 | `dotnet.force.ignored` | A wrapped script sets `NOTARO_FORCE`. Set it for `notaro run` itself, or use `--force` |
 
 ## It was reused, but should not have been
