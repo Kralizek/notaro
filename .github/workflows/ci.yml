@@ -18,7 +18,23 @@ env:
   DOTNET_NOLOGO: 1
 
 jobs:
+  scope:
+    name: Classify CI scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: scope
+        run: python3 .github/workflows/scripts/ci-scope.py
+
   lint:
+    needs: scope
+    if: ${{ !cancelled() }}
     name: Format and contracts
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -27,17 +43,26 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - run: python3 .github/workflows/scripts/check-guidance.py
+      - run: python3 .github/workflows/scripts/test-ci-scope.py
       - uses: actions/setup-dotnet@v6
+        if: needs.scope.outputs.full != 'false'
         with:
           global-json-file: global.json
-      - run: dotnet format --verify-no-changes
-      - run: python3 protocols/tools/verify-vectors.py
-      - run: python3 .github/workflows/scripts/check-guidance.py
-      - run: python3 regression/test_run.py
-      - run: python3 .github/workflows/scripts/test-release-report.py
-      - run: shellcheck .github/workflows/scripts/*.sh features/notaro/install.sh
+      - if: needs.scope.outputs.full != 'false'
+        run: dotnet format --verify-no-changes
+      - if: needs.scope.outputs.full != 'false'
+        run: python3 protocols/tools/verify-vectors.py
+      - if: needs.scope.outputs.full != 'false'
+        run: python3 regression/test_run.py
+      - if: needs.scope.outputs.full != 'false'
+        run: python3 .github/workflows/scripts/test-release-report.py
+      - if: needs.scope.outputs.full != 'false'
+        run: shellcheck .github/workflows/scripts/*.sh features/notaro/install.sh
 
   test:
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.full != 'false') }}
     name: Build and test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
