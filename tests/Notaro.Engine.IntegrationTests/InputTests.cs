@@ -349,7 +349,7 @@ public sealed class InputTests : IDisposable
         Assert.That(directories.Distinct().Count(), Is.EqualTo(3));
 
         using var cancellation = new CancellationTokenSource(200);
-        var slow = new ExecutableInput("slow", ["sh", "-c", "sleep 30"], ProviderDirectory.Root, paths);
+        var slow = new ExecutableInput("slow", OperatingSystem.IsWindows() ? ["ping", "-n", "30", "127.0.0.1"] : ["sleep", "30"], ProviderDirectory.Root, paths);
         Assert.That(async () => await slow.GetContributionAsync(s_validation, new ValidationContext(PortablePath.Root), cancellation.Token), Throws.InstanceOf<OperationCanceledException>());
 
         Task<string> Run(string script, ProviderDirectory mode = ProviderDirectory.Root)

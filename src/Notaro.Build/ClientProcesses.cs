@@ -78,50 +78,75 @@ internal static partial class ClientProcesses
     private static partial class Windows
     {
         private const int HandleInformation = 51, CommandLineInformation = 60, QueryLimitedInformation = 0x1000;
-        private static readonly TimeSpan s_patience = TimeSpan.FromSeconds(2);
+        private static readonly TimeSpan s_patience = TimeSpan.FromMilliseconds(500);
 
         public static IEnumerable<int> FindPipeClients()
         {
-            List<int> clients = [];
             nint[] handles = GetHandles();
-            int next = 0;
-            while (next < handles.Length)
+            List<int> clients = [];
+            for (int next = 0; next < handles.Length;)
             {
                 // A question about a synchronous pipe waits until somebody has finished reading from it, maybe for ever. MSBuild's
                 // pipes are asynchronous, so a handle that does not answer is none of them, and the search continues behind it.
-                var thread = new Thread(() =>
-                {
-                    for (int i = Volatile.Read(ref next); i < handles.Length; i++)
-                    {
-                        Volatile.Write(ref next, i);
-                        if (GetClient(handles[i], out uint client))
-                        {
-                            lock (clients)
-                            {
-                                clients.Add((int)client);
-                            }
-                        }
-                    }
-
-                    Volatile.Write(ref next, handles.Length);
-                })
-                { IsBackground = true };
-                thread.Start();
-                int seen = -1;
-                while (!thread.Join(s_patience) && seen != Volatile.Read(ref next))
-                {
-                    seen = Volatile.Read(ref next);
-                }
-
-                if (Volatile.Read(ref next) < handles.Length)
-                {
-                    return [];
-                }
+                var search = new Search(handles, next);
+                next = search.Run();
+                clients.AddRange(search.Clients);
             }
 
-            lock (clients)
+            return clients;
+        }
+
+        private sealed class Search(nint[] handles, int start)
+        {
+            private readonly Lock _lock = new();
+            private readonly List<int> _clients = [];
+            private int _position = start;
+            private bool _abandoned;
+
+            public IReadOnlyList<int> Clients => _clients;
+
+            /// <returns>Where to continue. Afterwards, nothing changes the clients any more.</returns>
+            public int Run()
             {
-                return [.. clients];
+                var thread = new Thread(Examine) { IsBackground = true };
+                thread.Start();
+                for (int seen = -1; !thread.Join(s_patience);)
+                {
+                    lock (_lock)
+                    {
+                        if (_position == seen)
+                        {
+                            _abandoned = true;
+                            return _position + 1;
+                        }
+
+                        seen = _position;
+                    }
+                }
+
+                return handles.Length;
+            }
+
+            private void Examine()
+            {
+                for (int i = _position; i < handles.Length; i++)
+                {
+                    bool found = GetClient(handles[i], out uint client);
+                    lock (_lock)
+                    {
+                        if (_abandoned)
+                        {
+                            return;
+                        }
+
+                        if (found)
+                        {
+                            _clients.Add((int)client);
+                        }
+
+                        _position = i + 1;
+                    }
+                }
             }
         }
 
