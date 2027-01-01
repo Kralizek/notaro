@@ -53,5 +53,5 @@ actual=$(sha256sum "$temporary/$archive" | cut -d ' ' -f 1)
 tar --extract --gzip --file "$temporary/$archive" --directory "$temporary" notaro
 mkdir -p "$directory"
 install -m 755 "$temporary/notaro" "$directory/notaro"
-"$directory/notaro" --version > /dev/null || fail "the installed executable does not start."
+"$directory/notaro" --version > /dev/null || fail "the installed executable does not start. It needs glibc 2.34 or later."
 echo "Installed Notaro $version in $directory."

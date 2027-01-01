@@ -14,7 +14,7 @@ It prefers fresh work over false evidence: whatever it cannot prove runs normall
 
 ## Install
 
-The executable needs no .NET. It supports Linux x64 and arm64 with glibc and OpenSSL. Other platforms have not passed acceptance yet.
+The executable needs no .NET. It supports Linux x64 and arm64 with glibc 2.34 or later and OpenSSL, for example Ubuntu 22.04, Debian 12, RHEL 9 and everything newer. Other platforms have not passed acceptance yet.
 
 | Where | How |
 | --- | --- |

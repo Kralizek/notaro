@@ -5,7 +5,7 @@ import harness
 from harness import REPOSITORY, Shell, run
 from run import expect, generic
 
-GLIBC, OLDEST_GLIBC, MUSL = "debian:12-slim", "ubuntu:18.04", "alpine:3.22"
+GLIBC, OLDEST_GLIBC, MUSL = "debian:12-slim", "almalinux:9", "alpine:3.22"
 
 
 def container(image, script, *mounts, network="none", env=()):
@@ -38,7 +38,7 @@ wc -l < /work/marker; cat /work/second""", executable, network="bridge")
 def command_line_of_the_executable(tools):
     """The executable is compiled ahead of time, and its command framework uses reflection. Unit tests run other code."""
     r = container(OLDEST_GLIBC, "notaro --version", (tools.notaro, "/usr/local/bin/notaro"))
-    expect((r.returncode, r.stdout.strip()), (0, harness.VERSION), "with the oldest supported glibc, 2.27", r.stderr)
+    expect((r.returncode, r.stdout.strip()), (0, harness.VERSION), "with the oldest supported glibc, 2.34", r.stderr)
     contract = json.loads((REPOSITORY / "protocols/opencli/notaro.json").read_text())
     values = {"FILE": "file", "DIRECTORY": ".", "NAME": "name", "FORMAT": "json", "POLICY": "required"}
     with Shell(tools) as w:

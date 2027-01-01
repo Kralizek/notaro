@@ -4,7 +4,9 @@ Releases follow the conventions of [MinimalOpenAPI](https://github.com/Kralizek/
 
 ## What a release consists of
 
-All parts share one version. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first two locally. It needs Docker on x64: `publish-executable.sh` compiles the executables in the images that build .NET itself, pinned by digest, so that they run with glibc 2.27 whatever the build machine has.
+All parts share one version. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first two locally. It builds the executable for the architecture of the machine only. In the workflow, `executable.sh` builds the other one on a runner with arm64.
+
+The runner image that builds an executable decides the glibc that users need. A change of it must update the [documented requirement](executable-size.md#glibc).
 
 | Part | Destination |
 | --- | --- |

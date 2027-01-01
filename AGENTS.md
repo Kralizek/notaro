@@ -166,6 +166,12 @@ actionable finding with reasons and evidence:
 | Low | High | Fix opportunistically, or record a specific follow-up with rationale |
 | Low | Low | Fix if easy and worthwhile, or dismiss with an explicit reason |
 
+When reviewing, check every change of what builds the executable: the runner images and jobs in
+`publish.yml`, `executable.sh`, and the .NET SDK version. They decide the glibc that users need.
+Report it as High/High if the PR neither updates the
+[documented requirement](docs/executable-size.md#glibc) everywhere that section lists nor states,
+with the measured version, that it stays the same.
+
 - A later PR in the stack may carry the fix when rewriting a parent is costly; avoid needless
   rebases. Link the finding to the fixing PR or follow-up issue and explain the choice.
 - A High/High finding blocks until its fix is validated, wherever it lands. Dismissing, deferring

@@ -12,7 +12,7 @@ on host bind mounts without disabling Git's protection for other repositories.
 | Tool | Purpose |
 | --- | --- |
 | .NET SDK 11, 10 and 8 | CLI development, VSTest and Microsoft.Testing.Platform compatibility fixtures |
-| Clang, zlib development headers | Native AOT publishing without Docker, for experiments |
+| Clang, zlib development headers | Native AOT publishing of the executable |
 | Deno 2.9.10 | TypeScript external providers and test fixtures |
 | Node.js 24 and npm | JavaScript validators and npm test fixtures |
 | Python 3 | Regression and acceptance harnesses |

@@ -23,6 +23,17 @@ Linux x64, .NET SDK 11.0.101, medians of 15 alternating runs of `notaro run -- t
 ## Constraints
 
 - **Reflection.** `Spectre.Console.Cli` does not support trimming or ahead-of-time compilation officially. It and the `notaro` assembly are therefore kept whole, options are only `string` and `bool`, and the acceptance case `command_line_of_the_executable` uses every command and option of the published file. Look at this again when its version changes. Its warnings are the only accepted ones; all others fail the build.
-- **glibc.** A native executable needs at least the glibc it was linked with. `publish-executable.sh` links with 2.27, the minimum of .NET 11 and of the executables before. The same acceptance case starts the file in Ubuntu 18.04.
-- **Architectures.** The release job on x64 links both executables. Every scenario then runs on a machine of each architecture.
+- **Architectures.** Each executable is linked on a runner of its own architecture.
 - **Debug symbols** are in a separate file, which a release does not contain. Stack traces have method names, but no line numbers.
+
+## glibc
+
+The executables need **glibc 2.34 or later**: Ubuntu 22.04, Debian 12, RHEL 9 and newer versions. Before, when they contained the .NET runtime, it was 2.27. On an older system, the loader refuses to start them with an error such as `version 'GLIBC_2.34' not found`.
+
+A native executable requires what the image that links it provides. `executable.sh` runs on `ubuntu-24.04` and `ubuntu-24.04-arm` in `publish.yml`. Linking with the older glibc of the .NET build images would support more distributions, but needs Docker and several gigabytes of images, and was not considered worth it.
+
+Another image, also a new version behind the same label, can raise the requirement without any change of code. `command_line_of_the_executable` starts the file in AlmaLinux 9, which has glibc 2.34, and fails then. In that case, or to change the image on purpose:
+
+1. Read the requirement of both files: `objdump -T notaro | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1`.
+2. Decide whether losing distributions is acceptable.
+3. Update this section, `README.md`, `features/notaro/README.md`, `features/notaro/install.sh`, `docs/design/distribution.md`, the image in the acceptance case and `CHANGELOG.md` together.
