@@ -122,16 +122,23 @@ def unusual_entries(tools):
 @generic("A04")
 def platform_is_an_explicit_input(tools):
     with Shell(tools) as w:
-        w.write("source.txt", "one\n")
-        platform = {"source": {"kind": "git"}, "platform": {"kind": "platform"}}
-        with_preset = fingerprint(w, command=["true"])
-        w.configure()
-        (without,) = {fingerprint(w, command=["true"])}
-        w.configure(inputs=platform)
-        explicit = fingerprint(w, command=["true"])
-        expect(len({with_preset, without, explicit}), 3, "the platform counts exactly when it is configured")
+        def configured(**inputs):
+            path = w.base / "configuration/notaro.yaml"
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(json.dumps({"version": 1, "root": True, "inputs": inputs, "store": {"kind": "git"}}))
+            r = w.notaro("verify", "--config", path, "--root", w.root, command=["true"])
+            return r.report["validation"]["fingerprint"]
+
+        source, preset = {"kind": "git"}, fingerprint(w, command=["true"])
+        expect(configured(source=source), preset, "the preset consists of the repository alone")
+        explicit = configured(source=source, platform={"kind": "platform"})
+        expect(explicit == preset, False, "the platform counts exactly when it is configured")
+        outside = w.base / "outside"
+        outside.mkdir()
+        (outside / "file.txt").write_text("content", newline="\n")
+        files = fingerprint(w, command=["true"], cwd=outside)
         # Another job compares these between operating systems and architectures.
-        return {"withPlatform": explicit, "withoutPlatform": without}
+        return {"withPlatform": explicit, "repositoryPreset": preset, "filesystemPreset": files}
 
 
 unit("A04", "Notaro.Engine.Tests", "Selected_variables_match_the_golden_vectors", "An_exact_name_is_found_as_the_system_finds_it", "Values_that_cannot_be_told_apart_are_rejected_without_revealing_them")

@@ -48,7 +48,7 @@ The contributions are `{"schema":"git/1","workspace":".","entries":"<sha256>"}` 
 
 ### Platform input
 
-Built-in **kind: platform** (input only) contributes normalized OS and architecture, accounting for both host OS architecture and Notaro process architecture when emulated (e.g. `{"os":"linux","osArchitecture":"x64","processArchitecture":"x64"}`; `os` is `linux`, `windows` or `macos`, architectures are lowercase .NET names such as `x64` and `arm64`). This does not claim the child runs at the same architecture as Notaro; declare materially relevant child toolchain/runtime explicitly. Both Git and filesystem presets include this named input. Explicit configuration entirely replaces presets: include platform explicitly to retain OS/architecture discrimination or deliberately omit it where cross-platform equality is appropriate; no implicit defaults in explicit configuration. This does not fingerprint every SDK, OS version or runtime/environment dependency.
+Built-in **kind: platform** (input only) contributes normalized OS and architecture, accounting for both host OS architecture and Notaro process architecture when emulated (e.g. `{"os":"linux","osArchitecture":"x64","processArchitecture":"x64"}`; `os` is `linux`, `windows` or `macos`, architectures are lowercase .NET names such as `x64` and `arm64`). This does not claim the child runs at the same architecture as Notaro; declare materially relevant child toolchain/runtime explicitly. No preset includes it: declare it where a success on one system does not count for another. This does not fingerprint every SDK, OS version or runtime/environment dependency.
 
 ### Environment input
 
@@ -73,7 +73,7 @@ The contribution is `{"schema":"environment/1","ignoreCase":true,"variables":{"c
 - **Secrets:** no value is stored, reported or part of a message. Only the fingerprint contains it, as part of a digest. Who can read the evidence can confirm a guess, so a secret that is easy to guess does not belong here.
 - **Whose environment:** that of the process that observes the inputs, which is `notaro`, or in a standalone native run the build. Both inherit it from the user's command. A variable that a wrapped script sets for its own commands is not seen. MTP tests that the MSBuild server of SDK 11 builds are not eligible with this input ([reason](native-integrations.md)).
 
-Ignored build artifacts, arbitrary env/toolchain/settings are not comprehensively observed by default. Configure additional relevant values deliberately.
+Platform, ignored build artifacts, environment, toolchain and settings are not observed by default. Configure relevant values deliberately. That the source matches does not make a validation portable: different line endings or executable modes change the fingerprint, but a command that behaves differently on another system does not.
 
 ## Related specifications
 

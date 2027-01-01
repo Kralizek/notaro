@@ -61,15 +61,13 @@ def cost_and_savings(tools, sdk, platform):
     """Every route with real incremental builds of trivial tests: this shows the overhead, and nothing about savings in a real repository."""
     w, plain = Workspace(tools, sdk, platform), Workspace(tools, sdk, platform, hook=False)
     settings = {"version": 1, "root": True, "inputs": {"source": {"kind": "git"}}, "store": {"kind": "git"}}
-    opted_in, forced, facts = w.base / "opted-in.yaml", {"NOTARO_FORCE": "true"}, {}
+    forced, facts = {"NOTARO_FORCE": "true"}, {}
     try:
         for each, notaro in ((w, True), (plain, False)):
             each.project("A", notaro=notaro).project("B", "mstest", notaro=notaro).solution("All", "A", "B")
             each.write("notaro.yaml", json.dumps(settings))
             each.commit()
             each.test("All.slnx", env=forced)
-        opted_in.write_text(json.dumps(settings | {"compositionReuse": True}))
-        composite = ("--config", opted_in, "--root", w.root)
         assembly = pathlib.Path("A/bin/Debug") / w.framework / "A.dll"
 
         def fresh(each):
@@ -78,6 +76,10 @@ def cost_and_savings(tools, sdk, platform):
         def one_failed():
             fresh(w)
             expect(len(w.test("All.slnx", env={"PROBE_B": "fail"}).executed), 2, "preparation of a mixed run")
+
+        def without_structure():
+            fresh(w)
+            expect(w.test("All.slnx").exit_code, 0, "preparation of a run that reuses every project")
 
         routes = [
             # Name, workspace, preparation, action, projects executed, whether the build produces its files.
@@ -89,9 +91,9 @@ def cost_and_savings(tools, sdk, platform):
             ("native, forced", w, None, lambda: w.test("All.slnx", env=forced), 2, True),
             ("native, mixed", w, one_failed, lambda: w.test("All.slnx"), 1, True),
             ("native, no build", w, None, lambda: w.test("All.slnx", "--no-build"), 2, None),
-            ("wrapped native, cold", w, lambda: fresh(w), lambda: w.wrapped("All.slnx", notaro=composite), 2, True),
-            ("wrapped native, warm", w, None, lambda: w.wrapped("All.slnx"), 0, True),
-            ("wrapped native, warm, whole command reused", w, None, lambda: w.wrapped("All.slnx", notaro=composite), 0, False),
+            ("wrapped native, cold", w, lambda: fresh(w), lambda: w.wrapped("All.slnx"), 2, True),
+            ("wrapped native, every project reused", w, without_structure, lambda: w.wrapped("All.slnx"), 0, True),
+            ("wrapped native, whole command reused", w, None, lambda: w.wrapped("All.slnx"), 0, False),
         ]
         for name, each, prepare, action, executed, builds in routes:
             samples = []
@@ -113,7 +115,7 @@ def cost_and_savings(tools, sdk, platform):
             if samples[0][2] is not None:
                 facts[name]["reportedMilliseconds"] = statistics.median(s[2] for s in samples)
         # What Notaro itself needs to observe the inputs and to look for evidence.
-        lookups = [w.notaro("verify", *composite, "--", *w.test_command("All.slnx")) for _ in range(3)]
+        lookups = [w.notaro("verify", "--", *w.test_command("All.slnx")) for _ in range(3)]
         expect([r.exit_code for r in lookups], [0] * 3, "verification only", lookups[0])
         facts["inputs and lookup only"] = {"reportedMilliseconds": statistics.median(r.report["durationMs"] for r in lookups)}
         return facts

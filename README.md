@@ -51,7 +51,7 @@ No application changes or integration packages are needed for generic validation
 
 ## Native .NET integration
 
-Notaro also integrates directly with VSTest and Microsoft.Testing.Platform. Add `Notaro.VSTest` or `Notaro.MTP` to test projects and `Notaro.Build` to the solution. A plain `dotnet test` can then reuse results per test project and target framework, running projects without reusable evidence.
+Notaro also integrates directly with VSTest and Microsoft.Testing.Platform. Add `Notaro.VSTest` or `Notaro.MTP` to test projects and `Notaro.Build` to the solution. A plain `dotnet test` can then reuse results per test project and target framework, running projects without reusable evidence. `notaro run -- dotnet test` skips the whole command, including the build, when every project has evidence.
 
 See the [.NET integration guide](skills/notaro/references/dotnet.md) for setup, supported SDKs and eligibility.
 
@@ -82,8 +82,8 @@ See the [installation guide](docs/installation.md) for exact-version examples, s
 
 ## Trust and limitations
 
-- **Inputs define equivalence.** By default, in a Git repository, tracked and non-ignored files, OS and architecture count. A change to those inputs triggers a fresh run. Commit IDs and timestamps themselves do not matter. Stage deletions and moves before validating when sharing evidence for the committed content.
-- **Declare all relevant inputs.** Environment variables, installed tools, external services and ignored files are not included by default. Configure what affects your validation, or run it without reuse if you cannot describe its dependencies reliably.
+- **Inputs define equivalence.** By default, in a Git repository, tracked and non-ignored files count, and nothing else. A change to those files triggers a fresh run. Commit IDs and timestamps themselves do not matter. Stage deletions and moves before validating when sharing evidence for the committed content.
+- **Declare all relevant inputs.** The operating system and architecture, environment variables, installed tools, external services and ignored files are not included by default: a success on Linux also counts on Windows, and one in Debug for `Configuration=Release notaro run -- dotnet test`. [Configure](skills/notaro/references/configuration.md) what affects your validation, or run it without reuse if you cannot describe its dependencies reliably.
 - **Evidence is not an artifact cache.** A generic attestation records a successful exit, not that every internal check ran. Reuse restores no outputs. Run artifact-producing steps normally when their outputs are needed, and keep checks against changing external data outside reuse.
 - **Evidence is trusted, not signed.** Anyone who can write to the store can claim a success. Restrict publishing rights to trusted people and jobs.
 - **Always run when you need fresh results.** Use `notaro run --force -- COMMAND` or `NOTARO_FORCE=true` for native `dotnet test`, for example when producing coverage reports.

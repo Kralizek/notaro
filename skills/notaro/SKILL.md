@@ -31,11 +31,9 @@ Use `--format json` to decide something in a program; it is the only standard ou
 
 ## Adding Notaro to a repository
 
-1. Try `notaro run --format json -- COMMAND` twice without any configuration, and read the second report:
-   - Without the .NET packages, `validation.execution` is `reused`: the command did not start.
-   - With them, the command starts again on purpose. Look at `validation.parts[]`: each project is `reused` or has a reason not to be. Skipping the whole command as well needs [`compositionReuse`](references/configuration.md).
+1. Try `notaro run --format json -- COMMAND` twice without any configuration, and read the second report. `validation.execution` is `reused`: the command did not start. With the .NET packages, it starts again if a project has no evidence. Then look at `validation.parts[]`: each project is `reused` or has a reason not to be.
 2. If something ran again, find out why before you change anything: [troubleshooting](references/troubleshooting.md). An opted-out project, skipped tests or a changing input are as likely as a generated file. Ignore in `.gitignore` only files that the command generates, such as `TestResults/`. A fresh run is correct whenever a source or relevant input changed, so never hide one to get a hit.
-3. Ask what else can change the result: the version of the SDK, interpreter or tool, environment variables (for .NET also those that MSBuild reads as properties), a database, a network service. Declare it as an input in `notaro.yaml`; see [configuration](references/configuration.md). If you cannot, do not use Notaro for that validation.
+3. Ask what else can change the result: the operating system or architecture, the version of the SDK, interpreter or tool, environment variables (for .NET also those that MSBuild reads as properties, such as `Configuration`), a database, a network service. **None of these counts by default.** Declare each as an input in `notaro.yaml`; see [configuration](references/configuration.md). If you cannot, do not use Notaro for that validation.
 4. If evidence is shared between machines, fix the line endings: `* text=auto eol=lf` in `.gitattributes`. Notaro compares the bytes on disk.
 5. For `dotnet test`, prefer the packages over wrapping alone: they reuse per project. See [.NET tests](references/dotnet.md).
 6. Prove it: change a relevant input and confirm a fresh run, then undo it and confirm reuse, per project for .NET.
@@ -46,12 +44,12 @@ Use `--format json` to decide something in a program; it is the only standard ou
 - Never delete files below `.git/notaro`, edit the store branch or its refs, or force-push it to solve a problem.
 - Never make an input less precise, or remove one, just to get a hit.
 - Do not run `notaro publish` unless the user or the repository's rules allow sharing. Never give a job that runs untrusted code permission to publish.
-- Use `--force` when you need files that the command creates, or when the user asks for a real run. Reuse restores nothing.
+- Use `--force` when you need files that the command creates, such as build outputs, packages or reports, or when the user asks for a real run. Reuse restores nothing, and a skipped `dotnet test` does not build either.
 - Do not wrap a command that already runs `notaro run`, and do not add `--no-build` or test filters to evidence runs. With the .NET packages they never give evidence. Without them they do, and after a reused build `--no-build` tests whatever was built last: the evidence can be **false**.
 
 ## Read when needed
 
-- [Configuration](references/configuration.md): inputs, aliases, reuse of whole commands
+- [Configuration](references/configuration.md): inputs, variables, aliases, reuse of whole commands
 - [.NET tests](references/dotnet.md): packages, solution hook, opt-outs
 - [CI and sharing](references/ci.md): publishing, read-only jobs, trust
 - [Providers](references/providers.md): own inputs and stores

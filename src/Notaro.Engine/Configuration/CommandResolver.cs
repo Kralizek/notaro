@@ -6,7 +6,7 @@ using Notaro.Json;
 namespace Notaro.Configuration;
 
 /// <summary>How one command line is identified, and which policies apply to it.</summary>
-public sealed record ResolvedCommand(ValidationIdentity Identity, PortablePath Directory, IntegrationPolicy Integration, bool CompositionReuse);
+public sealed record ResolvedCommand(ValidationIdentity Identity, PortablePath Directory, IntegrationPolicy Integration);
 
 public static class CommandResolver
 {
@@ -30,8 +30,7 @@ public static class CommandResolver
         return new ResolvedCommand(
             match is null ? Fingerprinting.CommandIdentity(arguments, directory) : IdentityOf(match),
             directory,
-            integration ?? match?.Integration ?? configuration.Integration ?? IntegrationPolicy.Optional,
-            match?.CompositionReuse ?? configuration.CompositionReuse);
+            integration ?? match?.Integration ?? configuration.Integration ?? IntegrationPolicy.Optional);
     }
 
     /// <summary>Includes the definition, so changing the alias never reuses evidence of another command.</summary>

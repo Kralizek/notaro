@@ -10,12 +10,11 @@ For .NET projects, compare `validation.parts[]` of two reports of `notaro run --
 | --- | --- |
 | Another `identity` | Other arguments, directory or alias definition; for .NET also configuration, platform, SDK or build properties |
 | Another `fingerprint`, same `identity` | An input differs. Look at `git status`: the command may write a file that is not ignored. Then check every configured input |
-| `composition` is reported, and only some `parts` are `reused` | Normal with the .NET packages: the command starts, and each project decides for itself. Look at the parts that ran |
+| `composition` is reported, and only some `parts` are `reused` | Normal with the .NET packages: the command starts if one project has no evidence, and each decides for itself. Look at the parts that ran |
 | A part is `verified`, but was executed | MTP with SDK 11 and no solution hook. See [set up](dotnet.md#set-up) |
 | Same `fingerprint`, no evidence | It never succeeded, or failed later, or was not published or refreshed |
 | `evidence` is `notEligible` | A run that proves too little: skipped tests, a filter, `--no-build`, a missing solution hook, or for MTP with SDK 11 an `environment` input without `DOTNET_CLI_USE_MSBUILD_SERVER=0`. A plain `dotnet test` names the reason, except for filters and skipped tests. For filters, skipped tests and wrapped runs, compare with [the list](dotnet.md#never-evidence) |
 | `verify` misses, all diagnostics are empty, and a part is `disabled` | That project is opted out, so the whole command can never be verified. The other parts are still reused |
-| `composition.reuse-disabled` | All projects have evidence, but skipping the whole command needs `compositionReuse: true` |
 
 Files that a command generates belong into `.gitignore`.
 
@@ -27,8 +26,8 @@ Line endings count as well, and `git status` does not show such a difference. `g
 | --- | --- |
 | `inputs.changed` | Files changed during the run, for example through a formatter or an editor. Run again; if the command itself writes them, ignore them or commit the result |
 | `input.unsupported-entry` | A submodule, a nested repository, a link that is broken or leaves the repository, or a file or folder that cannot be read. Remove or repair it, or use a `filesystem` input that excludes it |
-| `input.failed`, `provider.failed`, `provider.protocol` | An input or store program failed or answered wrongly. Its error output is shown before the report. If the message says that a part was not known before the build, the solution hook is missing, or the program failed before the build |
-| `configuration.invalid`, `usage.invalid`, `alias.mismatch` | The message names the setting |
+| `input.failed`, `provider.failed`, `provider.protocol` | An input or store program failed or answered wrongly. Its error output is shown before the report. For an `environment` input, several spellings of one variable have different values: remove one. If the message says that a part was not known before the build, the solution hook is missing, or the program failed before the build |
+| `configuration.invalid`, `usage.invalid`, `alias.mismatch` | The message names the setting. `compositionReuse` existed only in release candidates: remove it |
 | `store.recovery-required` | The local store was deleted. Run `notaro refresh`. Unpublished failures are lost, so use `--force` for important validations |
 | `store.corrupt`, `sync.remote-corrupt` | Do not edit or delete files. Tell the user |
 | `sync.no-remote`, `sync.remote-unavailable`, `sync.push-rejected` | Remote, credentials or branch rules. Local evidence is safe |
@@ -43,4 +42,4 @@ Line endings count as well, and `git status` does not show such a difference. `g
 
 ## It was reused, but should not have been
 
-Something relevant is not an input. Run with `--force` now, then declare it in `notaro.yaml` ([configuration](configuration.md)). If the validator then fails with unchanged inputs, the wrong evidence is removed, and the report shows `invalidated` for the command or the project; publish it if the evidence was shared.
+Something relevant is not an input. Typical are another operating system, another SDK, and a variable such as `Configuration`: see [whole commands](configuration.md#reuse-of-whole-commands). Run with `--force` now, then declare it in `notaro.yaml` ([configuration](configuration.md)). If the validator then fails with unchanged inputs, the wrong evidence is removed, and the report shows `invalidated` for the command or the project; publish it if the evidence was shared.

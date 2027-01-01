@@ -50,12 +50,55 @@ jobs:
         with:
           python-version: '3.12'
       # There is no 'python3' on Windows.
-      - run: python regression/run.py --jobs 3 --output result.json --shard ${{ matrix.part.shard }}
+      - run: python regression/run.py --jobs 3 --tools "${{ runner.temp }}/handoff/tools" --output result.json --shard ${{ matrix.part.shard }}
+      - if: matrix.part.shard == 'engine'
+        run: python regression/handoff.py record "${{ runner.temp }}/handoff/evidence" --tools "${{ runner.temp }}/handoff/tools"
+      - if: matrix.part.shard == 'engine'
+        uses: actions/upload-artifact@v7
+        with:
+          name: handoff ${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/handoff/evidence
+            ${{ runner.temp }}/handoff/tools/bin
+            ${{ runner.temp }}/handoff/tools/artifacts
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ${{ matrix.part.name }} ${{ matrix.os }}
           path: result.json
+
+  # Evidence of each system, decided by the executables of all others.
+  handoff:
+    name: A04 handoff to ${{ matrix.os }}
+    needs: scenarios
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.405
+            11.0.101
+      - if: runner.os == 'macOS'
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: handoff *
+          path: handoff
+      # Artifacts lose the permission to execute.
+      - if: runner.os != 'Windows'
+        run: chmod +x "handoff/handoff ${{ matrix.os }}/tools/bin/notaro"
+      - shell: bash
+        run: python regression/handoff.py accept handoff/*/evidence --tools "handoff/handoff ${{ matrix.os }}/tools"
 
   architectures:
     name: A04 across systems

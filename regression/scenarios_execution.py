@@ -2,7 +2,7 @@
 import hashlib, json, os, pathlib, re, sys, time
 
 import system
-from harness import CHILD, PROVIDERS, REPOSITORY, Shell, Workspace
+from harness import CHILD, PROVIDERS, REPOSITORY, SDKS, WITHOUT_SERVER, Shell, Workspace
 from run import expect, generic, scenario, unit
 from scenarios_fingerprints import PLUGIN, codes
 from system import SH
@@ -23,7 +23,7 @@ def until(condition, what, seconds=30):
 
 unit("B03", "Notaro.Cli.Tests", "Operational_errors_outrank_the_result_of_the_child", "A_child_that_is_killed_has_no_result", "Cancellation_ends_the_child_and_still_reports", "Cancellation_ends_the_program_of_an_input", "A_provider_that_breaks_during_the_command_fails_only_the_invocation", frameworks=("net11.0",))
 unit("B04", "Notaro.Cli.Tests", "Protocol_violations_fail_the_invocation_but_not_the_child", "A_failing_command_keeps_the_evidence_of_its_successful_parts", "Skips_and_ineligible_failures_keep_earlier_evidence_but_real_failures_remove_it", frameworks=("net11.0",))
-unit("B05", "Notaro.Cli.Tests", "A_fully_verified_structure_may_replace_the_command_only_when_configured", "Parts_get_their_own_evidence_and_the_command_only_a_structure", frameworks=("net11.0",))
+unit("B05", "Notaro.Cli.Tests", "A_fully_verified_structure_replaces_the_command_under_every_policy", "Parts_get_their_own_evidence_and_the_command_only_a_structure", frameworks=("net11.0",))
 unit("B06", "Notaro.Engine.Tests", "A_composition_is_verified_only_through_all_of_its_parts", "Disabled_parts_prevent_verification_without_being_looked_up", "A_composition_and_its_parts_are_judged_for_the_same_state", "Cycles_are_errors_and_can_be_replaced", "Malformed_structures_are_rejected", "Portable_paths_are_normalized_and_contained")
 unit("B07", "Notaro.Cli.Tests", "Obsolete_evidence_for_the_whole_command_is_removed", "Obsolete_evidence_is_removed_even_when_inputs_change_or_the_run_is_cancelled", "Unproven_parts_never_create_any_evidence", frameworks=("net11.0",))
 unit("B09", "Notaro.Engine.Tests", "The_documented_command_vector_is_pinned", "Alias_identities_match_the_golden_vectors", "Commands_match_aliases_exactly_or_with_one_permitted_prefix", "Ambiguous_aliases_need_an_explicit_choice")
@@ -212,25 +212,83 @@ def build_failure(tools, sdk, platform):
 
 
 @scenario("B05")
-def composition_reuse_is_opt_in(tools, sdk, platform):
+def a_verified_composition_replaces_its_command(tools, sdk, platform):
     with Native(tools, sdk, platform) as w:
-        command = w.test_command("All.slnx")
-        w.notaro("run", "--", *command)
+        command, assembly = w.test_command("All.slnx"), w.root / "A/bin/Debug" / w.framework / "A.dll"
+        started = lambda r: "childExitCode" in r.report
+        w.test("A/A.csproj")
+        expect(w.notaro("verify", "--", *command).exit_code, 1, "evidence of one project is no evidence for the command")
+        mixed = w.notaro("run", "--", *command)
+        expect((started(mixed), list(mixed.executed), mixed.report["validation"]["composition"]), (True, [f"B@{w.framework}"], "registered"), "the command starts, one project is reused", mixed)
         verified = w.notaro("verify", "--", *command)
-        expect((verified.exit_code, [p["verification"] for p in verified.report["validation"]["parts"]]), (1, ["verified"] * 2), "without opt-in only the parts are verified", verified)
-        off = w.notaro("run", "--", *command)
-        expect(("childExitCode" in off.report, off.executed), (True, {}), "without opt-in the command starts", off)
-        w.write("notaro.yaml", (w.root / "notaro.yaml").read_text().replace('"root"', '"compositionReuse": true, "root"', 1))
-        expect(w.notaro("verify", "--", *command).exit_code, 1, "changed inputs")
-        w.notaro("run", "--", *command)
-        verified = w.notaro("verify", "--", *command)
-        expect((verified.exit_code, verified.executed), (0, {}), "verify checks the parts", verified)
-        on = w.notaro("run", "--", *command)
-        expect(("childExitCode" in on.report, on.exit_code, on.executed, node(on)[1]), (False, 0, {}, "reused"), "with opt-in nothing starts", on)
+        expect((verified.exit_code, verified.executed, [p["verification"] for p in verified.report["validation"]["parts"]]), (0, {}, ["verified"] * 2), "verify checks every part", verified)
+        assembly.unlink()
+        whole = w.notaro("run", "--", *command)
+        expect((started(whole), whole.exit_code, whole.executed, node(whole)[1], assembly.exists()), (False, 0, {}, "reused", False), "nothing starts, and nothing is built or restored", whole)
+        native = w.test("All.slnx")
+        expect((native.executed, assembly.exists()), ({}, True), "a plain 'dotnet test' builds and reuses each project", native)
+        forced = w.notaro("run", "--force", "--", *command)
+        expect((started(forced), len(forced.executed)), (True, 2), "forced", forced)
         w.test("A/A.csproj", env={"NOTARO_FORCE": "true", "PROBE_A": "fail"})
         expect(w.notaro("verify", "--", *command).exit_code, 1, "a structure without all of its evidence")
         again = w.notaro("run", "--", *command)
-        expect((again.exit_code, list(again.executed)), (0, [f"A@{w.framework}"]), "only the missing part runs", again)
+        expect((again.exit_code, started(again), list(again.executed)), (0, True, [f"A@{w.framework}"]), "only the missing part runs", again)
+        w.write("notaro.yaml", (w.root / "notaro.yaml").read_text().replace('"root"', '"compositionReuse": true, "root"', 1))
+        removed = w.notaro("run", "--", *command)
+        expect((removed.exit_code, removed.executed, codes(removed)), (2, {}, ["configuration.invalid"]), "the former setting is rejected", removed)
+
+
+@scenario("B05")
+def variables_that_a_skipped_command_cannot_notice(tools, sdk, platform):
+    """Nobody evaluates the project when the whole command is skipped. Only a declared variable counts then."""
+    # With MTP, the SDK itself tests the Debug build although this variable says Release: SDK 10 always, SDK 11 for another spelling.
+    name, broken, good = ("Configuration", "Release", "Debug") if platform == "vstest" else ("DefineConstants", "BROKEN", "OTHER")
+    with Native(tools, sdk, platform) as w:
+        # A solution builds projects that it does not list in their default configuration.
+        w.solution("All", "A", "B", "Lib")
+        w.write("Lib/Shared.cs", "public static class Shared {\n#if BROKEN || !DEBUG\n  public static string Value => throw new System.Exception(Text);\n#else\n  public static string Value => Text;\n#endif\n  public const string Text = \"old\"; }\n")
+
+        def seen(value=None, *options, runner=w.wrapped, upper=None):
+            r = runner("All.slnx", *options, env=WITHOUT_SERVER | {k: v for k, v in ((name, value), (name.upper(), upper)) if v is not None})
+            return ("passed" if r.exit_code == 0 else "failed" if r.exit_code == 1 or r.report is None else codes(r)[0]) + (", executed" if r.executed else "")
+
+        def declare(**settings):
+            w.write("notaro.yaml", json.dumps({"version": 1, "root": True, "store": {"kind": "git"}, "inputs": {"source": {"kind": "git"}} | ({"build": {"kind": "environment", "settings": settings}} if settings else {})}))
+
+        ran, reused, failed = "passed, executed", "passed", "failed, executed"
+        declare()
+        expect([seen(), seen()], [ran, reused], "undeclared")
+        expect(seen(broken), reused, "the documented trade-off: this success is wrong")
+        expect(seen(None, "-c", "Release"), failed, "options are part of the command")
+        if platform == "vstest":
+            expect(seen(broken, runner=w.test), failed, "without the wrapper, the package notices the configuration")
+
+        declare(variables=[name])
+        expect([seen(), seen(broken), seen()], [ran, failed, reused], "declared")
+        expect([seen(""), seen("")], [ran, reused], "empty is not unset")
+        expect(seen(upper=broken), failed if system.WINDOWS else reused, "another spelling is another variable, except on Windows")
+
+        declare(variables=[name], ignoreCase=True)
+        expect([seen(), seen(broken), seen(upper=broken), seen()], [ran, failed, failed, reused], "declared, in any spelling")
+        expect([seen(good), seen(upper=good)], [ran, reused], "the same value in another spelling")
+        if not system.WINDOWS:
+            expect(seen(good, upper=broken), "input.failed", "different values")
+
+
+@scenario("B05", sdks=SDKS[:1])
+def an_sdk_that_a_skipped_command_cannot_notice(tools, sdk, platform):
+    """The selection of the SDK lies outside the repository here, so it is no input unless it is declared."""
+    with Native(tools, sdk, platform) as w:
+        selection = json.loads((w.root / "global.json").read_text())
+        (w.root / "global.json").unlink()
+        own = {"source": {"kind": "git"}, "sdk": {"kind": "executable", "settings": {"command": ["dotnet", "--version"], "workingDirectory": "root"}}}
+        for inputs, expected in (({"source": {"kind": "git"}}, 0), (own, 2)):
+            w.write("notaro.yaml", json.dumps({"version": 1, "root": True, "store": {"kind": "git"}, "inputs": inputs}))
+            for version, executed in zip(SDKS, (2, expected)):
+                (w.base / "global.json").write_text(json.dumps(selection | {"sdk": {"version": version}}))
+                r = w.wrapped("All.slnx")
+                expect((r.exit_code, len(r.executed)), (0, executed), f"SDK {version}, inputs {list(inputs)}", r)
+        (w.base / "global.json").write_text(json.dumps(selection | {"sdk": {"version": SDKS[0]}}))
 
 
 @scenario("B07")
@@ -254,11 +312,9 @@ def integration_policies(tools, sdk, platform):
         for policy, expected in (("optional", 0), ("expected", 1), ("required", 1)):
             expect(w.notaro("verify", "--integration", policy, "--", SH, "silent.sh").exit_code, expected, f"generic evidence, {policy}")
         for policy in ("optional", "expected", "required"):
-            r = w.notaro("run", "--integration", policy, "--", *command)
+            r = w.notaro("run", "--force", "--integration", policy, "--", *command)
             expect((r.exit_code, r.report["integration"]), (0, {"policy": policy, "participation": "observed"}), f"participation, {policy}", r)
         settings = json.loads((w.root / "notaro.yaml").read_text())
-        w.write("notaro.yaml", json.dumps(settings | {"compositionReuse": True}))
-        w.notaro("run", "--", *command)
         for policy in ("optional", "expected", "required"):
             expect("childExitCode" in w.notaro("run", "--integration", policy, "--", *command).report, False, f"a verified structure, {policy}")
         w.write("notaro.yaml", json.dumps(settings | {"integration": "expected", "aliases": {"s": {"command": [SH, "silent.sh"], "integration": "required"}}}))

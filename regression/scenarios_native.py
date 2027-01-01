@@ -2,7 +2,7 @@
 import json, re, subprocess, sys, time
 
 import system
-from harness import PROVIDERS, SDKS, Workspace
+from harness import PROVIDERS, SDKS, WITHOUT_SERVER, Workspace
 from run import expect, scenario
 
 
@@ -184,7 +184,6 @@ def inputs_of_a_single_validation(tools, sdk, platform):
 LIBRARY_THAT_A_CONSTANT_BREAKS = "public static class Shared {\n#if BROKEN\n  public static string Value => throw new System.Exception(Text);\n#else\n  public static string Value => Text;\n#endif\n  public const string Text = \"old\"; }\n"
 DECLARED_CONSTANTS = json.dumps({"version": 1, "root": True, "store": {"kind": "git"}, "inputs": {
     "source": {"kind": "git"}, "build": {"kind": "environment", "settings": {"variables": ["DefineConstants"], "ignoreCase": True}}}})
-WITHOUT_SERVER = {"DOTNET_CLI_USE_MSBUILD_SERVER": "0"}
 
 
 @scenario("E03")

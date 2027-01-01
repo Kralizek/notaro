@@ -24,8 +24,8 @@ This index organizes the agreed specification into focused documents. Read the r
 
 | Specification | Scope |
 | --- | --- |
-| [Workspace and configuration](design/configuration.md) | Resolution, root, settings, aliases and composition policy. |
-| [Built-in input providers](design/input-providers.md) | Repository/filesystem snapshot inputs, platform defaults and executable output. |
+| [Workspace and configuration](design/configuration.md) | Resolution, root, settings, aliases and reuse of whole commands. |
+| [Built-in input providers](design/input-providers.md) | Repository/filesystem snapshot inputs, platform, environment variables and executable output. |
 | [Provider catalog and process contracts](design/external-providers.md) | Provider kinds, process settings, concurrent calls, diagnostics and failure rules. |
 | [JSON/stdio plugin protocol](design/plugin-protocol.md) | One-operation transport, input/store messages, discovery and optional sync. |
 | [Managed service gRPC protocol](design/service-protocol.md) | Lifecycle, isolation, unary RPC contracts and protobuf v1. |

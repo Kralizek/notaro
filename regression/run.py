@@ -136,7 +136,7 @@ def main():
     for c in [c for c in selected if system.NAME in EXCEPTIONS[c[1]]]:
         selected.remove(c)
         print(f"NOT APPLICABLE {describe(c)}: {EXCEPTIONS[c[1]][system.NAME]}", flush=True)
-    folder = pathlib.Path(options.tools or tempfile.mkdtemp(prefix="notaro-tools-"))
+    folder = pathlib.Path(options.tools or tempfile.mkdtemp(prefix="notaro-tools-")).resolve()  # Scenarios run in other folders.
     tools = Tools(folder, options.artifacts)
     if not tools.notaro.exists():
         tools.prepare()

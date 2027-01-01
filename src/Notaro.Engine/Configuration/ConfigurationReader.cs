@@ -16,7 +16,7 @@ internal static class ConfigurationReader
         try
         {
             JsonElement json = CanonicalJson.ToElement(YamlJson.Parse(yaml));
-            Allow(json, "", "version", "root", "inputs", "store", "integration", "compositionReuse", "aliases");
+            Allow(json, "", "version", "root", "inputs", "store", "integration", "aliases");
             json.RequireVersion(1, Code);
             if (!json.RequiredBoolean("root", Code))
             {
@@ -37,7 +37,6 @@ internal static class ConfigurationReader
                 inputs.EnumerateObject().ToImmutableSortedDictionary(static p => p.Name, static p => ReadProvider(p.Value, $"inputs.{p.Name}"), StringComparer.Ordinal),
                 ReadProvider(json.Required("store", Code), "store"),
                 ReadPolicy(json),
-                json.Optional("compositionReuse") is not null && json.RequiredBoolean("compositionReuse", Code),
                 json.Optional("aliases") is { } aliases ? ReadAliases(aliases) : []);
         }
         catch (NotaroException e) when (e.Code is Code or DiagnosticCodes.InvalidJson or DiagnosticCodes.InvalidPath)
@@ -72,15 +71,14 @@ internal static class ConfigurationReader
 
         return [.. json.EnumerateObject().Select(static p =>
         {
-            Allow(p.Value, $"aliases.{p.Name}.", "command", "directory", "optionalPrefixes", "integration", "compositionReuse");
+            Allow(p.Value, $"aliases.{p.Name}.", "command", "directory", "optionalPrefixes", "integration");
             return p.Name.Length == 0 ? throw Invalid("An alias needs a name.") : new AliasDeclaration(
                 p.Name,
                 ReadCommand(p.Value.Required("command", Code), $"aliases.{p.Name}.command"),
                 p.Value.OptionalString("directory", Code) is { } directory ? new PortablePath(directory) : PortablePath.Root,
                 p.Value.Optional("optionalPrefixes") is null ? []
                     : [.. p.Value.RequiredArray("optionalPrefixes", Code).Select(prefix => ReadCommand(prefix, $"aliases.{p.Name}.optionalPrefixes"))],
-                ReadPolicy(p.Value),
-                p.Value.Optional("compositionReuse") is null ? null : p.Value.RequiredBoolean("compositionReuse", Code));
+                ReadPolicy(p.Value));
         })];
     }
 

@@ -1,6 +1,6 @@
 # Workspace and configuration
 
-Resolution, root, settings, aliases and composition policy.
+Resolution, root, settings, aliases and reuse of whole commands.
 
 [Design index](../design.md) · [Acceptance index](../acceptance.md)
 
@@ -20,8 +20,11 @@ root: true
 inputs:
   source:
     kind: git
-  platform:
-    kind: platform
+  build:
+    kind: environment
+    settings:
+      variables: [Configuration]
+      ignoreCase: true
   sdk:
     kind: executable
     settings:
@@ -38,11 +41,26 @@ store:
     branch: notaro/store
 ```
 
-Explicit declarations replace presets, including platform metadata. Include the built-in platform input to preserve OS/architecture discrimination; omit it only when deliberately accepting cross-platform equivalence and other inputs cover the relevant differences. Configuration-relative provider execution remains the default; inputs observing checkout-dependent state (such as SDK selection via global.json) must use `workingDirectory: root` or an appropriate current validation directory. Trusted provider scripts may still live outside the checkout; resolve their paths deliberately.
+Explicit declarations replace presets. The presets contain the source alone: the Git repository, or outside one the files of the workspace. Neither they nor an explicit configuration ever add the platform, a variable or a tool version by themselves. Evidence therefore also counts on another operating system or architecture if everything else is equal. Add `kind: platform` where the validation depends on them. Configuration-relative provider execution remains the default; inputs observing checkout-dependent state (such as SDK selection via global.json) must use `workingDirectory: root` or an appropriate current validation directory. Trusted provider scripts may still live outside the checkout; resolve their paths deliberately.
 
-### Integration and composition policy
+### Integration policy and reuse of whole commands
 
-Workspace integration default optional; explicit CLI > matching alias > workspace > optional. Full composition reuse separate explicit workspace/alias opt-in (default off), not automatically implied by YAML or required integration; configure all relevant inputs including SDK/toolchain, platform, effective environment/build settings and topology. Cannot prove completeness of arbitrary environment. Generic commands can cache in zero config under cooperative assumptions.
+The integration policy defaults to optional; explicit CLI > matching alias > workspace > optional.
+
+A complete composition needs no opt-in. `run` may skip the command, and `verify` succeeds, if its fingerprint has a composition and every part of it is verified, under any integration policy. The inputs are the whole contract of equivalence, for a composition as for a generic command.
+
+**Accepted trade-off:** when a command is skipped, nothing evaluates the projects. What only the integrations would notice then counts only if it is an input:
+
+| Changed since the success | A launched command | A skipped command |
+| --- | --- | --- |
+| Arguments of the command, for example `-c Release` | Noticed | Noticed, another identity |
+| A variable that changes the build, for example `Configuration` | Noticed for the configuration, platform and runtime identifier | Only if [declared](input-providers.md#environment-input) |
+| The .NET SDK | Noticed | Only if declared, or selected by a `global.json` that allows no other version |
+| Operating system or architecture | Only if declared | Only if declared |
+
+The remedy is always to declare the input. There is no policy for compositions alone, and the engine has no knowledge of .NET variables.
+
+**Migration:** the setting `compositionReuse` of the release candidates was removed, for workspaces and aliases. It is rejected like any unknown property: remove it, also when it was `false`. Evidence that was recorded with the former preset, which included the platform, has another fingerprint. It is never reinterpreted, so the next run is a miss and records new evidence.
 
 ## Related specifications
 
@@ -50,5 +68,7 @@ Workspace integration default optional; explicit CLI > matching alias > workspac
 - [Provider catalog and process contracts](external-providers.md)
 - [Command line and execution policy](cli.md)
 - [Trust and certifying CI](trust.md)
+
+The presets and the reuse of compositions follow [#42](https://github.com/Kralizek/notaro/issues/42), which supersedes decisions D2 and D3 of #2.
 
 Decision history: [8235282793](https://github.com/Kralizek/notaro/issues/2#issuecomment-8235282793), [8249568560](https://github.com/Kralizek/notaro/issues/2#issuecomment-8249568560), [8251076286](https://github.com/Kralizek/notaro/issues/2#issuecomment-8251076286). The [final review reconciliation](https://github.com/Kralizek/notaro/issues/2#issuecomment-8251700168) supersedes affected historical snapshots.

@@ -41,12 +41,8 @@ public static class ConfigurationResolver
         var none = CanonicalJson.ToElement(new JsonObject());
         string kind = FindGitRoot(root) is null ? "filesystem" : "git";
         return new WorkspaceConfiguration(root, root, null,
-            ImmutableSortedDictionary.CreateRange(StringComparer.Ordinal,
-            [
-                KeyValuePair.Create("source", new ProviderDeclaration(kind, none)),
-                KeyValuePair.Create("platform", new ProviderDeclaration("platform", none)),
-            ]),
-            new ProviderDeclaration(kind, none), null, false, []);
+            ImmutableSortedDictionary.CreateRange(StringComparer.Ordinal, [KeyValuePair.Create("source", new ProviderDeclaration(kind, none))]),
+            new ProviderDeclaration(kind, none), null, []);
     }
 
     private static string ReadFile(string path)
