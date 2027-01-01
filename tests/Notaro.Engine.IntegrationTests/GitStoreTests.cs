@@ -495,6 +495,28 @@ public sealed class GitStoreTests : IDisposable
         Assert.That(await StoreFactory.CreateAsync(ConfigurationResolver.Resolve(repository), scope, default), Is.TypeOf<GitStore>());
     }
 
+    [TestCase("sha1")]
+    [TestCase("sha256")]
+    public async Task A_large_publication_is_one_pack_with_the_exact_bytes(string format)
+    {
+        CreateRemote(format);
+        string a = Clone("a");
+        GitStore source = await Open(a), target = await Open(Clone("b"));
+        await Task.WhenAll(Enumerable.Range(0, 300).Select(i => Put(source, Key(i))));
+        await source.PublishAsync(default);
+
+        // Trees, commits and the descriptor may be separate files, the envelopes may not.
+        HashSet<string> loose = [.. Directory.EnumerateFiles(Path.Combine(a, ".git", "objects"), "*", SearchOption.AllDirectories).Select(static f => Path.GetFileName(Path.GetDirectoryName(f))! + Path.GetFileName(f))];
+        string[] blobs = [.. GitSandbox.Git(Remote, "ls-tree", "-r", Branch, "records/").Trim().Split('\n').Select(static line => line.Split(' ', '\t')[2])];
+        Assert.That(blobs, Has.Length.EqualTo(300));
+        Assert.That(blobs.Where(loose.Contains), Is.Empty);
+        await target.RefreshAsync(default);
+        foreach (ValidationFingerprint key in source.Enumerate())
+        {
+            Assert.That(File.ReadAllBytes(target.PathOf(key)), Is.EqualTo(File.ReadAllBytes(source.PathOf(key))));
+        }
+    }
+
     /// <summary>Helper process: synchronizes and kills itself at a checkpoint.</summary>
     internal static async Task<int> DieAtAsync(string repository, string operation, string checkpoint)
     {
