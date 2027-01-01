@@ -10,6 +10,18 @@ This is the foundation of the agreed 0.1.0 design. For using Notaro, start with 
 
 Repeated tests, lint, compilation checks and analyses consume local and CI compute and delay feedback. Reuse an actual successful validation only when its identity and every relevant input are equivalent. Branch, commit, timestamp and producer are not the cache key. Prefer fresh work over false evidence. Keep original provenance; reuse is not execution. Adoption should not require a configuration file, hosted service or replacement of CI workflows. Explicit force is required when fresh execution or its artifacts are necessary.
 
+## Responsibility boundary
+
+Notaro is a platform for validation evidence. Be strict about evidence correctness, while leaving what defines equivalence extensible and explicit.
+
+- **Core and generic CLI:** enforce validation identity, configured input contributions, admissibility, provenance, consistency and invalidation. Generic commands are opaque; a successful exit is evidence of that command's outcome, not proof that all internal checks ran. The core and generic coordinator must not infer application dependencies, inject workload-specific variables, interpret workload-specific options or restore artifacts.
+- **Integrations:** understand their own execution and outcomes, provide eligibility and actionable diagnostics, and observe their native validation identities. They use the general evidence contracts; they must not move workload knowledge into the core or silently make undeclared dependencies part of whole-command reuse.
+- **Consumers (including their agents):** choose the validation, declare every input and parameter that can affect the result, ensure the validator actually performs the intended work, and produce prerequisites and required artifacts. Build outputs, test reports and packages are not restored by reuse. If equivalence cannot be described reliably, run the validation without reuse; when outputs are required, execute the artifact-producing step.
+
+The source-only defaults are a starting point, not a universal proof of equivalence. Future workload-specific presets may make explicit configuration easier to adopt, inspect and override; they are not implicit workload detection or a new feature of 0.1.0. The evidence and invalidation model remains unchanged.
+
+This records the owner decisions in [#43](https://github.com/Kralizek/notaro/issues/43) and [#29](https://github.com/Kralizek/notaro/issues/29); see the [configuration specification](design/configuration.md) for whole-command reuse and its limits.
+
 ## Concepts
 
 - **Validation:** opaque stable identity and optional target; an execution context identifies its working directory.
