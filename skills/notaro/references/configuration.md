@@ -57,6 +57,8 @@ inputs:
 - The variables are those of `notaro run` itself, or of a plain `dotnet test`. Notaro does not see one that a wrapped script sets for its own commands. Names that start with `NOTARO_` are not allowed.
 - Values are not stored, only their digest. The digest of a guessable secret can be guessed.
 
+**Validations with different inputs:** the inputs of a file apply to everything validated with it. If, for example, lint is portable and the tests are not, describe the tests in `notaro.yaml` and use a second file for the other: `notaro run --config notaro.lint.yaml --root . -- npm run lint`. Use the same options everywhere, also for `verify`.
+
 ## Store
 
 | Kind | Settings |
@@ -99,7 +101,7 @@ A command that succeeded is skipped as a whole when all inputs are equal. If it 
 | `CONFIGURATION=Release notaro run -- dotnet test` | **Reused** | Runs with `ignoreCase: true`. Without it, reused except on Windows |
 | `notaro run -- dotnet test -c Release` | Runs | Runs |
 
-So pass it on the command line, or declare it. The same holds for every other variable that MSBuild reads, and for the **SDK**: a skipped command does not notice another version. Pin it in `global.json` with `"rollForward": "disable"`, or add the input `sdk` from above.
+"Runs" does not mean that Release is built: with MTP, the SDK can ignore the variable, test the Debug build and exit with 0. So pass it on the command line, or declare it. The same holds for every other variable that MSBuild reads, and for the **SDK**: a skipped command does not notice another version. Pin it in `global.json` with `"rollForward": "disable"`, or add the input `sdk` from above.
 
 A command is never skipped as a whole, and `verify` for it always exits with 1, if it contains an opted-out project (`NotaroAttestationEnabled=false`), test projects of which only some have the package, or if it is a script around `dotnet test`: Notaro cannot know what else the script does. Its other projects are still reused.
 

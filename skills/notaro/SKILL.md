@@ -20,7 +20,7 @@ A successful validation leaves an **attestation** for a **fingerprint**: a diges
 
 `--` is required, and everything after it is the exact command. It is started directly, without a shell: for pipes or `&&`, wrap a script. Another argument or directory is another validation.
 
-Use `--format json` to decide something in a program; it is the only standard output then. Read `outcome`, `validation.execution` and `diagnostics[].code`, never the text. For a command with .NET tests, `validation.parts[]` has the same fields per project. `evidence` says what happened to the record: `created`, `invalidated`, `unchanged`, `superseded`, `inputsChanged`, `notEligible`, `notAttempted` or `error`. `invalidated` means that no earlier success for these inputs counts any more, whether or not there was one. `verification` is `verified`, `missing`, `disabled` (opted out), `notEvaluated` or `error`. `execution` is `reused`, `succeeded`, `failed`, `aborted`, `noTests`, `incomplete` or `notStarted`; parts of a command that was reused as a whole are `notStarted`.
+Use `--format json` to decide something in a program; it is the only standard output then. Read `outcome`, `validation.execution` and `diagnostics[].code`, never the text. For a command with .NET tests, `validation.parts[]` has the same fields per project. `evidence` says what happened to the record: `created`, `invalidated`, `unchanged`, `superseded`, `inputsChanged`, `notEligible`, `notAttempted` or `error`. With the .NET packages, the command itself shows `notAttempted` and `composition` says whether it can be skipped next time: `registered` or `unchanged` means yes, `incomplete` no. `invalidated` means that no earlier success for these inputs counts any more, whether or not there was one. `verification` is `verified`, `missing`, `disabled` (opted out), `notEvaluated` or `error`. `execution` is `reused`, `succeeded`, `failed`, `aborted`, `noTests`, `incomplete` or `notStarted`; parts of a command that was reused as a whole are `notStarted`.
 
 | Exit code | Meaning | What to do |
 | --- | --- | --- |
@@ -33,8 +33,8 @@ Use `--format json` to decide something in a program; it is the only standard ou
 
 1. Try `notaro run --format json -- COMMAND` twice without any configuration, and read the second report. `validation.execution` is `reused`: the command did not start. With the .NET packages, it starts again if a project has no evidence. Then look at `validation.parts[]`: each project is `reused` or has a reason not to be.
 2. If something ran again, find out why before you change anything: [troubleshooting](references/troubleshooting.md). An opted-out project, skipped tests or a changing input are as likely as a generated file. Ignore in `.gitignore` only files that the command generates, such as `TestResults/`. A fresh run is correct whenever a source or relevant input changed, so never hide one to get a hit.
-3. Ask what else can change the result: the operating system or architecture, the version of the SDK, interpreter or tool, environment variables (for .NET also those that MSBuild reads as properties, such as `Configuration`), a database, a network service. **None of these counts by default.** Declare each as an input in `notaro.yaml`; see [configuration](references/configuration.md). If you cannot, do not use Notaro for that validation.
-4. If evidence is shared between machines, fix the line endings: `* text=auto eol=lf` in `.gitattributes`. Notaro compares the bytes on disk.
+3. Ask what else can change the result: the operating system or architecture, the version of the SDK, interpreter or tool, environment variables (for .NET also those that MSBuild reads as properties, such as `Configuration`), an untracked file that Git ignores (such as local settings), a database, a network service. **None of these counts by default.** Declare each as an input in `notaro.yaml`; see [configuration](references/configuration.md). If you cannot, do not use Notaro for that validation.
+4. If evidence is shared between machines, fix the line endings: `* text=auto eol=lf` in `.gitattributes`. Notaro compares the bytes on disk, and whether a file is executable.
 5. For `dotnet test`, prefer the packages over wrapping alone: they reuse per project. See [.NET tests](references/dotnet.md).
 6. Prove it: change a relevant input and confirm a fresh run, then undo it and confirm reuse, per project for .NET.
 
@@ -44,7 +44,7 @@ Use `--format json` to decide something in a program; it is the only standard ou
 - Never delete files below `.git/notaro`, edit the store branch or its refs, or force-push it to solve a problem.
 - Never make an input less precise, or remove one, just to get a hit.
 - Do not run `notaro publish` unless the user or the repository's rules allow sharing. Never give a job that runs untrusted code permission to publish.
-- Use `--force` when you need files that the command creates, such as build outputs, packages or reports, or when the user asks for a real run. Reuse restores nothing, and a skipped `dotnet test` does not build either.
+- Use `--force` when you need files that the command creates, such as build outputs, packages or reports, or when the user asks for a real run. Reuse restores nothing, and a skipped `dotnet test` does not build either and exits with 0 without the report that `--logger` names.
 - Do not wrap a command that already runs `notaro run`, and do not add `--no-build` or test filters to evidence runs. With the .NET packages they never give evidence. Without them they do, and after a reused build `--no-build` tests whatever was built last: the evidence can be **false**.
 
 ## Read when needed

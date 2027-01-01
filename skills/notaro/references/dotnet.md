@@ -4,7 +4,7 @@ Supports `dotnet test` with the .NET 10 and 11 SDKs. Evidence is kept per test p
 
 ## Set up
 
-1. Find the platform. If `global.json` has `"test": { "runner": "Microsoft.Testing.Platform" }`, it is MTP, otherwise VSTest.
+1. Find the platform. If `global.json` has `"test": { "runner": "Microsoft.Testing.Platform" }`, it is MTP, otherwise VSTest. `Notaro.MTP` needs Microsoft.Testing.Platform 2. With a test framework that uses version 1, every test process crashes with a `TypeLoadException`: update the framework or its adapter first (for NUnit, `NUnit3TestAdapter` 6.4.0 works and 5.2.0 does not).
 2. Reference `Notaro.MTP` or `Notaro.VSTest` from every test project, for example in a `Directory.Build.props` that applies to test projects only:
 
    ```xml
@@ -26,7 +26,7 @@ Supports `dotnet test` with the .NET 10 and 11 SDKs. Evidence is kept per test p
    <PropertyGroup><NotaroAttestationEnabled>false</NotaroAttestationEnabled></PropertyGroup>
    ```
 
-5. Declare every environment variable that changes the build or the tests as an [input](configuration.md#inputs). MSBuild uses any variable as a property and ignores the case of its name, but Notaro does not see them: after a normal run, `DefineConstants=FOO dotnet test` is **reused, although it would build something else**. A plain `dotnet test` always notices `Configuration`, `Platform` and `RuntimeIdentifier`; a skipped `notaro run` does not. Properties on the command line (`-p:DefineConstants=FOO`) are always distinguished, so prefer them. Use `-c Release` instead of the variable `Configuration`: with MTP, the SDK itself can test the Debug build although the variable says Release. Otherwise declare the variables:
+5. Declare every environment variable that changes the build or the tests as an [input](configuration.md#inputs). This also applies to those that only the tests read, and to a plain `dotnet test`. MSBuild uses any variable as a property and ignores the case of its name, but Notaro does not see them: after a normal run, `DefineConstants=FOO dotnet test` is **reused, although it would build something else**. A plain `dotnet test` always notices `Configuration`, `Platform` and `RuntimeIdentifier`; a skipped `notaro run` does not. Properties on the command line (`-p:DefineConstants=FOO`) are always distinguished, so prefer them. Use `-c Release` instead of the variable `Configuration`: with MTP, the SDK itself can test the Debug build although the variable says Release. Otherwise declare the variables:
 
    ```yaml
    inputs:
@@ -68,7 +68,7 @@ notaro run --force -- ./test.sh          # or: NOTARO_FORCE=true notaro run -- .
 
 ## Never evidence
 
-These run normally and record nothing: `--no-build`, filters, `--list-tests`, unknown options, `dotnet watch`, a run without tests, a run with skipped tests (see above), and a run whose inputs changed. `dotnet test some.dll`, `vstest.console` and starting a test executable do not involve Notaro at all.
+These run normally and record nothing: `--no-build`, filters, `--list-tests`, unknown options, `--report-trx` of MTP, `dotnet watch`, a run without tests, a run with skipped tests (see above), and a run whose inputs changed. `dotnet test some.dll`, `vstest.console` and starting a test executable do not involve Notaro at all.
 
 ## Reports and coverage
 

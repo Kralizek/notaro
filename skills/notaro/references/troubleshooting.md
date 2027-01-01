@@ -13,7 +13,7 @@ For .NET projects, compare `validation.parts[]` of two reports of `notaro run --
 | `composition` is reported, and only some `parts` are `reused` | Normal with the .NET packages: the command starts if one project has no evidence, and each decides for itself. Look at the parts that ran |
 | A part is `verified`, but was executed | MTP with SDK 11 and no solution hook. See [set up](dotnet.md#set-up) |
 | Same `fingerprint`, no evidence | It never succeeded, or failed later, or was not published or refreshed |
-| `evidence` is `notEligible` | A run that proves too little: skipped tests, a filter, `--no-build`, a missing solution hook, or for MTP with SDK 11 an `environment` input without `DOTNET_CLI_USE_MSBUILD_SERVER=0`. A plain `dotnet test` names the reason, except for filters and skipped tests. For filters, skipped tests and wrapped runs, compare with [the list](dotnet.md#never-evidence) |
+| `evidence` is `notEligible` | A run that proves too little: skipped tests, a filter, `--no-build`, a missing solution hook, or for MTP with SDK 11 an `environment` input without `DOTNET_CLI_USE_MSBUILD_SERVER=0`. A plain `dotnet test` usually names the reason. For filters, skipped tests and wrapped runs, compare with [the list](dotnet.md#never-evidence) |
 | `verify` misses, all diagnostics are empty, and a part is `disabled` | That project is opted out, so the whole command can never be verified. The other parts are still reused |
 
 Files that a command generates belong into `.gitignore`.
@@ -42,4 +42,4 @@ Line endings count as well, and `git status` does not show such a difference. `g
 
 ## It was reused, but should not have been
 
-Something relevant is not an input. Typical are another operating system, another SDK, and a variable such as `Configuration`: see [whole commands](configuration.md#reuse-of-whole-commands). Run with `--force` now, then declare it in `notaro.yaml` ([configuration](configuration.md)). If the validator then fails with unchanged inputs, the wrong evidence is removed, and the report shows `invalidated` for the command or the project; publish it if the evidence was shared.
+Something relevant is not an input. Typical are another operating system, another SDK, an untracked file that Git ignores, and a variable such as `Configuration`, or one that only the tests read: see [whole commands](configuration.md#reuse-of-whole-commands). Run with `--force` now, then declare it in `notaro.yaml` ([configuration](configuration.md)). If the validator then fails with unchanged inputs, the wrong evidence is removed, and the report shows `invalidated` for the command or the project; publish it if the evidence was shared.
