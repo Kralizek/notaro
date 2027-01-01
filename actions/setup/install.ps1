@@ -41,7 +41,8 @@
             if (-not $line) { Fail "there is no checksum for $archive." }
             $expected = ($line -split '\s+', 2)[0]
         }
-        $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash
+        # Windows PowerShell does not find Get-FileHash when it was started from PowerShell 7.
+        $actual = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($file))) -replace '-'
         if ($actual -ne $expected) { Fail "the SHA-256 of $archive is $($actual.ToLowerInvariant()) instead of $expected." }
 
         # The one of Windows. A 'tar' of Git on the path would take 'C:' for the name of another machine.
