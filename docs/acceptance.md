@@ -21,6 +21,8 @@ All critical correctness and operational cases must pass on the supported matrix
 
 ## Traceability and release gate
 
+The release and PR regression gates require the applicable functional scenarios A01–F03. F04 and F05 remain required performance scenarios in the harness, executed independently through the manual Performance workflow. They assert correctness and report measurements, but neither a measurement run nor a timing threshold is a release gate. F06 remains a separate controlled real-repository trial.
+
 - Work package 1: A01–A04, B01–B03, F01.
 - Work package 2: A05–A08, C01–C07, F03.
 - Work package 3: B01–B13, E08/E10.

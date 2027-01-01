@@ -25,11 +25,13 @@ Only platforms that passed acceptance get an executable.
 ## Steps
 
 1. Merge a pull request that renames `## Unreleased` in `CHANGELOG.md` to the version, for example `## 0.1.0`, adds an empty `## Unreleased` above it, and sets that version in `features/notaro/devcontainer-feature.json`. A prerelease does not need this.
-2. Start **Actions → Release** on `master` with the bump and channel. `dry_run` is on by default: it builds everything, runs every test and acceptance scenario against the files, and publishes nothing.
+2. Start **Actions → Release** on `master` with the bump and channel. `dry_run` is on by default: it builds everything, runs the functional acceptance scenarios against the files, and publishes nothing.
 3. Read the summary of the run: version, acceptance results per platform, checksums and the release notes. It fails if a required case has no passing result on every platform.
 4. Start it again without `dry_run`. It builds and validates again, then publishes exactly the files that it validated. The acceptance results become part of the release notes, and the summary links everything that was published.
 5. Check the release, the packages, and an installation in a new dev container.
 
 As in MinimalOpenAPI, a release is reported in its notes, which contain the changelog and the merged pull requests, and in the summary of the run. The workflow does not comment on issues or pull requests.
+
+F04 and F05 are independent performance measurements, not release gates. Use Actions → **Performance** to build and measure a selected source ref (branch, tag or commit) on all four supported runners. It produces raw JSON and a cross-platform report without publishing anything. The release report explicitly distinguishes these from functional acceptance; F06 remains a separate real-repository trial.
 
 The first release is `0.1.0` with either bump, because no earlier tag exists.

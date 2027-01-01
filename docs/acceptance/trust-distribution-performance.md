@@ -1,6 +1,6 @@
 # Acceptance — Trust, distribution and performance
 
-Scenarios F01–F06. Apply the shared [test method and release gates](../acceptance.md). These are required product scenarios, not tests already passed.
+Scenarios F01–F06. Apply the shared [test method and release gates](../acceptance.md). These are required product scenarios, not tests already passed. F01–F03 are functional release acceptance; F04–F05 run independently in the manual Performance workflow, and F06 is a separate experiment.
 
 | ID | Setup/action | Required observation |
 | --- | --- | --- |
