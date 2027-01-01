@@ -62,7 +62,8 @@ public sealed partial class PrepareModule : NativeTask
         string? partial = command.HasPassedArguments ? "arguments for the test platform" : command.Foreign ?? test.GetPartialReason();
         string? obstacle = command.NoBuild ? "'--no-build' does not show which inputs the tests were built from" : IsWatching ? "'dotnet watch' is not supported"
             : session is not null ? session.Obstacle ?? (declared is null ? "the project was not declared before the build" : declared.Part != Describe() ? PartDescription.Changed : null)
-            : wrapped ? null : noSession;
+            // The coordinator observed the inputs itself, but only the hook can tell whether the MSBuild server built with the same variables.
+            : wrapped && !UsesEnvironment() ? null : noSession;
 
         // SDK 11 fails a run in which no test was executed, unless every module ignores that. Evidence exists only for a part
         // that executed tests, so without Notaro this run would have executed some. That argument needs every decision in advance.

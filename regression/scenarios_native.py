@@ -225,6 +225,10 @@ def variables_in_the_msbuild_server(tools, sdk, platform):
                     expect("DOTNET_CLI_USE_MSBUILD_SERVER=0" in r.output, True, "the reason and the remedy are shown", r)
                 else:
                     expect({p["evidence"] for p in r.report["validation"]["parts"]}, {"notEligible"}, "the report of the wrapper", r)
+        (w.root / "Directory.Solution.targets").rename(w.base / "hook")
+        r = w.wrapped("All.slnx", env={"DefineConstants": "OTHER"})
+        expect((r.exit_code, names(r.executed), w.leaves()), (0, ["A", "B"], []), "without the hook, nobody can tell who built", r)
+        (w.base / "hook").rename(w.root / "Directory.Solution.targets")
         r = w.test("All.slnx", env=WITHOUT_SERVER | {"DefineConstants": "OTHER"})
         expect((r.exit_code, len(w.leaves())), (0, 2), "the remedy", r)
 

@@ -100,13 +100,6 @@ public sealed class DeclareEntry : NativeTask
             : IsSolution || tests.All(static t => t.IsMtp) ? null : "the project is not proven to be all that is built. Use a solution with the Notaro.Build hook, or 'notaro run'";
     }
 
-    private bool UsesEnvironment()
-    {
-        WorkspaceConfiguration configuration = InvocationDescriptor.FromEnvironment() is { } invocation
-            ? ConfigurationResolver.Resolve(invocation.WorkingDirectory, invocation.ConfigurationPath, invocation.Root) : ConfigurationResolver.Resolve(StartupDirectory);
-        return configuration.Inputs.Values.Any(static i => i.Kind == "environment");
-    }
-
     /// <summary>True only if the explicit invocation wraps this command itself, not a script that contains it.</summary>
     private bool IsWholeInvocation(InvocationDescriptor? invocation)
         => invocation is not null && IsSameDirectory(invocation.WorkingDirectory) && DotnetTestCommand.OfInvocation(invocation.Arguments) is { Foreign: null } command && command.IsEntry(Entry, StartupDirectory);
