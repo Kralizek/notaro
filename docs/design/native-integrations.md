@@ -29,7 +29,7 @@ SDK 10/11 VSTest and MTP SDK-style solution, solution-filter or explicit project
 
 - **Entry:** a hook announces all test projects, observes the inputs and writes both to a private folder below the user's local application data. Later processes find it there: VSTest's by its correlation ID, MTP's by the process of the `dotnet test` command (ID and start time). A concurrent run of the same command is another process, so its observation is never used.
 - **MTP and the MSBuild server:** SDK 11 builds in a server that works for one command after another. The server learns the process of the command from the connection between them: a socket on Linux and macOS, a named pipe on Windows. When that is not certain, the observation has no owner. Then the run is treated like one without the hook, but `dotnet.entry.unproven` names the real reason. The CLI process recognizes this case by an observation without an owner for the same command line entry, made since the command started.
-- **Settings:** they are described again right before the tests start. If a target changed them after the observation, the part runs and gets no evidence. A target that changes them even later, after the hook of Notaro, is not seen.
+- **Settings:** they are described again before the tests start, and compared with [what really starts](#observed-settings). If a target changed them after the observation, the part runs and gets no evidence.
 - **Environment variables and the MSBuild server:** the worker processes of the server can keep the variables of an earlier command, so a project may be built with other values than those observed. A build in the server therefore gives no evidence when an input of `kind: environment` is configured. Nor does a wrapped MTP run without the solution hook, because only the hook sees who builds. `DOTNET_CLI_USE_MSBUILD_SERVER=0` turns the server off. VSTest builds without it.
 - **Proof of an early observation:** a project is a proven entry only if the `dotnet test` command names it. The MSBuild server does not see that command. It is read from the client process; for MTP, the CLI process checks it again before launch. Otherwise a standalone run of a project under VSTest on SDK 11 may find no proof, so it runs its tests and records nothing. A solution with the root hook always has one.
 - **Complete scope:** the whole command gets a composition only if the explicit invocation wraps `dotnet test` itself, all of its options are known, and it names the declaring solution, filter or project.
@@ -42,6 +42,31 @@ SDK 10/11 VSTest and MTP SDK-style solution, solution-filter or explicit project
 - **MSBuild properties:** `NotaroAttestationEnabled=false` opts out. `NotaroAllowSkippedTests=true` accepts a success with skipped tests, if at least one passed.
 - **Limits:** passing a test assembly to `dotnet test`, starting a test executable or using `vstest.console` never loads the integrations, so an explicit invocation sees silence. Use `--integration required` where that matters.
 
+### Observed settings
+
+Evidence names the settings in the [identity](#hooks-and-proof) of the part. Each integration checks at its own boundary that the tests really started with them. Both platforms tell enough for that on SDK 10 and 11, but not the same.
+
+| | `Notaro.MTP` | `Notaro.VSTest` |
+| --- | --- | --- |
+| Who observes | The launcher, which gets the final command line | The logger, which reads the command line of `vstest.console`, in a terminal and elsewhere |
+| When | Before the decision | When the tests start, after the decision |
+| Compared | The program and all its arguments. Arguments that were added behind them count as options: unknown ones make the run partial, and harmless ones are accepted | The content of the run settings file, the inline settings, and whether there is a filter or `--list-tests` |
+| Late change, tests are executed | No lookup, no evidence. The report has the real outcome | No evidence. A success is reported as `succeeded`. A failure is reported as `aborted`, because it must not invalidate evidence of other settings |
+| Late change, evidence of the described settings exists | It is not used, and the tests run | **Not seen:** the tests are skipped, because VSTest does not start |
+
+The outcome and the exit code of `dotnet test` and `notaro run` do not depend on this check.
+
+What neither of them compares, so a target that changes it after the description is not seen:
+
+- the working directory and environment variables of the tests, and for MTP the run settings that a variable names
+- other options of `vstest.console`, such as the test assembly, framework, platform, adapters, collectors and a hang timeout
+- files that the tests read, including one that the module gets as an argument: these are [inputs](configuration.md)
+- MSBuild properties that have no effect on what starts, for example `Configuration` after the build
+
+A target that replaces the command of an MTP module as a whole also removes the launcher. Then there is no evidence, and no reason is given. Projects that do such things should do them during evaluation, or opt out with `NotaroAttestationEnabled=false`.
+
+Time limits differ between the platforms. `--blame-hang-timeout` of VSTest is accepted as harmless, together with the other blame options, and is not part of the identity. `--hangdump` of MTP makes the run partial. Both can end a slow run that would pass without them, but never make a success of a failure, so evidence of a success is true in both cases. The difference is reuse: with VSTest, evidence of a run without the limit also answers a run with it, although the tests might have exceeded it. With MTP, that run always executes. MTP gives evidence with `--hangdump` only if the project sets it, because then it is part of the identity. Use `NOTARO_FORCE=true` to check a time limit of VSTest.
+
 ### Reasons
 
 Whenever a project that is not opted out gives no evidence, or cannot use it, because of a decision of the integration, it says why. A plain `dotnet test` prints a line after the build, which is no MSBuild event. Under `notaro run`, the same message is a [diagnostic](invocation-protocol.md#diagnostics-of-integrations) of the part. The code names the cause:
@@ -53,7 +78,7 @@ Whenever a project that is not opted out gives no evidence, or cannot use it, be
 | `dotnet.msbuild.environment-unproven` | An `environment` input, and a build in the MSBuild server or by a process that is not known | warning |
 | `dotnet.build.skipped` | `--no-build` | warning |
 | `dotnet.watch.unsupported` | `dotnet watch` | warning |
-| `dotnet.settings.changed` | A target changed the settings after the observation | warning |
+| `dotnet.settings.changed` | A target changed the settings after the observation, or the tests [started with others](#observed-settings) | warning |
 | `dotnet.preparation.failed` | Something failed in the integration before the build. The message contains the cause | warning |
 | `dotnet.run.partial` | A filter or any option that is not known to be harmless. The message names the option, not its value | info |
 | `dotnet.reuse.unsafe` | MTP on SDK 11: evidence exists, but the exit code of the run could not be represented | warning |

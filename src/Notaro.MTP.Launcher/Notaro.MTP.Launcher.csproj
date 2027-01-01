@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <Compile Include="../Notaro.Build/DotnetDiagnostics.cs" Link="DotnetDiagnostics.cs" />
+    <Compile Include="../Notaro.Build/ModuleCommand.cs" Link="ModuleCommand.cs" />
   </ItemGroup>
 
   <ItemGroup>

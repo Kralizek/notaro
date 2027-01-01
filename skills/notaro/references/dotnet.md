@@ -70,6 +70,10 @@ notaro run --force -- ./test.sh          # or: NOTARO_FORCE=true notaro run -- .
 
 These run normally and record nothing: `--no-build`, filters, `--list-tests`, unknown options, `--hangdump` and `--retry-failed-tests` of MTP, `dotnet watch`, a run without tests, a run with skipped tests (see above), and a run whose inputs changed. Each project names its reason: a plain `dotnet test` prints a line that starts with `Notaro:`, and the report of `notaro run` has a [diagnostic](troubleshooting.md#net-projects) for the part. Exceptions are a run without tests, and with VSTest a project that could not be executed to the end. `dotnet test some.dll`, `vstest.console` and starting a test executable do not involve Notaro at all.
 
+If a custom MSBuild target changes the run settings or the arguments of the tests during the build, set them as properties instead, or opt the project out. Notaro compares them with what really starts, but with VSTest only when the tests run: an existing success of the normal settings is still reused. It does not see late changes of variables or of the working directory.
+
+`--blame-hang-timeout` of VSTest does not prevent reuse, `--hangdump` of MTP does. To check that the tests stay within a time limit, run them with `NOTARO_FORCE=true`.
+
 ## Reports and coverage
 
 `--report-trx` and `--crashdump` of MTP, and loggers and coverage of VSTest, do not prevent evidence. But a project that is not executed writes no TRX file and no coverage, and Notaro neither keeps nor restores them. If you need them, run everything with `notaro run --force -- dotnet test ...` or `NOTARO_FORCE=true dotnet test ...`. Ignore `TestResults/` or write the files outside the repository: otherwise they change the inputs, and the run gives no evidence.

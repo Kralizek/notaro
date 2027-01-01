@@ -106,7 +106,7 @@ internal static class DotnetDiagnostics
     }
 
     /// <summary>Otherwise the reason is known since the beginning, and it is another one.</summary>
-    private static bool IsEligible(Proto.BeginResponse begun) => begun.Reason is not (Proto.DecisionReason.AttestationDisabled or Proto.DecisionReason.Partial or Proto.DecisionReason.NotEligible);
+    public static bool IsEligible(Proto.BeginResponse begun) => begun.Reason is not (Proto.DecisionReason.AttestationDisabled or Proto.DecisionReason.Partial or Proto.DecisionReason.NotEligible);
 
     private static Diagnostic NoEvidence(string code, string reason, DiagnosticSeverity severity = DiagnosticSeverity.Warning) => new(code, severity, IntegrationDiagnostics.Clean($"No evidence is used or recorded, because {reason}."));
 }
