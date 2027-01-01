@@ -7,6 +7,7 @@ from run import expect, generic, unit
 
 PLUGIN = [sys.executable, str(PROVIDERS / "plugin.py")]
 SERVICE = ["deno", "run", "-A", "--no-lock", str(PROVIDERS / "service.ts")]
+SERVICE_ON_WINDOWS = PROVIDERS / "service-go"  # Neither Deno nor Node.js can listen on a Unix domain socket there.
 CONTRACT = str(REPOSITORY / "protocols/proto/notaro/provider/v1/provider.proto")
 
 
@@ -239,18 +240,21 @@ def store_plugin_in_another_language(tools):
 @generic("A08")
 def services_in_another_language(tools):
     with Shell(tools) as w:
-        log = w.base / "service.log"
-        w.configure(inputs={"i": {"kind": "service", "settings": {"command": [*SERVICE, "input", CONTRACT, str(log)]}}})
+        log, service = w.base / "service.log", SERVICE
+        if system.WINDOWS:
+            service = [str(w.base / "service.exe")]
+            run(["go", "build", "-o", *service, "."], SERVICE_ON_WINDOWS, check=True, timeout=600)
+        w.configure(inputs={"i": {"kind": "service", "settings": {"command": [*service, "input", CONTRACT, str(log)]}}})
         cold, warm = w.notaro("run"), w.notaro("run")
         expect([cold.executed, warm.executed], [1, 0], "input service", cold)
         lines = log.read_text().split()
         expect((lines.count("start"), lines.count("stop")), (2, 2), "one process per invocation, which ends", lines)
         log.unlink()
-        w.configure(store={"kind": "service", "settings": {"command": [*SERVICE, "store", CONTRACT, str(log)]}})
+        w.configure(store={"kind": "service", "settings": {"command": [*service, "store", CONTRACT, str(log)]}})
         r = w.notaro("run")
         expect((r.exit_code, r.report["validation"]["evidence"]), (0, "created"), "store service", r)
         expect(log.read_text().split()[2:], ["Describe", "Find", "Put", "stop"], "calls of one run")
-        w.configure(inputs={"i": {"kind": "service", "settings": {"command": [*SERVICE, "store", CONTRACT, str(log)]}}})
+        w.configure(inputs={"i": {"kind": "service", "settings": {"command": [*service, "store", CONTRACT, str(log)]}}})
         rejected(w, "a service with the wrong role")
         w.configure(inputs={"i": {"kind": "service", "settings": {"command": [sys.executable, "-c", "raise SystemExit(3)"]}}})
         rejected(w, "a service that ends at once")
