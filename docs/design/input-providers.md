@@ -71,7 +71,7 @@ The contribution is `{"schema":"environment/1","ignoreCase":true,"variables":{"c
 - **`ignoreCase: true`** treats all spellings as one variable on every system, and contributes the name in lowercase. Values stay exact. Names must be ASCII, so that the comparison does not depend on a language or a Unicode version, and must not differ only in case. Several present spellings with one value count as that value.
 - **Conflicts:** several present spellings of one variable with different values fail the input. None is chosen.
 - **Secrets:** no value is stored, reported or part of a message. Only the fingerprint contains it, as part of a digest. Who can read the evidence can confirm a guess, so a secret that is easy to guess does not belong here.
-- **Whose environment:** that of the process that observes the inputs, which is `notaro`, or in a standalone native run the build. Both inherit it from the user's command. A variable that a wrapped script sets for its own commands is not seen.
+- **Whose environment:** that of the process that observes the inputs, which is `notaro`, or in a standalone native run the build. Both inherit it from the user's command. A variable that a wrapped script sets for its own commands is not seen. MTP tests that the MSBuild server of SDK 11 builds are not eligible with this input ([reason](native-integrations.md)).
 
 Ignored build artifacts, arbitrary env/toolchain/settings are not comprehensively observed by default. Configure additional relevant values deliberately.
 

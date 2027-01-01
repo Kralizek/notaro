@@ -17,6 +17,9 @@ public abstract class NativeTask : MSBuildTask
     /// <summary>Under <c>dotnet watch</c>, a session does not end with a build.</summary>
     private protected static bool IsWatching => Environment.GetEnvironmentVariable("DOTNET_WATCH") == "1";
 
+    /// <summary>In SDK 11, one process builds for one command after another.</summary>
+    internal static bool IsServer { get; } = Environment.GetCommandLineArgs().Any(static a => a.TrimStart('-', '/').Equals("nodemode:8", StringComparison.OrdinalIgnoreCase));
+
     public sealed override bool Execute()
     {
         try

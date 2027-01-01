@@ -87,11 +87,24 @@ public sealed class DeclareEntry : NativeTask
             return NoBuild ? "'--no-build' does not show which inputs the tests were built from" : "'dotnet watch' is not supported";
         }
 
+        if (IsServer && UsesEnvironment())
+        {
+            // Its worker processes can keep the variables of an earlier command. Then the tests are built with other values than those observed here.
+            return "the MSBuild server may build with the environment variables of an earlier command. To use an 'environment' input, set DOTNET_CLI_USE_MSBUILD_SERVER=0";
+        }
+
         DotnetTestCommand? command = DotnetTestCommand.OfThisProcess ?? DotnetTestCommand.OfCorrelation(CorrelationId)
             ?? (NativeLink.HasInvocation && InvocationDescriptor.FromEnvironment() is { } invocation && IsSameDirectory(invocation.WorkingDirectory) ? DotnetTestCommand.OfInvocation(invocation.Arguments) : null);
         return command is not null ? command.IsEntry(Entry, StartupDirectory) ? null : "the project is only a part of what is built, and something may have been built before it"
             // An MTP module is compared with the command when it is prepared for its launch, which happens in the CLI process.
             : IsSolution || tests.All(static t => t.IsMtp) ? null : "the project is not proven to be all that is built. Use a solution with the Notaro.Build hook, or 'notaro run'";
+    }
+
+    private bool UsesEnvironment()
+    {
+        WorkspaceConfiguration configuration = InvocationDescriptor.FromEnvironment() is { } invocation
+            ? ConfigurationResolver.Resolve(invocation.WorkingDirectory, invocation.ConfigurationPath, invocation.Root) : ConfigurationResolver.Resolve(StartupDirectory);
+        return configuration.Inputs.Values.Any(static i => i.Kind == "environment");
     }
 
     /// <summary>True only if the explicit invocation wraps this command itself, not a script that contains it.</summary>

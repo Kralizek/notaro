@@ -2,7 +2,7 @@
 import json, re, subprocess, sys, time
 
 import system
-from harness import PROVIDERS, Workspace
+from harness import PROVIDERS, SDKS, Workspace
 from run import expect, scenario
 
 
@@ -181,26 +181,52 @@ def inputs_of_a_single_validation(tools, sdk, platform):
         expect((changed.exit_code, names(changed.executed), w.evidence()), (0, ["A", "B"], before), "a value that changes during the build", changed)
 
 
+LIBRARY_THAT_A_CONSTANT_BREAKS = "public static class Shared {\n#if BROKEN\n  public static string Value => throw new System.Exception(Text);\n#else\n  public static string Value => Text;\n#endif\n  public const string Text = \"old\"; }\n"
+DECLARED_CONSTANTS = json.dumps({"version": 1, "root": True, "store": {"kind": "git"}, "inputs": {
+    "source": {"kind": "git"}, "build": {"kind": "environment", "settings": {"variables": ["DefineConstants"], "ignoreCase": True}}}})
+WITHOUT_SERVER = {"DOTNET_CLI_USE_MSBUILD_SERVER": "0"}
+
+
 @scenario("E03")
 def variables_that_the_build_reads(tools, sdk, platform):
-    """MSBuild uses variables as properties and ignores their case. SDK 11 reads them in a server that outlives the command."""
+    """MSBuild uses variables as properties and ignores their case."""
     with Case(tools, sdk, platform) as w:
-        w.project("A").solution("All", "A")
-        w.write("Lib/Shared.cs", "public static class Shared {\n#if BROKEN\n  public static string Value => throw new System.Exception(Text);\n#else\n  public static string Value => Text;\n#endif\n  public const string Text = \"old\"; }\n")
-        w.write("notaro.yaml", json.dumps({"version": 1, "root": True, "store": {"kind": "git"}, "inputs": {
-            "source": {"kind": "git"}, "build": {"kind": "environment", "settings": {"variables": ["DefineConstants"], "ignoreCase": True}}}}))
+        # Several projects, because MSBuild builds them in several processes.
+        w.project("A").project("B", "mstest").solution("All", "A", "B")
+        w.write("Lib/Shared.cs", LIBRARY_THAT_A_CONSTANT_BREAKS)
+        w.write("notaro.yaml", DECLARED_CONSTANTS)
         w.commit()
 
         def seen(runner=w.test, **env):
-            r = runner("All.slnx", env=env)
+            r = runner("All.slnx", env=WITHOUT_SERVER | env)
             return r.exit_code == 0, names(r.executed)
 
-        ran, reused, failed = (True, ["A"]), (True, []), (False, ["A"])
+        ran, reused, failed = (True, ["A", "B"]), (True, []), (False, ["A", "B"])
         expect([seen(), seen()], [ran, reused], "unset")
         expect([seen(DefineConstants="OTHER"), seen(DefineConstants="OTHER")], [ran, reused], "a value has evidence of its own")
         expect([seen(DefineConstants="BROKEN"), seen(DEFINECONSTANTS="BROKEN")], [failed, failed], "a value that breaks the tests, in two spellings")
         expect([seen(), seen(DEFINECONSTANTS="OTHER")], [reused, reused], "earlier evidence is still valid")
         expect([seen(w.wrapped), seen(w.wrapped, DefineConstants="OTHER"), seen(w.wrapped, DefineConstants="BROKEN")], [reused, reused, failed], "the same evidence with the wrapper")
+
+
+@scenario("E03", sdks=SDKS[1:], platforms=["mtp"])
+def variables_in_the_msbuild_server(tools, sdk, platform):
+    """The workers of the server can keep the variables of an earlier command, so its builds prove nothing about them."""
+    with Case(tools, sdk, platform) as w:
+        w.project("A").project("B", "mstest").solution("All", "A", "B")
+        w.write("Lib/Shared.cs", LIBRARY_THAT_A_CONSTANT_BREAKS)
+        w.write("notaro.yaml", DECLARED_CONSTANTS)
+        w.commit()
+        for runner in w.test, w.wrapped:
+            for value in "OTHER", "BROKEN", "OTHER":
+                r = runner("All.slnx", env={"DefineConstants": value})
+                expect((names(r.executed), w.leaves(), w.compositions()), (["A", "B"], [], 0), f"{runner.__name__} {value}: executed and not recorded", r)
+                if runner == w.test:
+                    expect("DOTNET_CLI_USE_MSBUILD_SERVER=0" in r.output, True, "the reason and the remedy are shown", r)
+                else:
+                    expect({p["evidence"] for p in r.report["validation"]["parts"]}, {"notEligible"}, "the report of the wrapper", r)
+        r = w.test("All.slnx", env=WITHOUT_SERVER | {"DefineConstants": "OTHER"})
+        expect((r.exit_code, len(w.leaves())), (0, 2), "the remedy", r)
 
 
 @scenario("E04")

@@ -27,6 +27,8 @@ Supports `dotnet test` with the .NET 10 and 11 SDKs. Evidence is kept per test p
    ```
 
 5. Declare every environment variable that changes the build or the tests as an [input](configuration.md#inputs). MSBuild uses any variable as a property, but Notaro does not see them: after a normal run, `DefineConstants=FOO dotnet test` is **reused, although it would build something else**. Only `Configuration`, `Platform`, `RuntimeIdentifier` and properties on the command line (`-p:DefineConstants=FOO`) are always distinguished. Prefer the command line.
+   For **MTP with SDK 11**, also set `DOTNET_CLI_USE_MSBUILD_SERVER=0` for every `dotnet test`, on developer machines and in CI. The MSBuild server can build with the variables of an earlier command, so with an `environment` input its builds give no evidence, and every project runs each time.
+
 6. Run `dotnet test` twice. The second run names the projects that were not executed.
 
 A change of any input runs every project again, also those that do not depend on the changed file.

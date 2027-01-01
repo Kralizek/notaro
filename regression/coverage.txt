@@ -145,6 +145,7 @@ E03 inputs_of_a_single_validation 10.0.405 mtp
 E03 inputs_of_a_single_validation 10.0.405 vstest
 E03 inputs_of_a_single_validation 11.0.101 mtp
 E03 inputs_of_a_single_validation 11.0.101 vstest
+E03 variables_in_the_msbuild_server 11.0.101 mtp
 E03 variables_that_the_build_reads 10.0.405 mtp
 E03 variables_that_the_build_reads 10.0.405 vstest
 E03 variables_that_the_build_reads 11.0.101 mtp

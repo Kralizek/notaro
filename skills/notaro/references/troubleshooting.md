@@ -13,7 +13,7 @@ For .NET projects, compare `validation.parts[]` of two reports of `notaro run --
 | `composition` is reported, and only some `parts` are `reused` | Normal with the .NET packages: the command starts, and each project decides for itself. Look at the parts that ran |
 | A part is `verified`, but was executed | MTP with SDK 11 and no solution hook. See [set up](dotnet.md#set-up) |
 | Same `fingerprint`, no evidence | It never succeeded, or failed later, or was not published or refreshed |
-| `evidence` is `notEligible` | A run that proves too little: skipped tests, a filter, `--no-build`, a missing solution hook. A plain `dotnet test` names the reason for `--no-build` and a missing hook. For filters, skipped tests and wrapped runs, compare with [the list](dotnet.md#never-evidence) |
+| `evidence` is `notEligible` | A run that proves too little: skipped tests, a filter, `--no-build`, a missing solution hook, or for MTP with SDK 11 an `environment` input without `DOTNET_CLI_USE_MSBUILD_SERVER=0`. A plain `dotnet test` names the reason, except for filters and skipped tests. For filters, skipped tests and wrapped runs, compare with [the list](dotnet.md#never-evidence) |
 | `verify` misses, all diagnostics are empty, and a part is `disabled` | That project is opted out, so the whole command can never be verified. The other parts are still reused |
 | `composition.reuse-disabled` | All projects have evidence, but skipping the whole command needs `compositionReuse: true` |
 
