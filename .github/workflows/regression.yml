@@ -31,9 +31,6 @@ jobs:
           - { name: SDK 10, shard: sdk10 }
           - { name: SDK 11, shard: sdk11 }
     steps:
-      # Some golden files are compared byte by byte.
-      - if: runner.os == 'Windows'
-        run: git config --global core.autocrlf false
       - uses: actions/checkout@v6
         with:
           persist-credentials: false

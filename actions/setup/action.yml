@@ -16,7 +16,8 @@ inputs:
 runs:
   using: composite
   steps:
-    - shell: bash
+    - if: runner.os != 'Windows'
+      shell: bash
       env:
         VERSION: ${{ inputs.version }}
         SHA256: ${{ inputs.sha256 }}
@@ -24,3 +25,12 @@ runs:
       run: |
         bash "$GITHUB_ACTION_PATH/../../features/notaro/install.sh"
         echo "$INSTALL_DIRECTORY" >> "$GITHUB_PATH"
+    - if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        VERSION: ${{ inputs.version }}
+        SHA256: ${{ inputs.sha256 }}
+        INSTALL_DIRECTORY: ${{ runner.temp }}\notaro\bin
+      run: |
+        & "$env:GITHUB_ACTION_PATH\install.ps1"
+        Add-Content -LiteralPath $env:GITHUB_PATH -Value $env:INSTALL_DIRECTORY -Encoding utf8

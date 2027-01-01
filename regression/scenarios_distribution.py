@@ -7,7 +7,7 @@ from run import expect, generic
 
 GLIBC, OLDEST_GLIBC, MUSL = "debian:12-slim", "almalinux:9", "alpine:3.22"
 WINDOWS = "mcr.microsoft.com/windows/nanoserver:ltsc2025"  # Its version must be that of the host.
-LINUX_ONLY = {"windows": "there is no installer yet, see #40", "macos": "there is no installer yet, see #41"}
+NO_INSTALLER = {"macos": "there is no installer yet, see #41"}
 
 
 def container(image, script, *mounts, network="none", env=()):
@@ -83,9 +83,11 @@ def contents(tools):
         expect("<dependency id=" in nuspec and package != "MTP", False, f"{package} has no dependencies that reach the user's tests")
 
 
-@generic("F03", not_on=LINUX_ONLY)
+@generic("F03", not_on=NO_INSTALLER)
 def installer(tools):
-    """The installer of the Dev Container Feature and of the setup Action, in clean images."""
+    """The installer of the Dev Container Feature and of the setup Action, in clean images. Windows has its own."""
+    if system.WINDOWS:
+        return installer_of_windows(tools)
     feature = REPOSITORY / "features/notaro"
     mounts = ((feature, "/feature"), (tools.feed, "/assets"))
     sums = {l.split()[1]: l.split()[0] for l in (tools.feed / "SHA256SUMS").read_text().splitlines()}
@@ -114,15 +116,55 @@ def installer(tools):
     expect((r.returncode, "musl" in r.stderr), (1, True), "musl", r.stdout + r.stderr)
 
 
-@generic("F03", not_on=LINUX_ONLY)
+def installer_of_windows(tools):
+    script = REPOSITORY / "actions/setup/install.ps1"
+    checksum = next(l.split()[0] for l in (tools.feed / "SHA256SUMS").read_text().splitlines() if l.endswith(tools.archive.name))
+    user_path = r"(Get-Item HKCU:\Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames')"
+    set_path = r"Set-ItemProperty HKCU:\Environment Path $env:NEW_PATH -Type ExpandString"
+
+    def execute(w, shell, command=f"Get-Content -Raw -LiteralPath '{script}' | Invoke-Expression", **env):
+        """By default like a user who pipes the downloaded text into the shell."""
+        base = {"VERSION": harness.VERSION, "DOWNLOAD_URL": tools.feed.resolve().as_uri(), "INSTALL_DIRECTORY": str(w.base / "bin dir")}
+        r = run([shell, "-NoProfile", "-NonInteractive", "-Command", command], w.root, w.env | base | env)
+        return r.returncode, r.stdout + r.stderr
+
+    for shell in ("powershell", "pwsh"):  # Windows PowerShell 5.1, which every machine has, and the current one.
+        with Shell(tools) as w:
+            executable = w.base / "bin dir/notaro.exe"
+            for name, env in {"a wrong checksum": {"SHA256": "0" * 64}, "an unknown version": {"VERSION": "9.9.9"}, "a range": {"VERSION": "latest"}, "another architecture": {"PROCESSOR_ARCHITEW6432": "ARM64"}}.items():
+                code, output = execute(w, shell, **env)
+                expect((code, executable.exists(), "was not installed" in output), (1, False, True), f"{shell}: {name}", output)
+            before = execute(w, shell, user_path)[1].strip()
+            for name, env in {"the checksums of the release": {}, "a pinned checksum": {"SHA256": checksum}}.items():
+                code, output = execute(w, shell, **env)
+                expect((code, executable.exists()), (0, True), f"{shell}: {name}", output)
+                expect(run([executable, "--version"], w.root).stdout.strip(), harness.VERSION, f"{shell}: {name}")
+                executable.unlink()
+            expect(execute(w, shell, user_path)[1].strip(), before, f"{shell}: a chosen folder does not change the PATH")
+            expect(list(w.base.rglob("notaro.yaml")), [], "no configuration")
+
+            # The default folder is on the PATH of the user, once, and the other entries stay as they were.
+            local = w.base / "local"
+            try:
+                execute(w, shell, set_path, NEW_PATH=r"%USERPROFILE%\tools;C:\other")
+                for _ in range(2):
+                    code, output = execute(w, shell, INSTALL_DIRECTORY="", LOCALAPPDATA=str(local))
+                    expect((code, (local / "Programs/notaro/notaro.exe").exists()), (0, True), f"{shell}: default folder", output)
+                expect(execute(w, shell, user_path)[1].strip(), rf"%USERPROFILE%\tools;C:\other;{local}\Programs\notaro", f"{shell}: PATH")
+            finally:
+                execute(w, shell, set_path, NEW_PATH=before)
+
+
+@generic("F03", not_on=NO_INSTALLER)
 def action_uses_the_same_installer(tools):
     text = (REPOSITORY / "actions/setup/action.yml").read_text()
-    expect("features/notaro/install.sh" in text, True, "one installer")
+    shell, script, command = ("pwsh", "install.ps1", ["pwsh", "-NoProfile", "-Command"]) if system.WINDOWS else ("bash", "features/notaro/install.sh", ["bash", "-eo", "pipefail", "-c"])
+    step = re.search(rf"      shell: {shell}\n(?:.*\n)*?      run: \|\n((?: {{8}}.*\n?)+)", text)[1]
+    expect(script in step, True, "the same installer")
     with Shell(tools) as w:
         path = w.base / "path"
-        script = re.search(r"run: \|\n((?: {8}.*\n?)+)", text)[1]
-        env = w.env | {"VERSION": harness.VERSION, "SHA256": "", "DOWNLOAD_URL": f"file://{tools.feed}", "INSTALL_DIRECTORY": str(w.base / "bin"), "GITHUB_PATH": str(path), "GITHUB_ACTION_PATH": str(REPOSITORY / "actions/setup")}
-        r = run(["bash", "-eo", "pipefail", "-c", script], w.root, env)
+        env = w.env | {"VERSION": harness.VERSION, "SHA256": "", "DOWNLOAD_URL": tools.feed.resolve().as_uri(), "INSTALL_DIRECTORY": str(w.base / "bin"), "GITHUB_PATH": str(path), "GITHUB_ACTION_PATH": str(REPOSITORY / "actions/setup")}
+        r = run([*command, step], w.root, env)
         expect((r.returncode, path.read_text().strip()), (0, str(w.base / "bin")), "on the path of later steps", r.stdout + r.stderr)
-        expect(run([w.base / "bin/notaro", "--version"], w.root).stdout.strip(), harness.VERSION, "installed")
+        expect(run([w.base / "bin" / EXECUTABLE, "--version"], w.root).stdout.strip(), harness.VERSION, "installed")
         expect(w.git("status", "--porcelain"), "", "the checkout is untouched")
