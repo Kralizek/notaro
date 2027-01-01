@@ -717,6 +717,64 @@ def settings_changed_by_a_target_after_the_description(tools, sdk, platform):
             expect(w.test(target).executed, {}, f"{target}: the declared settings are reused")
 
 
+# Each of these targets runs after the last one of Notaro in the build.
+AFTER_NOTARO = {
+    "vstest": [('BeforeTargets="VSTest"', "<VSTestSetting>$(MSBuildProjectDirectory)/late.runsettings</VSTestSetting>"),
+               ('BeforeTargets="_VSTestConsole;_VSTestMSBuild"', "<VSTestCLIRunSettings>RunConfiguration.MaxCpuCount=3</VSTestCLIRunSettings>"),
+               ('BeforeTargets="_VSTestConsole;_VSTestMSBuild"', "<VSTestTestCaseFilter>FullyQualifiedName~Tests</VSTestTestCaseFilter>")],
+    "mtp": [('AfterTargets="ComputeRunArguments"', "<RunArguments>$(RunArguments.Replace('early.runsettings', 'late.runsettings'))</RunArguments>")],
+}
+
+
+@scenario("E09")
+def settings_changed_by_a_target_after_notaro(tools, sdk, platform):
+    """What really starts is compared with what was described."""
+    with Case(tools, sdk, platform) as w:
+        given = {"vstest": "<RunSettingsFilePath>$(MSBuildProjectDirectory)/early.runsettings</RunSettingsFilePath><VSTestCLIRunSettings>\n  RunConfiguration.MaxCpuCount=1;\n  MSTest.Parallelize.Workers=1</VSTestCLIRunSettings>",
+                 "mtp": "<TestingPlatformCommandLineArguments>--settings &quot;$(MSBuildProjectDirectory)/early.runsettings&quot;</TestingPlatformCommandLineArguments>"}[platform]
+        w.project("A", "mstest", properties=given).solution("All", "A")
+        for name, count in ("early", 1), ("late", 2):
+            w.write(f"A/{name}.runsettings", f"<RunSettings><RunConfiguration><MaxCpuCount>{count}</MaxCpuCount></RunConfiguration></RunSettings>")
+        for hook, change in AFTER_NOTARO[platform]:
+            # In this file, it comes after the packages and thus after Notaro.
+            w.write("Directory.Build.targets", f"""<Project><Target Name="_Late" {hook} Condition="'$(LATE)' == 'true'"><PropertyGroup>{change}</PropertyGroup></Target></Project>""")
+            w.commit()
+            for runner in w.test, w.wrapped:
+                context = f"{runner.__name__} {change}"
+                leaves = lambda: {k: v for k, v in w.evidence().items() if "framework=" in k}
+                known = leaves()
+                late = runner("All.slnx", env={"LATE": "true", "NOTARO_FORCE": "true"})
+                expect((late.exit_code, late.executed, leaves()), (0, {f"A@{w.framework}": 2}, known), f"{context}: tests run, and nothing is recorded for the described settings", late)
+                if runner == w.test:
+                    expect("settings of its test run changed" in late.output, True, f"{context}: the reason is shown", late)
+                else:
+                    expect_reason(late, "A", "dotnet.settings.changed", context=context)
+                    expect((parts(late)["A"][:2], late.report["outcome"]), (("succeeded", "notEligible"), "passed"), f"{context}: the report", late)
+                normal = runner("All.slnx", env={"NOTARO_FORCE": "true"})
+                expect((normal.exit_code, normal.executed, w.test("All.slnx").executed), (0, {f"A@{w.framework}": 2}, {}), f"{context}: unchanged settings are recorded and reused", normal)
+                known = leaves()
+                failed = runner("All.slnx", env={"LATE": "true", "PROBE_A": "fail", "NOTARO_FORCE": "true"})
+                expect((failed.exit_code != 0, leaves()), (True, known), f"{context}: a failure says nothing about the described settings", failed)
+                if runner == w.wrapped:
+                    expect_reason(failed, "A", "dotnet.settings.changed", context=context)
+                    expect(failed.report["outcome"], "failed", f"{context}: the outcome stays", failed)
+            if platform == "mtp":
+                # The launcher sees the change before it decides.
+                expect(w.test("All.slnx", env={"LATE": "true"}).executed, {f"A@{w.framework}": 2}, "evidence for the described settings is not used")
+        if platform == "vstest":
+            # These are split and joined on the way to VSTest. In a terminal, the SDK starts it with another target.
+            inline = ["--", "RunConfiguration.MaxCpuCount=2;MSTest.Parallelize.Workers=1", 'TestRunParameters.Parameter(name="a", value="b c")']
+            expect([w.test("All.slnx", *inline, tty=tty).executed for tty in (False, False, True)], [{f"A@{w.framework}": 2}, {}, {}], "unchanged inline settings")
+            forced = w.test("All.slnx", env={"LATE": "true", "NOTARO_FORCE": "true"}, tty=True)
+            expect((forced.exit_code, forced.executed, "settings of its test run changed" in forced.output), (0, {f"A@{w.framework}": 2}, True), "in a terminal", forced)
+        else:
+            count = len(w.leaves())
+            w.write("Directory.Build.targets", """<Project><Target Name="_Late" AfterTargets="ComputeRunArguments"><PropertyGroup><RunArguments>$(RunArguments) --minimum-expected-tests 1</RunArguments></PropertyGroup></Target></Project>""")
+            added = w.wrapped("All.slnx")
+            expect((added.exit_code, added.executed, len(w.leaves())), (0, {f"A@{w.framework}": 2}, count), "an added argument", added)
+            expect_reason(added, "A", "dotnet.run.partial", "--minimum-expected-tests", severity="info")
+
+
 @scenario("E10")
 def manifest(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:

@@ -17,13 +17,14 @@
 
   <!-- ComputeRunArguments is the documented place to change RunCommand and RunArguments. -->
   <Target Name="_NotaroPrepareModule" AfterTargets="ComputeRunArguments" DependsOnTargets="_NotaroDescribeAgain" Condition="'$(IsTestingPlatformApplication)' == 'true'">
-    <Notaro.Build.PrepareModule Part="@(_NotaroDescribed)" StartupDirectory="$(MSBuildStartupDirectory)">
+    <Notaro.Build.PrepareModule Part="@(_NotaroDescribed)" StartupDirectory="$(MSBuildStartupDirectory)" Command="$(RunCommand)" Arguments="$(RunArguments)">
+      <Output TaskParameter="CommandDigest" PropertyName="_NotaroCommandDigest" />
       <Output TaskParameter="Envelope" PropertyName="_NotaroEnvelope" />
       <Output TaskParameter="IgnoredExitCodes" PropertyName="_NotaroIgnoredExitCodes" />
     </Notaro.Build.PrepareModule>
     <PropertyGroup Condition="'$(_NotaroEnvelope)' != ''">
       <_NotaroIgnore Condition="'$(_NotaroIgnoredExitCodes)' != ''">--ignore-exit-code "$(_NotaroIgnoredExitCodes)" </_NotaroIgnore>
-      <RunArguments>exec "$(_NotaroLauncher)" $(_NotaroIgnore)"$(_NotaroEnvelope)" "$(RunCommand)" $(RunArguments) --notaro-end</RunArguments>
+      <RunArguments>exec "$(_NotaroLauncher)" $(_NotaroIgnore)"$(_NotaroEnvelope)" $(_NotaroCommandDigest) "$(RunCommand)" $(RunArguments) --notaro-end</RunArguments>
       <RunCommand>$(NetCoreRoot)dotnet</RunCommand>
     </PropertyGroup>
   </Target>

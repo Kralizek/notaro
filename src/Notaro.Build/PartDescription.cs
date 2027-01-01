@@ -88,6 +88,9 @@ internal sealed partial class PartDescription(ITaskItem item, IReadOnlyDictionar
             : null;
     }
 
+    /// <summary>What VSTest must be started with.</summary>
+    public StartedSettings ToStartedSettings() => StartedSettings.Describe(RunSettingsFile, item.GetMetadata("InlineRunSettings"), GetPartialReason() is not null);
+
     private string? RunSettingsFile => item.GetMetadata("RunSettings") is { Length: > 0 } path ? Path.GetFullPath(path, Path.GetDirectoryName(Project)!) : null;
 
     private bool IsTrue(string name) => item.GetMetadata(name).Equals("true", StringComparison.OrdinalIgnoreCase);
