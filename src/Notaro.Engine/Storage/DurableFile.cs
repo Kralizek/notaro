@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 
+using Microsoft.Win32.SafeHandles;
+
 namespace Notaro.Storage;
 
 /// <summary>Atomic replacement and interprocess locks. Readers see the old or the new content, never a part of it.</summary>
@@ -21,6 +23,81 @@ internal static partial class DurableFile
 
         await RetryAsync(() => File.Move(temporary, path, overwrite: true), onlyOnWindows: true, cancellationToken).ConfigureAwait(false);
         FlushDirectory(directory);
+    }
+
+    /// <summary>Writes new files and returns when all of them are durable. They have no name that a reader knows yet.</summary>
+    /// <remarks>
+    /// Flushing each file right after writing it makes Windows write its log once for each file. After all have been written,
+    /// the first flush does that for many, and the others find little to do.
+    /// </remarks>
+    public static void WriteNew(IReadOnlyCollection<(string Path, byte[] Content)> files, CancellationToken cancellationToken)
+    {
+        var options = new ParallelOptions { CancellationToken = cancellationToken, MaxDegreeOfParallelism = Environment.ProcessorCount };
+        _ = Parallel.ForEach(files, options, static file =>
+        {
+            using SafeFileHandle handle = File.OpenHandle(file.Path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            RandomAccess.Write(handle, file.Content, 0);
+        });
+        _ = Parallel.ForEach(files, options, static file =>
+        {
+            using SafeFileHandle handle = File.OpenHandle(file.Path, FileMode.Open, FileAccess.Write, FileShare.Read);
+            RandomAccess.FlushToDisk(handle);
+        });
+    }
+
+    /// <summary>
+    /// Moves durable files to a folder that has none of these names. The caller must hold the lock that protects it.
+    /// </summary>
+    /// <param name="source">Is moved as a whole when the target does not exist yet.</param>
+    /// <param name="names">All files of the source that may be moved.</param>
+    public static async Task MoveAsync(string source, string target, IReadOnlyCollection<string> names, bool complete, CancellationToken cancellationToken)
+    {
+        if (names.Count == 0)
+        {
+            return;
+        }
+
+        if (!complete || !TryMoveDirectory(source, target))
+        {
+            CreateDirectory(target);
+            foreach (string name in names)
+            {
+                await RetryAsync(() => File.Move(Path.Combine(source, name), Path.Combine(target, name)), onlyOnWindows: true, cancellationToken).ConfigureAwait(false);
+            }
+
+            FlushDirectory(target);
+        }
+    }
+
+    private static bool TryMoveDirectory(string source, string target)
+    {
+        if (Directory.Exists(target))
+        {
+            return false;
+        }
+
+        try
+        {
+            // Its entries must be durable before it gets its name.
+            FlushDirectory(source);
+            Directory.Move(source, target);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Somebody has just created the target, or has a file of the source open on Windows.
+            return false;
+        }
+
+        FlushDirectory(Path.GetDirectoryName(target)!);
+        return true;
+    }
+
+    public static async Task DeleteDirectoryAsync(string path, CancellationToken cancellationToken)
+    {
+        if (Directory.Exists(path))
+        {
+            await RetryAsync(() => Directory.Delete(path, recursive: true), onlyOnWindows: true, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Returns null when the file does not exist.</summary>
