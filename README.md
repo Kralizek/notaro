@@ -14,11 +14,13 @@ It prefers fresh work over false evidence: whatever it cannot prove runs normall
 
 ## Install
 
-The executable needs no .NET. Other platforms than these have not passed acceptance yet:
+The executable needs no .NET. Each release runs the acceptance tests on the validated versions. The minimum is what the executable and .NET require; the versions in between are expected to work, but are not tested.
 
-- **Linux** x64 and arm64 with glibc 2.34 or later and OpenSSL, for example Ubuntu 22.04, Debian 12, RHEL 9 and everything newer.
-- **Windows** x64: Windows 10 version 1809, Windows Server 2019 and everything newer. It is tested on Windows Server 2025.
-- **macOS** 14 and newer on Apple silicon. It is tested on macOS 15.
+| Platform | Minimum | Validated by the acceptance tests |
+| --- | --- | --- |
+| Linux x64, arm64 | glibc 2.34 and OpenSSL, such as Ubuntu 22.04, Debian 12 or RHEL 9 | Ubuntu 24.04. Only installation and basic use on Debian 12, and only the start on AlmaLinux 9 |
+| Windows x64 | Windows 10 version 1809, Windows Server 2019 | Windows Server 2025 |
+| macOS on Apple silicon | macOS 14 | macOS 15 |
 
 | Where | How |
 | --- | --- |

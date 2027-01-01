@@ -11,10 +11,11 @@ regression = pathlib.Path(__file__).resolve().parents[3] / "regression"
 cases = {" ".join(line.split()[:4]): line.split()[4:] for line in (regression / "coverage.txt").read_text().splitlines()}
 required = {t: [n for n, marks in cases.items() if f"not-on:{t.split()[0]}" not in marks] for t in TARGETS}
 documents = [json.loads(p.read_text()) for p in sorted(pathlib.Path(sys.argv[1]).rglob("result.json"))]
-passed, failed, commits = {a: set() for a in TARGETS}, [], set()
+passed, failed, commits, systems = {a: set() for a in TARGETS}, [], set(), {a: set() for a in TARGETS}
 for document in documents:
     target = document["environment"]["system"] + " " + document["environment"]["architecture"]
     commits.add(document["environment"]["commit"])
+    systems[target].add(document["environment"]["os"])
     for r in document["results"]:
         name = " ".join([r["scenario"], r["case"], r["sdk"] or "-", r["platform"] or "-"])
         if r["passed"]:
@@ -33,7 +34,8 @@ for group in "ABCDEF":
     names = [n for n in cases if n[0] == group]
     ids = sorted({n.split()[0] for n in names})
     print(f"| {ids[0]}–{ids[-1]} | " + " | ".join(f"{sum(n in passed[a] for n in names)} of {sum(n in required[a] for n in names)} cases" for a in TARGETS) + " |")
-print("\nNot tested: F06 (needs a trial in another repository), and every other operating system.")
+print("| Tested on | " + " | ".join(", ".join(sorted(systems[a])) or "nothing" for a in TARGETS) + " |")
+print("\nOther versions of these systems were not tested, including the documented minimum versions. F06 is a separate trial in a real repository and no part of this run, see #34 and #35.")
 if problems:
     print("\n**Not accepted:**\n\n" + "\n".join(f"- {p}" for p in problems))
 sys.exit(1 if problems else 0)

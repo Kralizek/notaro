@@ -8,7 +8,7 @@ REQUIRED = {s: [line.split()[:4] for line in (root / "regression/coverage.txt").
 
 
 def report(change=lambda documents: None):
-    documents = [{"environment": {"system": system, "architecture": a, "commit": "c0"}, "results": [{"scenario": i, "case": c, "sdk": None if s == "-" else s, "platform": None if p == "-" else p, "passed": True} for i, c, s, p in REQUIRED[system]]} for system, a in TARGETS]
+    documents = [{"environment": {"system": system, "architecture": a, "os": f"{system}-1", "commit": "c0"}, "results": [{"scenario": i, "case": c, "sdk": None if s == "-" else s, "platform": None if p == "-" else p, "passed": True} for i, c, s, p in REQUIRED[system]]} for system, a in TARGETS]
     change(documents)
     with tempfile.TemporaryDirectory() as folder:
         for i, document in enumerate(documents):
