@@ -278,6 +278,12 @@ jobs:
           sha256sum --check --strict SHA256SUMS
           { printf '\n'; cat ../report/acceptance.md; } >> release-notes.md
           if [[ -s release-notes.md ]]; then echo "notes-file=$PWD/release-notes.md" >> "$GITHUB_OUTPUT"; fi
+      # Before anything is public: a missing or wrong trusted publishing policy fails here. The key is valid for an hour.
+      - name: NuGet login
+        id: nuget-login
+        uses: nuget/login@v1
+        with:
+          user: Kralizek
       - name: Create the tag and the GitHub release
         uses: Kralizek/github-actions/actions/ensure-github-release@v0.8
         with:
@@ -292,11 +298,6 @@ jobs:
         run: gh release upload "$TAG" artifacts/*.tar.gz artifacts/*.nupkg artifacts/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
       - name: Push to GitHub Packages
         run: dotnet nuget push "artifacts/*.nupkg" --source "https://nuget.pkg.github.com/$GITHUB_REPOSITORY_OWNER/index.json" --api-key "$GH_TOKEN" --skip-duplicate
-      - name: NuGet login
-        id: nuget-login
-        uses: nuget/login@v1
-        with:
-          user: Kralizek
       - name: Push to NuGet.org
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
