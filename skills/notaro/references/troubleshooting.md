@@ -11,9 +11,9 @@ For .NET projects, compare `validation.parts[]` of two reports of `notaro run --
 | Another `identity` | Other arguments, directory or alias definition; for .NET also configuration, platform, SDK or build properties |
 | Another `fingerprint`, same `identity` | An input differs. Look at `git status`: the command may write a file that is not ignored. Then check every configured input |
 | `composition` is reported, and only some `parts` are `reused` | Normal with the .NET packages: the command starts if one project has no evidence, and each decides for itself. Look at the parts that ran |
-| A part is `verified`, but was executed | MTP with SDK 11 and no solution hook. See [set up](dotnet.md#set-up) |
+| A part is `verified`, but was executed | MTP with SDK 11 must know every decision in advance. `dotnet.hook.missing` or `dotnet.reuse.unsafe` in `diagnostics` names what prevents that |
 | Same `fingerprint`, no evidence | It never succeeded, or failed later, or was not published or refreshed |
-| `evidence` is `notEligible` | A run that proves too little: skipped tests, a filter, `--no-build`, a missing solution hook, or for MTP with SDK 11 an `environment` input without `DOTNET_CLI_USE_MSBUILD_SERVER=0`. A plain `dotnet test` usually names the reason. For filters, skipped tests and wrapped runs, compare with [the list](dotnet.md#never-evidence) |
+| `evidence` is `notEligible` | A run that proves too little: skipped tests, a filter, `--no-build`, a missing solution hook, or for MTP with SDK 11 an `environment` input without `DOTNET_CLI_USE_MSBUILD_SERVER=0`. `diagnostics` has the reason with the same `partId`: see [.NET projects](#net-projects). A plain `dotnet test` prints it |
 | `verify` misses, all diagnostics are empty, and a part is `disabled` | That project is opted out, so the whole command can never be verified. The other parts are still reused |
 
 Files that a command generates belong into `.gitignore`.
@@ -26,7 +26,7 @@ Line endings count as well, and `git status` does not show such a difference. `g
 | --- | --- |
 | `inputs.changed` | Files changed during the run, for example through a formatter or an editor. Run again; if the command itself writes them, ignore them or commit the result |
 | `input.unsupported-entry` | A submodule, a nested repository, a link that is broken or leaves the repository, or a file or folder that cannot be read. Remove or repair it, or use a `filesystem` input that excludes it |
-| `input.failed`, `provider.failed`, `provider.protocol` | An input or store program failed or answered wrongly. Its error output is shown before the report. For an `environment` input, several spellings of one variable have different values: remove one. If the message says that a part was not known before the build, the solution hook is missing, or the program failed before the build |
+| `input.failed`, `provider.failed`, `provider.protocol` | An input or store program failed or answered wrongly. Its error output is shown before the report. For an `environment` input, several spellings of one variable have different values: remove one. If the message says that a part was not known before the build, the solution hook is missing |
 | `configuration.invalid`, `usage.invalid`, `alias.mismatch` | The message names the setting. `compositionReuse` existed only in release candidates: remove it |
 | `store.recovery-required` | The local store was deleted. Run `notaro refresh`. Unpublished failures are lost, so use `--force` for important validations |
 | `store.corrupt`, `sync.remote-corrupt` | Do not edit or delete files. Tell the user |
@@ -37,8 +37,26 @@ Line endings count as well, and `git status` does not show such a difference. `g
 | `process.start-failed` | The command does not exist or cannot be executed. It is started without a shell |
 | `invocation.nested` | The command itself uses `notaro run`. Use only one of them |
 | `integration.silent` | The command contained no instrumented tests, but the policy expects them. Check the packages |
+| `integration.diagnostic`, `integration.diagnostics-dropped` | An integration reported something with an invalid code, or too much. Harmless |
 | `integration.incompatible` | Different versions of `notaro` and the packages |
 | `environment.unsupported` | OpenSSL is missing. Install `libssl3` |
+
+### .NET projects
+
+These explain why a project has no evidence or was executed although it has some. They never change the result or the exit code. `partId` names the project in `validation.parts[]`.
+
+| Code | Meaning and remedy |
+| --- | --- |
+| `dotnet.hook.missing` | There is no solution hook: add it ([set up](dotnet.md#set-up), step 3). As `info`, only the command as a whole has no evidence |
+| `dotnet.tests.skipped` | The message has the number of skipped tests. `NotaroAllowSkippedTests=true` is right **only if the inputs cover everything that decides whether these tests are skipped**, such as a variable or the operating system. Otherwise evidence from where they are skipped also counts where they would fail. Declare that input first, or accept that the project runs |
+| `dotnet.run.partial` | A filter or an unknown option. Leave it out for runs that should give evidence |
+| `dotnet.msbuild.environment-unproven` | Set `DOTNET_CLI_USE_MSBUILD_SERVER=0`, and add the solution hook if it is missing. Do not remove the `environment` input to get a hit |
+| `dotnet.build.skipped`, `dotnet.watch.unsupported` | `--no-build` and `dotnet watch` never give evidence |
+| `dotnet.entry.unproven` | Something else may have been built before the observation. Test a solution with the hook, or one project directly |
+| `dotnet.settings.changed` | A target of the build changes the test settings. Set them in the project file instead |
+| `dotnet.reuse.unsafe` | MTP with SDK 11 cannot skip single projects here: a project does not use Notaro, or `TESTINGPLATFORM_EXITCODE_IGNORE` is set |
+| `dotnet.preparation.failed` | The message contains the cause |
+| `dotnet.force.ignored` | A wrapped script sets `NOTARO_FORCE`. Set it for `notaro run` itself, or use `--force` |
 
 ## It was reused, but should not have been
 

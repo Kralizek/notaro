@@ -40,6 +40,29 @@ SDK 10/11 VSTest and MTP SDK-style solution, solution-filter or explicit project
 - **MSBuild properties:** `NotaroAttestationEnabled=false` opts out. `NotaroAllowSkippedTests=true` accepts a success with skipped tests, if at least one passed.
 - **Limits:** passing a test assembly to `dotnet test`, starting a test executable or using `vstest.console` never loads the integrations, so an explicit invocation sees silence. Use `--integration required` where that matters.
 
+### Reasons
+
+Whenever a project that is not opted out gives no evidence, or cannot use it, because of a decision of the integration, it says why. A plain `dotnet test` prints a line after the build, which is no MSBuild event. Under `notaro run`, the same message is a [diagnostic](invocation-protocol.md#diagnostics-of-integrations) of the part. The code names the cause:
+
+| Code | Cause | Severity |
+| --- | --- | --- |
+| `dotnet.hook.missing` | No solution hook. Standalone: no evidence. Wrapped with MTP on SDK 11: new evidence is recorded, but even verified evidence cannot replace the execution. Wrapped otherwise: only the command as a whole has no evidence | warning; info if only the whole command is affected |
+| `dotnet.entry.unproven` | The project is not proven to be all that the command builds, or was declared twice or not at all | warning |
+| `dotnet.msbuild.environment-unproven` | An `environment` input, and a build in the MSBuild server or by a process that is not known | warning |
+| `dotnet.build.skipped` | `--no-build` | warning |
+| `dotnet.watch.unsupported` | `dotnet watch` | warning |
+| `dotnet.settings.changed` | A target changed the settings after the observation | warning |
+| `dotnet.preparation.failed` | Something failed in the integration before the build. The message contains the cause | warning |
+| `dotnet.run.partial` | A filter or any option that is not known to be harmless. The message names the option, not its value | info |
+| `dotnet.reuse.unsafe` | MTP on SDK 11: evidence exists, but the exit code of the run could not be represented | warning |
+| `dotnet.tests.skipped` | Skipped tests without the opt-in, with their number, or no passed test. Known only from the result | warning |
+| `dotnet.force.ignored` | `NOTARO_FORCE` contradicts the enclosing `notaro run`. About the invocation, or about each project without the hook | warning |
+
+- The codes are defined in `DotnetDiagnostics.cs` of `Notaro.Build`, which the MTP launcher contains as well. The engine and the CLI do not know them.
+- If an input provider fails, its own error is the reason, standalone and wrapped. The process that begins the part later gets the failure together with the observations. Under `notaro run` this is an operational error as before.
+- A run that `notaro run` skips as a whole starts no integration, so there are no such reasons.
+- The reasons change nothing else: neither outcome, evidence nor exit code.
+
 ### Execution eligibility and opt-out
 
 Fresh actual zero tests and skipped tests default ineligible (deliberate per-project skip opt-in affects identity/inputs); a fresh success with skips reports SUCCEEDED with success_attestation_allowed=false, not NO_TESTS/ABORTED. A definitive failed actual test invalidates even with skips, only when Begin was eligible and inputs remained consistent. No generic fallback on any of these instrumented paths. Persist actual passed/failed/skipped counts in integration data; reuse original counts. Build/restore failure not definitive failing leaf; aborted/unstarted/noTests don't mutate. Partial and disabled don't reuse or mutate. Project-native opt-out (working MSBuild property NotaroAttestationEnabled=false) is separate from force and workspace configuration. IDE/watch/direct executable/module glob/unhooked traversal unsupported absent evidence.

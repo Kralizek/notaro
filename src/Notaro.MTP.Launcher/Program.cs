@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
+using Notaro.Build;
+using Notaro.Invocations;
 using Notaro.MTP.Launcher;
 using Notaro.Native;
 
@@ -28,7 +30,9 @@ if (envelope.TakesPart)
     {
         link = await NativeLink.OpenAsync(envelope.StartupDirectory);
         link.Restore(envelope.Part);
-        begun = await link.BeginAsync(envelope.Part.PartId, envelope.Part.Part, envelope.Partial || SdkArguments.HasForeign(appended), envelope.ReuseAllowed, envelope.EvidenceEligible);
+        string? foreign = SdkArguments.FindForeign(appended);
+        IEnumerable<Diagnostic> reasons = [.. envelope.Diagnostics, .. foreign is null || envelope.Partial || !envelope.Part.Part.AttestationEnabled ? [] : new[] { DotnetDiagnostics.Partial(foreign) }];
+        begun = await link.BeginAsync(envelope.Part.PartId, envelope.Part.Part, envelope.Partial || foreign is not null, envelope.ReuseAllowed, envelope.EvidenceEligible, reasons);
         if (begun.Decision == Proto.ExecutionDecision.Reuse)
         {
             await link.CompleteAsync(new Proto.CompleteRequest { ExecutionId = begun.ExecutionId, Outcome = Proto.ExecutionOutcome.Reused, SuccessAttestationAllowed = false });
@@ -50,10 +54,12 @@ if (begun is not null)
     try
     {
         NativeProcess process = exitCode switch { 0 => NativeProcess.Succeeded, 2 or 8 => NativeProcess.Failed, _ => NativeProcess.Unexplained };
-        await link!.CompleteAsync(TestCounts.Conclude(begun.ExecutionId, TestCounts.Read(result), process, envelope.AllowSkippedTests));
-        foreach (string warning in link.Warnings)
+        var counts = TestCounts.Read(result);
+        Proto.CompleteRequest request = TestCounts.Conclude(begun.ExecutionId, counts, process, envelope.AllowSkippedTests);
+        await link!.CompleteAsync(request, DotnetDiagnostics.AboutResult(begun, counts, request));
+        foreach (string note in link.Notes)
         {
-            Warn(warning);
+            Warn(note);
         }
     }
     catch (Exception e)
@@ -93,20 +99,20 @@ namespace Notaro.MTP.Launcher
             ["--output"] = 1,
         };
 
-        /// <summary>Anything unknown may select tests. This includes response files.</summary>
-        public static bool HasForeign(string[] arguments)
+        /// <summary>Names the first argument that is unknown, without its value, or returns null. It may select tests. This includes response files.</summary>
+        public static string? FindForeign(string[] arguments)
         {
             for (int i = 0; i < arguments.Length; i++)
             {
                 if (!s_neutral.TryGetValue(arguments[i], out int values))
                 {
-                    return true;
+                    return arguments[i] is ['-' or '@', ..] ? arguments[i].Split('=', ':')[0] : "an argument for the test platform";
                 }
 
                 i += values;
             }
 
-            return false;
+            return null;
         }
 
         public static string? GetPipe(string[] arguments) => Array.IndexOf(arguments, Pipe) is >= 0 and var i && i + 1 < arguments.Length ? arguments[i + 1] : null;

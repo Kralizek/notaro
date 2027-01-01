@@ -2,7 +2,7 @@
 import json, re, subprocess, sys, time
 
 import system
-from harness import PROVIDERS, SDKS, WITHOUT_SERVER, Workspace
+from harness import PROVIDERS, SDKS, SKIPPED, WITHOUT_SERVER, Workspace
 from run import expect, scenario
 
 
@@ -13,6 +13,24 @@ def parts(result):
 
 def codes(result):
     return [d["code"] for d in result.report["diagnostics"]]
+
+
+def reasons(result):
+    """Code, severity and message of what the integrations told, per project name. None is the invocation."""
+    targets = {p["partId"]: re.search(r"([^/]+)\.csproj", p["identity"])[1] for p in result.report["validation"]["parts"]}
+    told = {}
+    for d in result.report["diagnostics"]:
+        if d["code"].startswith("dotnet."):
+            told.setdefault(targets[d["partId"]] if "partId" in d else None, []).append((d["code"], d["severity"], d["message"]))
+    return told
+
+
+def expect_reason(result, projects, code, *texts, severity="warning", context=""):
+    """Every one of the projects has exactly this reason, and nobody else has any."""
+    told = reasons(result)
+    expect({p: [(c, s) for c, s, _ in told[p]] for p in told}, {p: [(code, severity)] for p in projects}, f"{context}: reasons", result)
+    for text in texts:
+        expect(all(text in told[p][0][2] for p in projects), True, f"{context}: '{text}' is in the message", result)
 
 
 def names(executed):
@@ -110,6 +128,30 @@ def opted_out_projects_always_run(tools, sdk, platform):
         expect(w.leaves(), [f"A[{w.framework}]"], "evidence only for the other project")
 
 
+@scenario("E01")
+def force_inside_a_wrapped_script(tools, sdk, platform):
+    """Only the enclosing invocation decides, and says so when the script wants something else."""
+    with Case(tools, sdk, platform) as w:
+        w.project("A").project("B", "mstest").solution("All", "A", "B")
+        w.write("test.sh", "if [ -n \"$1\" ]; then export NOTARO_FORCE=$1; fi\n" + " ".join(w.test_command("All.slnx")) + "\n")
+        w.commit()
+        expect(w.test("All.slnx").exit_code, 0, "cold")
+        script = lambda value, *options, **env: w.notaro("run", *options, "--", system.BASH, "test.sh", value, env=env)
+        for value, options, env, runs, told in (("true", [], {}, False, "NOTARO_FORCE=true"), ("odd-value", [], {}, False, "the value of NOTARO_FORCE"), ("false", ["--force"], {}, True, "NOTARO_FORCE=false"),
+                                                ("", [], {}, False, None), ("false", [], {}, False, None), ("true", ["--force"], {}, True, None), ("", [], {"NOTARO_FORCE": "true"}, True, None)):
+            result = script(value, *options, **env)
+            expect((result.exit_code, names(result.executed)), (0, ["A", "B"] if runs else []), f"{value} {options} {env}", result)
+            if told:
+                expect_reason(result, [None], "dotnet.force.ignored", told, "notaro run")
+                expect("odd-value" in json.dumps(result.report), False, "an unexpected value is not repeated")
+            else:
+                expect(reasons(result), {}, f"{value} {options} {env}: no conflict", result)
+        (w.root / "Directory.Solution.targets").unlink()
+        w.wrapped("All.slnx")
+        result = script("true")
+        expect({p: "dotnet.force.ignored" in [c for c, _, _ in told] for p, told in reasons(result).items()}, {"A": True, "B": True}, "without the hook, each project tells it", result)
+
+
 EDIT = """<Project>
   <Target Name="_EditAfterCompile" AfterTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'Lib' and '$(EDIT_LIB)' == 'true'">
     <WriteLinesToFile File="$(MSBuildThisFileDirectory)Lib/Shared.cs" Lines="public static class Shared { public const string Text = &quot;new&quot;%3B public static string Value => Text%3B }" Overwrite="true" />
@@ -168,11 +210,13 @@ def inputs_of_a_single_validation(tools, sdk, platform):
         (values / "B.csproj").unlink()
         standalone = w.test("All.slnx")
         expect((standalone.exit_code, "B" in names(standalone.executed)), (0, True), "an unknown input disables evidence, not tests", standalone)
+        expect(("B [" in standalone.output and "'own'" in standalone.output, "not known before the build" in standalone.output), (True, False), "the failure of the provider is the reason", standalone)
         early = w.wrapped("All.slnx")
         expect((early.exit_code, early.executed), (2, {}), "the recorded structure needs the input before anything starts", early)
         w.write("unrelated.txt", "no structure is recorded for this content")
         wrapped = w.wrapped("All.slnx")
         expect((wrapped.exit_code, "B" in names(wrapped.executed), wrapped.report["validation"]["composition"] in ("registered", "unchanged")), (2, True, False), "an explicit run reports the provider", wrapped)
+        expect([(d["severity"], "partId" in d) for d in wrapped.report["diagnostics"] if d["code"] == "provider.failed"], [("error", True)], "the failure of the provider is the reason", wrapped)
         # The recheck asks again instead of trusting the first answer.
         (values / "B.csproj").write_text("1")
         before = w.evidence()
@@ -216,6 +260,8 @@ def variables_in_the_msbuild_server(tools, sdk, platform):
         w.write("Lib/Shared.cs", LIBRARY_THAT_A_CONSTANT_BREAKS)
         w.write("notaro.yaml", DECLARED_CONSTANTS)
         w.commit()
+        # A server of its own. When another build keeps the shared one busy, the SDK builds without it, which gives evidence.
+        w.env["MSBUILDNODEHANDSHAKESALT"] = w.base.name
         for runner in w.test, w.wrapped:
             for value in "OTHER", "BROKEN", "OTHER":
                 r = runner("All.slnx", env={"DefineConstants": value})
@@ -224,9 +270,11 @@ def variables_in_the_msbuild_server(tools, sdk, platform):
                     expect("DOTNET_CLI_USE_MSBUILD_SERVER=0" in r.output, True, "the reason and the remedy are shown", r)
                 else:
                     expect({p["evidence"] for p in r.report["validation"]["parts"]}, {"notEligible"}, "the report of the wrapper", r)
+                    expect_reason(r, "AB", "dotnet.msbuild.environment-unproven", "DOTNET_CLI_USE_MSBUILD_SERVER=0")
         (w.root / "Directory.Solution.targets").rename(w.base / "hook")
         r = w.wrapped("All.slnx", env={"DefineConstants": "OTHER"})
         expect((r.exit_code, names(r.executed), w.leaves()), (0, ["A", "B"], []), "without the hook, nobody can tell who built", r)
+        expect_reason(r, "AB", "dotnet.msbuild.environment-unproven", "Directory.Solution.targets", "DOTNET_CLI_USE_MSBUILD_SERVER=0")
         (w.base / "hook").rename(w.root / "Directory.Solution.targets")
         r = w.test("All.slnx", env=WITHOUT_SERVER | {"DefineConstants": "OTHER"})
         expect((r.exit_code, len(w.leaves())), (0, 2), "the remedy", r)
@@ -248,6 +296,25 @@ def without_root_hook(tools, sdk, platform):
 
 
 @scenario("E04")
+def the_missing_hook_is_explained(tools, sdk, platform):
+    """Only MTP with SDK 11 needs the hook to reuse the evidence that the wrapper recorded."""
+    with Case(tools, sdk, platform, hook=False) as w:
+        w.project("A").project("B", "mstest").solution("All", "A", "B").commit()
+        whole = platform == "mtp" and sdk.startswith("11")
+        cold = w.wrapped("All.slnx")
+        expect((cold.exit_code, set(parts(cold).values())), (0, {("succeeded", "created", "missing")}), "cold", cold)
+        warm = w.wrapped("All.slnx")
+        expect((warm.exit_code, names(warm.executed), set(parts(warm).values()), warm.report["validation"]["composition"]),
+               (0, ["A", "B"] if whole else [], {("succeeded", "created", "verified") if whole else ("reused", "unchanged", "verified")}, "incomplete"), "warm", warm)
+        for result in cold, warm:
+            expect_reason(result, "AB", "dotnet.hook.missing", "Directory.Solution.targets", "cannot replace the execution" if whole else "command as a whole", severity="warning" if whole else "info")
+        forced = w.wrapped("All.slnx", notaro=["--force"])
+        expect_reason(forced, "AB", "dotnet.hook.missing", "command as a whole", severity="info", context="forced")
+        text = w.text("All.slnx")
+        expect((text.exit_code, len(re.findall(r"dotnet\.hook\.missing: .* \[A/A\.csproj, B/B\.csproj\]", text.output))), (0, 1), "one line of text for both", text)
+
+
+@scenario("E04")
 def project_below_an_unhooked_traversal(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A").project("P", "mstest", notaro=False)
@@ -257,6 +324,8 @@ def project_below_an_unhooked_traversal(tools, sdk, platform):
         expect(w.leaves(), [], "standalone", result)
         result = w.wrapped("custom.proj")
         expect(w.compositions(), 0, "a project below something else never certifies the command", result)
+        if platform == "vstest":  # MTP does not test such a project at all.
+            expect_reason(result, "A", "dotnet.entry.unproven")
 
 
 @scenario("E05")
@@ -270,10 +339,46 @@ def no_build(tools, sdk, platform):
                 environment = {"PROBE_A": mode, "PROBE_M": mode}
                 result = w.test(target, "--no-build", env=environment)
                 expect((result.exit_code != 0, len(result.executed) > 0), (mode == "fail", True), f"standalone {target} {mode}", result)
+                expect("because '--no-build' does not show" in result.output, True, f"standalone {target} {mode}: the reason is shown", result)
                 result = w.wrapped(target, "--no-build", env=environment)
                 expect((result.exit_code, len(result.executed) > 0, result.report["integration"]["participation"]), (int(mode == "fail"), True, "observed"), f"wrapped {target} {mode}", result)
                 expect({p[1:] for p in parts(result).values()}, {("notEligible", "notEvaluated")}, f"{target} {mode}", result)
+                expect_reason(result, parts(result), "dotnet.build.skipped", "'--no-build'", context=target)
         expect(w.evidence(), before, "evidence is neither used, created nor removed")
+
+
+@scenario("E05")
+def watched(tools, sdk, platform):
+    """What 'dotnet watch' sets for the command that it starts."""
+    with Case(tools, sdk, platform) as w:
+        w.project("A").project("B", "mstest").solution("All", "A", "B").commit()
+        plain = w.test("All.slnx", env={"DOTNET_WATCH": "1"})
+        expect((plain.exit_code, names(plain.executed), w.leaves(), "'dotnet watch' is not supported" in plain.output), (0, ["A", "B"], [], True), "standalone", plain)
+        wrapped = w.wrapped("All.slnx", env={"DOTNET_WATCH": "1"})
+        expect((wrapped.exit_code, set(parts(wrapped).values()), w.leaves()), (0, {("succeeded", "notEligible", "notEvaluated")}, []), "wrapped", wrapped)
+        expect_reason(wrapped, "AB", "dotnet.watch.unsupported")
+
+
+@scenario("E06")
+def skipped_tests_are_counted_for_each_project(tools, sdk, platform):
+    with Case(tools, sdk, platform) as w:
+        w.project("A").project("S", skipped=True).project("T", "nunit", skipped=True).solution("All", "A", "S", "T").commit()
+        again = SKIPPED["nunit"].replace("void Skipped", "void Another")
+        w.write("T/Tests.cs", (w.root / "T/Tests.cs").read_text().replace(SKIPPED["nunit"], SKIPPED["nunit"] + " " + again))
+        w.commit()
+        for context in "cold", "warm":
+            plain = w.test("All.slnx", *(["-warnaserror"] if platform == "vstest" else []))
+            expect((plain.exit_code, names(plain.executed), w.leaves()), (0, ["A", "S", "T"] if context == "cold" else ["S", "T"], [f"A[{w.framework}]"]), context, plain)
+            lines = [line.strip() for line in plain.output.splitlines() if line.startswith("Notaro: ") and "skipped" in line]
+            expect([line.split("]")[0] + "]" + re.search(r" \d+ tests? w", line)[0] for line in lines], [f"Notaro: S [{w.framework}] 1 test w", f"Notaro: T [{w.framework}] 2 tests w"], f"{context}: one line per project", plain)
+            expect(all("NotaroAllowSkippedTests=true" in line and "only if its inputs cover" in line for line in lines), True, f"{context}: remedy and condition", plain)
+        wrapped = w.wrapped("All.slnx")
+        expect((wrapped.exit_code, parts(wrapped), wrapped.report["validation"]["composition"]),
+               (0, {"A": ("reused", "unchanged", "verified"), "S": ("succeeded", "notEligible", "missing"), "T": ("succeeded", "notEligible", "missing")}, "incomplete"), "wrapped", wrapped)
+        told = reasons(wrapped)
+        expect({p: [(c, s, re.search(r"\d+ tests?", m)[0]) for c, s, m in told[p]] for p in told}, {"S": [("dotnet.tests.skipped", "warning", "1 test")], "T": [("dotnet.tests.skipped", "warning", "2 tests")]}, "one reason per project", wrapped)
+        text = w.text("All.slnx")
+        expect([bool(re.search(rf"dotnet\.tests\.skipped: .*{count}.* \[{p}/{p}\.csproj\]", text.output)) for p, count in (("S", "1 test was"), ("T", "2 tests were"))], [True, True], "text", text)
 
 
 @scenario("E06")
@@ -332,6 +437,12 @@ def zero_test_exit_code_only_with_a_safe_plan(tools, sdk, platform):
             warm = w.test(f"{solution}.slnx")
             expect(warm.exit_code, expected, f"{solution}, warm", warm)
             expect(names(warm.executed), {"All": [], "Empty": [], "Foreign": ["A", "P"] if whole else ["P"], "OnlyEmpty": []}[solution], f"{solution}, warm", warm)
+        unsafe = w.wrapped("Foreign.slnx")
+        expect((unsafe.exit_code, names(unsafe.executed), parts(unsafe)["A"]), (0, ["A", "P"], ("succeeded", "created", "verified")) if whole else (0, ["P"], ("reused", "unchanged", "verified")), "no safe plan", unsafe)
+        if whole:
+            expect_reason(unsafe, "A", "dotnet.reuse.unsafe", "P [", "does not use Notaro")
+        else:
+            expect(reasons(unsafe), {}, "nothing to explain", unsafe)
         failed = w.test("All.slnx", env={"PROBE_A": "fail", "NOTARO_FORCE": "true"})
         expect(failed.exit_code, 2, "failure", failed)
         mixed = w.test("All.slnx", env={"PROBE_A": "fail"})
@@ -416,6 +527,10 @@ def identity_and_options(tools, sdk, platform):
         for runner in (w.test, w.wrapped):
             filtered = runner("A/A.csproj", *selection)
             expect((filtered.exit_code, list(filtered.executed.values())), (0, [1]), "a filter runs its selection", filtered)
+            if runner == w.test:
+                expect(f"because '{selection[0]}' can select tests" in filtered.output, True, "the reason is shown", filtered)
+            else:
+                expect_reason(filtered, "A", "dotnet.run.partial", f"'{selection[0]}'", severity="info")
             failed = runner("A/A.csproj", *selection, env={"PROBE_A": "fail"})
             expect(failed.exit_code != 0, True, "a filter that fails", failed)
         expect(w.evidence(), before, "a filter does not touch evidence")
@@ -444,6 +559,8 @@ def settings_changed_by_a_target_after_the_description(tools, sdk, platform):
                 late = runner(target, env={"LATE": "true"})
                 expect((late.exit_code, names(late.executed), w.leaves()), (0, ["A"], [f"A[{w.framework}]"] if before else []), f"{target}: tests run, without evidence for the declared settings", late)
                 expect({k: v for k, v in w.evidence().items() if "framework=" in k}, {k: v for k, v in before.items() if "framework=" in k}, f"{target}: evidence is untouched", late)
+                if runner == w.wrapped:
+                    expect_reason(late, "A", "dotnet.settings.changed", context=target)
             expect("settings of its test run changed" in w.test(target, env={"LATE": "true"}).output, True, "the reason is shown")
             w.test(target)
             expect(w.test(target).executed, {}, f"{target}: the declared settings are reused")

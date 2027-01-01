@@ -1,0 +1,28 @@
+// The requests of protocol version 1 as they were before they had diagnostics. Peers of that age must keep working.
+syntax = "proto3";
+package notaro.invocation.before_diagnostics;
+import "notaro/provider/v1/provider.proto";
+
+option csharp_namespace = "Notaro.Engine.Tests.BeforeDiagnostics";
+
+message DeclareRequest {
+  optional bool complete = 1;
+  repeated DeclaredPart parts = 2;
+}
+message DeclaredPart {
+  string part_id = 1;
+  .notaro.provider.v1.ValidationPart part = 2;
+}
+message BeginRequest {
+  string part_id = 1;
+  .notaro.provider.v1.ValidationPart part = 2;
+  optional bool partial = 3;
+  optional bool reuse_allowed = 4;
+  optional bool evidence_eligible = 5;
+}
+message CompleteRequest {
+  string execution_id = 1;
+  int32 outcome = 2;
+  optional bytes data_json = 3;
+  optional bool success_attestation_allowed = 4;
+}

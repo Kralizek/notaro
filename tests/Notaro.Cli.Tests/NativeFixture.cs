@@ -9,7 +9,8 @@ namespace Notaro.Cli.Tests;
 
 /// <summary>
 /// An integration that follows a script of space-separated steps. A part is written as <c>name</c>, <c>name!</c> when it
-/// opted out, or <c>name#2</c> for another occurrence.
+/// opted out, or <c>name#2</c> for another occurrence. <c>tell=CODE/SEVERITY/MESSAGE</c> adds a diagnostic to a call, with an
+/// escaped message.
 /// </summary>
 internal static class NativeFixture
 {
@@ -28,9 +29,10 @@ internal static class NativeFixture
                     case ["version", var number]:
                         version = int.Parse(number, System.Globalization.CultureInfo.InvariantCulture);
                         break;
-                    case ["declare", var scope, var parts]:
+                    case ["declare", var scope, var parts, .. var told]:
                         var declaration = new Proto.DeclareRequest { Complete = scope == "all" };
-                        declaration.Parts.AddRange(parts.Split(',').Select(static p => new Proto.DeclaredPart { PartId = p, Part = Describe(p) }));
+                        declaration.Diagnostics.AddRange(Diagnostics(told));
+                        declaration.Parts.AddRange(parts.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(static p => new Proto.DeclaredPart { PartId = p, Part = Describe(p) }));
                         Proto.DeclareResponse response = await client.DeclareAsync(declaration, default);
                         Log($"plan {string.Join(',', response.Planned.Select(static p => $"{p.PartId}={p.Reason}"))}");
                         break;
@@ -42,16 +44,18 @@ internal static class NativeFixture
                             Partial = flags.Contains("partial"),
                             ReuseAllowed = !flags.Contains("noreuse"),
                             EvidenceEligible = !flags.Contains("ineligible"),
+                            Diagnostics = { Diagnostics(flags) },
                         }, default);
                         Log($"begin {part} {begun.Reason}");
                         break;
-                    case ["end", var part, var outcome]:
+                    case ["end", var part, var outcome, .. var told]:
                         bool reuse = outcome == "auto" && executions[part].Decision == Proto.ExecutionDecision.Reuse;
                         Proto.CompleteResponse completed = await client.CompleteAsync(new Proto.CompleteRequest
                         {
                             ExecutionId = executions[part].ExecutionId,
                             Outcome = reuse ? Proto.ExecutionOutcome.Reused : outcome is "auto" or "skipped" ? Proto.ExecutionOutcome.Succeeded : Enum.Parse<Proto.ExecutionOutcome>(outcome),
                             SuccessAttestationAllowed = outcome != "skipped",
+                            Diagnostics = { Diagnostics(told) },
                         }, default);
                         Log($"end {part} {completed.Evidence}");
                         break;
@@ -91,6 +95,12 @@ internal static class NativeFixture
 
         return 0;
     }
+
+    private static IEnumerable<Proto.Diagnostic> Diagnostics(string[] flags) => flags.Where(static f => f.StartsWith("tell=", StringComparison.Ordinal)).Select(static f =>
+    {
+        string[] fields = f["tell=".Length..].Split('/', 3);
+        return new Proto.Diagnostic { Code = fields[0], Severity = (Proto.DiagnosticSeverity)int.Parse(fields[1], System.Globalization.CultureInfo.InvariantCulture), Message = Uri.UnescapeDataString(fields[2]) };
+    });
 
     /// <summary>Declares an incomplete scope with a request whose body pauses, like that of a process that gets no processor time.</summary>
     private static async Task<string> StallAsync(TimeSpan pause)

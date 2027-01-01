@@ -44,7 +44,7 @@ Supports `dotnet test` with the .NET 10 and 11 SDKs. Evidence is kept per test p
 
 A change of any input runs every project again, also those that do not depend on the changed file.
 
-Use the same version of all packages and of `notaro`. Without step 3, a plain `dotnet test` of a solution works but gives no evidence, because nothing observed the inputs before the build. `notaro run` observes them itself, so there the projects still get evidence, but the command as a whole does not. MTP with SDK 11 does not even use that evidence without the hook: every project runs again, without a message, although the report says `verified`. With an `environment` input, MTP gives no evidence at all without the hook. An own input of kind `plugin` or `service` also needs the hook; without it the report shows `input.failed`.
+Use the same version of all packages and of `notaro`. Without step 3, a plain `dotnet test` of a solution works but gives no evidence, because nothing observed the inputs before the build. `notaro run` observes them itself, so there the projects still get evidence, but the command as a whole does not. MTP with SDK 11 does not even use that evidence without the hook: every project runs again although the report says `verified`, and the diagnostic `dotnet.hook.missing` says why. With an `environment` input, MTP gives no evidence at all without the hook. An own input of kind `plugin` or `service` also needs the hook; without it the report shows `input.failed`.
 
 ## Plain or wrapped
 
@@ -60,7 +60,7 @@ Use the same version of all packages and of `notaro`. Without step 3, a plain `d
 | `NotaroAllowSkippedTests=true` (MSBuild) | A success counts although tests were skipped, if at least one test passed. Without it, one skipped test prevents evidence. Use it only if the reason for the skip is an [input](configuration.md#inputs): otherwise a success where tests were skipped also counts where they would run and fail |
 | `NOTARO_FORCE=true` (environment) | Every project runs. Under `notaro run`, only if it is set for `notaro run` itself |
 
-With `notaro run`, the outer command alone decides about force, and it reads the variable when it starts. If a wrapped script sets `NOTARO_FORCE=true` for its own `dotnet test`, that has **no effect and gives no warning**: projects with evidence are still reused. Force the whole command instead:
+With `notaro run`, the outer command alone decides about force, and it reads the variable when it starts. If a wrapped script sets `NOTARO_FORCE=true` for its own `dotnet test`, that has **no effect**: projects with evidence are still reused, and the diagnostic `dotnet.force.ignored` says so. Force the whole command instead:
 
 ```sh
 notaro run --force -- ./test.sh          # or: NOTARO_FORCE=true notaro run -- ./test.sh
@@ -68,7 +68,7 @@ notaro run --force -- ./test.sh          # or: NOTARO_FORCE=true notaro run -- .
 
 ## Never evidence
 
-These run normally and record nothing: `--no-build`, filters, `--list-tests`, unknown options, `--report-trx` of MTP, `dotnet watch`, a run without tests, a run with skipped tests (see above), and a run whose inputs changed. `dotnet test some.dll`, `vstest.console` and starting a test executable do not involve Notaro at all.
+These run normally and record nothing: `--no-build`, filters, `--list-tests`, unknown options, `--report-trx` of MTP, `dotnet watch`, a run without tests, a run with skipped tests (see above), and a run whose inputs changed. Each project names its reason: a plain `dotnet test` prints a line that starts with `Notaro:`, and the report of `notaro run` has a [diagnostic](troubleshooting.md#net-projects) for the part. Exceptions are `--report-trx`, which may not name the real reason, a run without tests, and a project that could not be executed to the end. `dotnet test some.dll`, `vstest.console` and starting a test executable do not involve Notaro at all.
 
 ## Reports and coverage
 

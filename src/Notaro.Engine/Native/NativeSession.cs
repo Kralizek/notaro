@@ -4,15 +4,16 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Notaro.Inputs;
+using Notaro.Invocations;
 using Notaro.Json;
 
 namespace Notaro.Native;
 
 /// <param name="Key">Names the part within its invocation, for processes that do not share memory.</param>
 /// <param name="PartId">The occurrence that was declared.</param>
-/// <param name="Captured">What a standalone run observed before the build. A coordinator keeps its own observation.</param>
+/// <param name="Captured">What a standalone run observed before the build, or why that failed. A coordinator keeps its own observation.</param>
 /// <param name="Reuse">The decision to expect. Only the start of the part decides.</param>
-internal sealed record SessionPart(string Key, string PartId, ValidationPart Part, InputObservation? Captured, bool Reuse);
+internal sealed record SessionPart(string Key, string PartId, ValidationPart Part, CaptureResult? Captured, bool Reuse);
 
 /// <summary>
 /// What the entry of a native invocation established before anything was built, for the processes that run the parts later.
@@ -21,9 +22,10 @@ internal sealed record SessionPart(string Key, string PartId, ValidationPart Par
 /// <param name="Entry">The solution or project that the command names.</param>
 /// <param name="Obstacle">Why there can be no evidence, or null.</param>
 /// <param name="PlanObstacle">Why the decisions of all parts are not known in advance, or null.</param>
-internal sealed record NativeSession(string Entry, string StartupDirectory, string? Obstacle, string? PlanObstacle, ImmutableArray<SessionPart> Parts)
+internal sealed record NativeSession(string Entry, string StartupDirectory, Diagnostic? Obstacle, Diagnostic? PlanObstacle, ImmutableArray<SessionPart> Parts)
 {
     private const string Code = DiagnosticCodes.InvocationProtocol, Prefix = "session-";
+    private const int Version = 2;
     private static readonly TimeSpan s_abandoned = TimeSpan.FromDays(1);
 
     private static string Home
@@ -68,11 +70,11 @@ internal sealed record NativeSession(string Entry, string StartupDirectory, stri
     {
         var json = new JsonObject
         {
-            ["version"] = 1,
+            ["version"] = Version,
             ["entry"] = Entry,
             ["startupDirectory"] = StartupDirectory,
-            ["obstacle"] = Obstacle,
-            ["planObstacle"] = PlanObstacle,
+            ["obstacle"] = Obstacle is null ? null : WriteDiagnostic(Obstacle),
+            ["planObstacle"] = PlanObstacle is null ? null : WriteDiagnostic(PlanObstacle),
             ["parts"] = new JsonArray([.. Parts.Select(WritePart)]),
         };
         string path = Path.Combine(directory, $"{Prefix}{Guid.NewGuid():N}");
@@ -90,19 +92,35 @@ internal sealed record NativeSession(string Entry, string StartupDirectory, stri
         ["partId"] = part.PartId,
         ["part"] = RecordJson.WriteParts([part.Part])[0]!.DeepClone(),
         ["reuse"] = part.Reuse,
-        ["captured"] = part.Captured is { } captured ? new JsonObject { ["fingerprint"] = captured.Fingerprint.Value, ["providers"] = RecordJson.WriteProviders(captured.Providers) } : null,
+        ["captured"] = part.Captured?.Observation is { } captured ? new JsonObject { ["fingerprint"] = captured.Fingerprint.Value, ["providers"] = RecordJson.WriteProviders(captured.Providers) } : null,
+        ["failure"] = part.Captured?.Failure is { } failure ? new JsonObject { ["code"] = failure.Code, ["message"] = failure.Message } : null,
     };
 
-    public static SessionPart ReadPart(JsonElement json) => new(json.RequiredString("key", Code), json.RequiredString("partId", Code), RecordJson.ReadPart(json.Required("part", Code)),
-        json.Optional("captured") is { ValueKind: JsonValueKind.Object } captured
-            ? new InputObservation(new ValidationFingerprint(captured.RequiredString("fingerprint", Code)), RecordJson.ReadProviders(captured.Required("providers", Code))) : null,
-        json.RequiredBoolean("reuse", Code));
+    public static SessionPart ReadPart(JsonElement json) => new(json.RequiredString("key", Code), json.RequiredString("partId", Code), RecordJson.ReadPart(json.Required("part", Code)), ReadCaptured(json), json.RequiredBoolean("reuse", Code));
+
+    public static JsonObject WriteDiagnostic(Diagnostic diagnostic) => new() { ["code"] = diagnostic.Code, ["severity"] = InvocationReport.Name(diagnostic.Severity), ["message"] = diagnostic.Message };
+
+    public static Diagnostic ReadDiagnostic(JsonElement json) => new(json.RequiredString("code", Code), json.RequiredString("severity", Code) switch
+    {
+        "info" => DiagnosticSeverity.Info,
+        "warning" => DiagnosticSeverity.Warning,
+        _ => DiagnosticSeverity.Error,
+    }, json.RequiredString("message", Code));
+
+    private static CaptureResult? ReadCaptured(JsonElement json)
+        => json.Optional("captured") is { ValueKind: JsonValueKind.Object } captured
+            ? new CaptureResult(new InputObservation(new ValidationFingerprint(captured.RequiredString("fingerprint", Code)), RecordJson.ReadProviders(captured.Required("providers", Code))), null)
+            : json.Optional("failure") is { ValueKind: JsonValueKind.Object } failure
+                ? new CaptureResult(null, new NotaroException(failure.RequiredString("code", Code), failure.RequiredString("message", Code)))
+                : null;
+
+    private static Diagnostic? ReadOptionalDiagnostic(JsonElement json, string name) => json.Optional(name) is { ValueKind: JsonValueKind.Object } diagnostic ? ReadDiagnostic(diagnostic) : null;
 
     private static NativeSession Read(string text)
     {
         JsonElement json = CanonicalJson.Parse(Encoding.UTF8.GetBytes(text));
-        json.RequireVersion(1, Code);
-        return new NativeSession(json.RequiredString("entry", Code), json.RequiredString("startupDirectory", Code), json.NullableString("obstacle", Code), json.NullableString("planObstacle", Code),
+        json.RequireVersion(Version, Code);
+        return new NativeSession(json.RequiredString("entry", Code), json.RequiredString("startupDirectory", Code), ReadOptionalDiagnostic(json, "obstacle"), ReadOptionalDiagnostic(json, "planObstacle"),
             [.. json.RequiredArray("parts", Code).Select(ReadPart)]);
     }
 

@@ -182,6 +182,11 @@ class Workspace:
     def wrapped(self, target, *options, notaro=(), **kwargs):
         return self.notaro("run", *notaro, "--", *self.test_command(target, *options), **kwargs)
 
+    def text(self, target, *options, notaro=(), **kwargs):
+        """Like wrapped, with the report that people read."""
+        r = run([self.tools.notaro, "run", *notaro, "--", *self.test_command(target, *options)], self.root, self.env | kwargs.get("env", {}), 240)
+        return Result(r.returncode, r.stdout + r.stderr, self.executed())
+
     def evidence(self):
         """The current records of the local store, by validation."""
         records = {}

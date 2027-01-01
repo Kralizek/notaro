@@ -18,6 +18,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Notaro.Build/DotnetDiagnostics.cs" Link="DotnetDiagnostics.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Notaro.MTP.Tests" />
   </ItemGroup>
 

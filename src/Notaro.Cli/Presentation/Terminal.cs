@@ -48,10 +48,15 @@ internal sealed class Terminal(TextWriter output, TextWriter error)
             WriteSummary(console, report);
         }
 
-        foreach (Diagnostic diagnostic in report.Diagnostics.Where(d => !quiet || d.Severity != DiagnosticSeverity.Info))
+        // What applies to several parts is said once. The JSON report has one diagnostic for each of them.
+        Dictionary<string, string> parts = report.Validation?.Parts.Where(static p => p.OccurrenceId is not null).ToDictionary(static p => p.OccurrenceId!, static p => p.Target?.Value ?? p.Identity.Value) ?? [];
+        foreach (IGrouping<(DiagnosticSeverity Severity, string Code, string Message), Diagnostic> same in report.Diagnostics.Where(d => !quiet || d.Severity != DiagnosticSeverity.Info).GroupBy(static d => (d.Severity, d.Code, d.Message)))
         {
-            string color = diagnostic.Severity switch { DiagnosticSeverity.Error => "red", DiagnosticSeverity.Warning => "yellow", _ => "grey" };
-            _error.MarkupLine($"[{color}]{InvocationReport.Name(diagnostic.Severity)}[/] {Markup.Escape(diagnostic.Code)}: {Markup.Escape(diagnostic.Message)}");
+            (DiagnosticSeverity severity, string code, string message) = same.Key;
+            string color = severity switch { DiagnosticSeverity.Error => "red", DiagnosticSeverity.Warning => "yellow", _ => "grey" };
+            string[] about = [.. same.Select(d => d.PartId is { } id ? parts.GetValueOrDefault(id) : null).OfType<string>().Select(IntegrationDiagnostics.Clean).Distinct().Order(StringComparer.Ordinal)];
+            string scope = about.Length == 0 ? "" : $" [{string.Join(", ", about)}]";
+            _error.MarkupLine($"[{color}]{InvocationReport.Name(severity)}[/] {Markup.Escape($"{code}: {message}{scope}")}");
         }
     }
 
