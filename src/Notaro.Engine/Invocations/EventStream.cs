@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -57,7 +58,7 @@ internal sealed class EventStream : IAsyncDisposable
         // The sequence number and the position in the stream must agree.
         lock (_lock)
         {
-            _pending.Writer.TryWrite([.. JsonSerializer.SerializeToUtf8Bytes(new JsonObject
+            _pending.Writer.TryWrite(Encoding.UTF8.GetBytes(new JsonObject
             {
                 ["type"] = type,
                 ["timestamp"] = RecordJson.FormatTimestamp(DateTimeOffset.UtcNow),
@@ -65,7 +66,7 @@ internal sealed class EventStream : IAsyncDisposable
                 ["subject"] = new JsonObject { ["kind"] = subjectKind, ["id"] = subjectId },
                 ["metadata"] = new JsonObject { ["version"] = 1, ["invocationId"] = _invocationId, ["sequence"] = ++_sequence },
                 ["data"] = data,
-            }, s_json), (byte)'\n']);
+            }.ToJsonString(s_json) + '\n'));
         }
     }
 

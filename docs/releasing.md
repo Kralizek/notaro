@@ -4,7 +4,7 @@ Releases follow the conventions of [MinimalOpenAPI](https://github.com/Kralizek/
 
 ## What a release consists of
 
-All parts share one version. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first two locally.
+All parts share one version. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first two locally. It needs Docker on x64: `publish-executable.sh` compiles the executables in the images that build .NET itself, pinned by digest, so that they run with glibc 2.27 whatever the build machine has.
 
 | Part | Destination |
 | --- | --- |

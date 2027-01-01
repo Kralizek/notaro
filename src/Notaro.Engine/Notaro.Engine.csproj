@@ -4,6 +4,8 @@
     <!-- Loaded by .NET 10 and .NET 11 SDK hosts. -->
     <TargetFramework>net10.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The executable is compiled ahead of time. This reports unsuitable code in every build. -->
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <ItemGroup>

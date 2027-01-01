@@ -23,8 +23,7 @@ done
 staging=$(mktemp -d)
 trap 'rm -rf "$staging"' EXIT
 for runtime in "${runtimes[@]}"; do
-  dotnet publish src/Notaro.Cli --configuration Release --runtime "$runtime" --self-contained -p:PublishSingleFile=true -p:DebugType=embedded --output "$staging/$runtime"
-  install -m 755 "$staging/$runtime/notaro" "$staging/notaro"
+  bash .github/workflows/scripts/publish-executable.sh "$version" "$runtime" "$staging/notaro"
   # The same input gives the same archive.
   tar --create --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 --directory "$staging" notaro --directory "$PWD" LICENSE | gzip --no-name > "$output/notaro-$version-$runtime.tar.gz"
 done

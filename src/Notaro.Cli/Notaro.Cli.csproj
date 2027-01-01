@@ -5,7 +5,24 @@
     <TargetFramework>net11.0</TargetFramework>
     <AssemblyName>notaro</AssemblyName>
     <RootNamespace>Notaro.Cli</RootNamespace>
+    <PublishAot>true</PublishAot>
   </PropertyGroup>
+
+  <!--
+    Spectre.Console.Cli creates commands and settings through reflection and is not annotated for trimming. Both assemblies that
+    it reflects over are kept whole. Only its own warnings are summarized and accepted, see CliApplication.Create. Every warning
+    of another assembly, also of a future dependency, still fails the publish.
+  -->
+  <PropertyGroup>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <NoWarn>$(NoWarn);IL2104;IL3053</NoWarn>
+    <!-- Not summarized. The framework looks for the path of its assembly only when the application has no name. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL3000</WarningsNotAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <TrimmerRootAssembly Include="notaro;Spectre.Console.Cli" />
+    <IlcArg Include="--singlewarnassembly:Spectre.Console.Cli" />
+  </ItemGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
