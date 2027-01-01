@@ -176,11 +176,11 @@
           "target": "a.cs"
         },
         {
-          "path": "src/deleted.cs",
+          "path": "src/sparse.cs",
           "type": "absent"
         }
       ],
-      "entriesDigest": "73c05623434eb48d3c69194c666f214e2d74aabf35b8521f9e688ff6554a2ca9"
+      "entriesDigest": "5655c75bf90b7a30db8ffcd75aa37388b25d95f8b76a4686996d69d30fc406a7"
     },
     {
       "name": "utf-16 path order",
