@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using Notaro.Inputs;
 using Notaro.Invocations;
 using Notaro.Json;
+using Notaro.Storage;
 
 namespace Notaro.Native;
 
@@ -28,14 +29,7 @@ internal sealed record NativeSession(string Entry, string StartupDirectory, Diag
     private const int Version = 2;
     private static readonly TimeSpan s_abandoned = TimeSpan.FromDays(1);
 
-    private static string Home
-    {
-        get
-        {
-            string data = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
-            return data.Length > 0 ? Path.Combine(data, "notaro", "sessions") : throw new IOException("The user has no folder for local application data.");
-        }
-    }
+    private static string Home => UserData.Sessions is var sessions && Path.IsPathRooted(sessions) ? sessions : throw new IOException("The user has no folder for local application data.");
 
     public SessionPart? Find(string key) => Parts.FirstOrDefault(p => p.Key == key);
 

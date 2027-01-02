@@ -8,7 +8,7 @@ Repository/filesystem snapshot inputs, platform, environment variables and execu
 
 ### Scope and selection
 
-Defaults: in a Git repository, the Git input provider covers the entire containing repository, not merely a nested workspace root or project. This includes shared source outside a workspace rooted below the Git root. Entry paths within the **provider contribution** are relative to the Git root, whereas portable validation descriptors remain relative to workspace root. Include the workspace's Git-root-relative path ('.' for the Git root) as the Git provider scope discriminator: otherwise two nested workspaces with the same repository snapshot and command `.` could collide. It is portable across checkouts/worktrees. Reject a workspace root above/outside the containing Git root when using kind: git; no multi-repository aggregation. Outside Git the filesystem input covers the resolved workspace root, with explicit exclusions and store/metadata outside fingerprinted scope.
+Defaults: in a Git repository, the Git input provider covers the entire containing repository, not merely a nested workspace root or project. This includes shared source outside a workspace rooted below the Git root. Entry paths within the **provider contribution** are relative to the Git root, whereas portable validation descriptors remain relative to workspace root. Include the workspace's Git-root-relative path ('.' for the Git root) as the Git provider scope discriminator: otherwise two nested workspaces with the same repository snapshot and command `.` could collide. It is portable across checkouts/worktrees. Reject a workspace root above/outside the containing Git root when using kind: git; no multi-repository aggregation. The filesystem input, which is the default outside Git, covers the resolved workspace root, as [described below](#selection-of-the-filesystem-input).
 
 Git uses the index to select tracked paths; include relevant non-ignored untracked paths, honoring repository .gitignore (not personal/global excludes or .git/info/exclude). Content/type/mode comes from actual working-tree state, not the staged blob, committed blob or commit ID. Tracked ignored entries remain included. Stage/commit transitions that preserve eligible path membership and materialized content produce identical contributions; force-adding an ignored file changes membership and can change the fingerprint. Canonical sorted provider-relative paths, entry type, normalized executable mode where relevant, digest of actual bytes; no timestamp or staging status in identity. A deleted or moved file therefore counts the same before it is staged, afterwards, once committed and in a new clone.
 
@@ -23,7 +23,7 @@ Git uses the index to select tracked paths; include relevant non-ignored untrack
 | Submodule | Reject in 1.0.0; do not claim its independent repository contents are covered. |
 | Unreadable/uncertain special entry, case or normalization collision | Operational error; never omit silently or collapse entries. |
 
-Filesystem walk deterministic with explicit exclusions; apply the same safe link/entry rules relative to its own input scope. An input provider failure is an operational error: an explicit CLI command does not launch a validator when a required preflight input cannot be computed. A later native-part provider error appears as an operational wrapper error alongside actual child outcome; standalone native validator runs normally without evidence and reports why. Unsupported options that the integration recognizes are an ineligible route, not a generic provider error.
+Filesystem walk deterministic; apply the same safe link/entry rules relative to its own input scope. An input provider failure is an operational error: an explicit CLI command does not launch a validator when a required preflight input cannot be computed. A later native-part provider error appears as an operational wrapper error alongside actual child outcome; standalone native validator runs normally without evidence and reports why. Unsupported options that the integration recognizes are an ineligible route, not a generic provider error.
 
 ### Entry encoding
 
@@ -47,7 +47,57 @@ The contributions are `{"schema":"git/1","workspace":".","entries":"<sha256>"}` 
 - Link text uses `/` on every platform. Absolute links are rejected: their text and target depend on the checkout.
 - A link to a directory requires at least one covered entry below it.
 - Paths that differ only in case or Unicode normalization, untracked nested repositories, submodules, named pipes, sockets and paths that are not valid UTF-8 are rejected.
-- `filesystem` accepts `settings.exclude`: root-relative patterns with `*`, `?` and `**`. A match also excludes everything below it.
+
+### Selection of the filesystem input
+
+```yaml
+inputs:
+  source:
+    kind: filesystem
+    settings:
+      includeGitMetadata: false   # Default
+      ignore:                     # Default: []
+        - "**/bin/"
+        - "*.log"
+        - "!important.log"
+        - "/TestResults/"
+```
+
+Three steps decide about every path below the workspace root, in this order. A later one never brings back what an earlier one left out, and nothing below a folder that was left out is looked at.
+
+1. **Data of Notaro** never counts, whatever the settings are. Its places are found, not guessed from names, so a folder `notaro` of the consumer counts. They are: `notaro`, `refs/notaro` and `logs/refs/notaro` in the common Git directory of the workspace's repository and of every repository whose `.git` entry the walk meets; the folders `notaro/stores` and `notaro/sessions` in the user's local application data; and the temporary endpoints of the running process. A configured filesystem store inside the scope remains an error.
+2. **Git metadata** counts only with `includeGitMetadata: true`. It is every entry named `.git`, whether folder, file or link, and the Git directory of the workspace's repository if that is elsewhere below the root, for example after `git init --separate-git-dir`. A pointer that does not lead to a Git directory hides nothing but itself. A bare repository that is not the one of the workspace is ordinary content.
+3. **`ignore`** has the rules of a `.gitignore` file in the workspace root. `.gitignore` files themselves are not read: they are ordinary files.
+
+With `includeGitMetadata: true`, only what is below the root counts. The `.git` file of a linked worktree or submodule is hashed as the file that it is, and not followed. Most Git operations then change the fingerprint, and so can `notaro refresh` and `notaro publish`, which create shared objects and refs. Two clones are normally not equal.
+
+Selection is not part of the contribution, only its result is. The same selected entries give the same fingerprint, however they were selected.
+
+#### Patterns
+
+The [rules of Git](https://git-scm.com/docs/gitignore#_pattern_format) apply:
+
+- The last pattern that matches decides. `!` includes again, but not below a folder that is left out: use `logs/*` and `!logs/keep`, not `logs/` and `!logs/keep`.
+- A pattern with a slash at the start or in the middle starts at the root. Any other matches the name in every folder.
+- A slash at the end matches only folders. A link to a folder is not one.
+- `*` and `?` match anything but a slash, `[a-z]`, `[!a]`, `[^a]` and classes such as `[[:digit:]]` one character of a set. `**/`, `/**/` and `/**` span folders.
+- `\` makes the next character literal, as in `\#`, `\!`, `\*` and `\ ` at the end.
+
+Two decisions of Git depend on the system there and not here: case always counts, and names are compared as their UTF-8 bytes. As in Git, `?` and a set match one byte, so `é` needs `*` or itself.
+
+A pattern that Git would silently ignore, or that probably means something else than intended, is a configuration error:
+
+| Rejected | Reason |
+| --- | --- |
+| Empty, `!`, `/`, an empty segment, `.` or `..` as a segment | Matches nothing |
+| `#` at the start, a space at the end, a line break or null character | A comment or removed text in a file. Escape the `#` or space |
+| `**` next to other characters, as in `a**` or `**.log` | Git's own reading depends on the rest of the pattern |
+| `\` before a letter, a digit, a slash, a character outside ASCII, or nothing | `bin\Debug` would mean `binDebug` |
+| `[` without `]` in the same segment, an empty range, an unknown class, characters outside ASCII in a set | Matches nothing, or single bytes |
+
+#### Before 1.0.0-alpha.3
+
+`settings.exclude` had root-relative patterns, and Git metadata counted. The name changed with the meaning, so that no pattern is reinterpreted: `exclude` is an error that names `ignore`. The encoding of entries and the schema `filesystem/1` did not change, and neither did the golden vectors. A record therefore stays valid exactly where the new selection has the same entries as the old one.
 
 ### Reads are not atomic
 

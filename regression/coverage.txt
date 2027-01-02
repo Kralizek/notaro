@@ -4,16 +4,21 @@ A01 vectors_match_an_independent_implementation - -
 A02 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests net10.0 -
 A02 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests net11.0 -
 A02 evidence_from_before_staging_counts_in_a_new_clone - -
+A02 git_operations_do_not_change_a_filesystem_input - -
 A02 nested_workspaces_do_not_collide - -
 A02 only_content_counts - -
 A03 a_warm_hit_does_not_survive_a_lost_execute_permission - - not-on:windows
 A03 content_behind_an_ignored_link_is_never_fingerprinted_as_absent - -
+A03 data_of_notaro_in_the_workspace_never_counts - - not-on:windows
 A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests net10.0 -
 A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests net11.0 -
 A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests_about_colliding_names net10.0 - not-on:macos not-on:windows
 A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests_about_colliding_names net11.0 - not-on:macos not-on:windows
+A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests_about_filesystem_selection net10.0 -
+A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests_about_filesystem_selection net11.0 -
 A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests_about_modes_and_special_files net10.0 - not-on:windows
 A03 demonstrated_by_named_tests_of_Notaro_Engine_IntegrationTests_about_modes_and_special_files net11.0 - not-on:windows
+A03 filesystem_input_selects_in_three_steps - -
 A03 unusual_entries - -
 A04 demonstrated_by_named_tests_of_Notaro_Engine_Tests net10.0 -
 A04 demonstrated_by_named_tests_of_Notaro_Engine_Tests net11.0 -

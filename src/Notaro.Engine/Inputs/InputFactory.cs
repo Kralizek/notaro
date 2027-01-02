@@ -24,9 +24,15 @@ internal static class InputFactory
                 ConfigurationReader.Allow(declaration.Settings, where + ".");
                 return new NamedInput(name, new GitInput(configuration.Root), DependsOnValidation: false);
             case "filesystem":
-                ConfigurationReader.Allow(declaration.Settings, where + ".", "exclude");
-                ImmutableArray<string> exclude = declaration.Settings.Optional("exclude") is null ? [] : ReadStrings(declaration.Settings, "exclude", where);
-                return new NamedInput(name, new FilesystemInput(configuration.Root, exclude), DependsOnValidation: false);
+                if (declaration.Settings.Optional("exclude") is not null)
+                {
+                    throw new NotaroException(Code, $"'{where}.exclude' was replaced by '{where}.ignore', which has the rules of .gitignore. Put '/' in front of each pattern to keep its meaning, and remove '.git', which is left out by default.");
+                }
+
+                ConfigurationReader.Allow(declaration.Settings, where + ".", "includeGitMetadata", "ignore");
+                return new NamedInput(name, new FilesystemInput(configuration.Root,
+                    new IgnoreRules(declaration.Settings.Optional("ignore") is null ? [] : ReadStrings(declaration.Settings, "ignore", where), where + ".ignore"),
+                    declaration.Settings.Optional("includeGitMetadata") is not null && declaration.Settings.RequiredBoolean("includeGitMetadata", Code)), DependsOnValidation: false);
             case "platform":
                 ConfigurationReader.Allow(declaration.Settings, where + ".");
                 return new NamedInput(name, new PlatformInput(), DependsOnValidation: false);

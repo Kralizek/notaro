@@ -27,7 +27,7 @@ internal sealed class NativeSandbox : IDisposable
         Write("global.json", configuration.ToJsonString());
 
         // Not a repository, so the files are observed directly, except for what a build produces.
-        Write("notaro.yaml", "version: 1\nroot: true\ninputs: {source: {kind: filesystem, settings: {exclude: [T/bin, T/obj]}}}\nstore: {kind: filesystem, settings: {path: ../store}}\n");
+        Write("notaro.yaml", "version: 1\nroot: true\ninputs: {source: {kind: filesystem, settings: {ignore: [/T/bin/, /T/obj/]}}}\nstore: {kind: filesystem, settings: {path: ../store}}\n");
         Write("Directory.Solution.targets", $"<Project><Import Project=\"{packages}/Build/Sdk/Sdk.targets\" /></Project>");
         Write("Directory.Build.targets", $"<Project><Import Project=\"{packages}/{(mtp ? "MTP" : "VSTest")}/build/Notaro.{(mtp ? "MTP" : "VSTest")}.targets\" /></Project>");
         Write("All.slnx", "<Solution><Project Path=\"T/T.csproj\" /></Solution>");

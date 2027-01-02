@@ -70,7 +70,19 @@
         "settings": {
           "type": "object",
           "additionalProperties": false,
-          "properties": { "exclude": { "type": "array", "items": { "type": "string", "minLength": 1 } } }
+          "properties": {
+            "includeGitMetadata": {
+              "description": "Also counts Git metadata below the root, such as .git. What Notaro keeps there never counts.",
+              "type": "boolean",
+              "default": false
+            },
+            "ignore": {
+              "description": "Ordered rules with the syntax and meaning of a .gitignore file in the root. The last one that matches decides. Comments, '**' next to other characters, and other patterns that cannot match or are ambiguous are errors, which this schema expresses only in part.",
+              "type": "array",
+              "default": [],
+              "items": { "type": "string", "pattern": "^(?!#)(?!!?/?$)[^\\u0000\\r\\n]+$" }
+            }
+          }
         }
       }
     },
