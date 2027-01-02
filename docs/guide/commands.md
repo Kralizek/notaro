@@ -11,6 +11,8 @@
 
 `--` is required, and everything after it is the exact command. It is started directly, without a shell: for pipes or `&&`, wrap a script. Another argument or directory is another validation. `notaro help` and `notaro --version` print help and the version.
 
+If a tool manifest of the repository lists `notaro.cli`, run `dotnet tool restore` once and write `dotnet notaro` instead of `notaro`: see the [.NET tool](../installation.md#net-tool). Commands, reports and evidence are the same.
+
 A validation that was cancelled or whose inputs changed proves nothing. The [.NET packages](dotnet.md) decide for each project on its own: one run can create, remove and keep evidence at the same time, whatever its exit code is.
 
 The first termination signal is forwarded to the command. Notaro waits up to 10 seconds, ends what is left, and exits with 2 without changing evidence for the result. A second signal ends the wait.

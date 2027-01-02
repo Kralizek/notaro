@@ -4,7 +4,7 @@ A successful validation leaves an **attestation** for a **fingerprint**: a diges
 
 Notaro is a platform, not a build system. You are responsible for configuring all relevant inputs, ensuring the validator does the intended work, and producing required artifacts. A match proves equivalence of the **declared** inputs, not that every dependency was declared.
 
-To install the `notaro` command, see [installation](../installation.md).
+To install the `notaro` command, see [installation](../installation.md). If it is installed as a [.NET tool](../installation.md#net-tool) of the repository, write `dotnet notaro` instead of `notaro`.
 
 | Page | Content |
 | --- | --- |

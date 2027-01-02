@@ -74,6 +74,7 @@ The median of three rounds includes restore, whitespace checks, script tests and
 
 Notaro is distributed as a standalone executable; no .NET installation is needed for the CLI.
 
+- .NET repositories: `dotnet tool install Notaro.Cli --version VERSION` with a tool manifest, then `dotnet notaro`. It needs the .NET SDK 10 or later, and a version after `1.0.0-alpha.1`.
 - Linux (x64 and arm64), Windows (x64) and macOS (Apple silicon): download an archive from [GitHub releases](https://github.com/Kralizek/notaro/releases).
 - Dev containers: install with the Notaro Feature.
 - GitHub Actions: install with the Notaro setup action.

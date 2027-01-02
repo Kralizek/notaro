@@ -5,7 +5,7 @@ description: Avoid repeating validations (tests, lint, format checks, analyses) 
 
 # Using Notaro
 
-Guidance for repositories that use Notaro 0.1, not for changing Notaro itself.
+Guidance for repositories that use Notaro 1.0, not for changing Notaro itself.
 
 A successful validation leaves an **attestation** for a **fingerprint**: a digest of its identity and all configured inputs. Equal fingerprint means reuse, anything else means a fresh run. If the validator later fails with the same fingerprint, the evidence is removed. A validation that was cancelled or whose inputs changed proves nothing. This is decided for each .NET project on its own: one run can create, remove and keep evidence at the same time, whatever its exit code is.
 
@@ -19,6 +19,8 @@ Notaro is a platform, not a build system. You and the repository owner are respo
 | Check only, never execute | `notaro verify -- COMMAND ARG...` |
 | Execute in any case | `notaro run --force -- COMMAND ARG...` |
 | Get or share evidence | `notaro refresh`, `notaro publish` |
+
+**How to call it:** if the repository has a tool manifest (`dotnet-tools.json` or `.config/dotnet-tools.json`) that lists `notaro.cli`, run `dotnet tool restore` once and write `dotnet notaro` instead of `notaro` everywhere. Otherwise use `notaro` from the PATH. If neither exists, ask the user how to [install](https://github.com/Kralizek/notaro/blob/master/docs/installation.md) it: for a .NET repository, suggest the tool, with an exact version after `1.0.0-alpha.1`, which does not have it. On Windows, avoid a global .NET tool: it is a batch file that changes some arguments.
 
 `--` is required, and everything after it is the exact command, started without a shell. Another argument or directory is another validation.
 

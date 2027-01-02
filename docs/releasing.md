@@ -4,17 +4,20 @@ Releases follow the conventions of [MinimalOpenAPI](https://github.com/Kralizek/
 
 ## What a release consists of
 
-All parts share one version. Only the [Dev Container Feature](#the-dev-container-feature) has its own and is not part of a release. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first two locally. It builds the executable for the system and architecture of the machine only. In the workflow, `executable.sh` builds the others on their own runners.
+All parts share one version. Only the [Dev Container Feature](#the-dev-container-feature) has its own and is not part of a release. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first three locally. It builds the executable for the system and architecture of the machine only. In the workflow, `executable.sh` builds the others on their own runners.
 
 The runner image that builds an executable for Linux decides the glibc that users need. A change of it must update the [documented requirement](executable-size.md#glibc).
 
 | Part | Destination |
 | --- | --- |
 | `Notaro.Build`, `Notaro.VSTest`, `Notaro.MTP` | NuGet.org, GitHub Packages, GitHub release |
+| `Notaro.Cli`, the .NET tool, and `Notaro.Cli.linux-x64`, `.linux-arm64`, `.win-x64`, `.osx-arm64` with its executables | NuGet.org, GitHub Packages, GitHub release |
 | `notaro-VERSION-linux-x64.tar.gz`, `-linux-arm64.tar.gz`, `-win-x64.tar.gz`, `-osx-arm64.tar.gz` and `SHA256SUMS` | GitHub release |
 | `actions/setup`, with the installer for Windows | The tag itself |
 
-Only platforms that passed acceptance get an executable.
+Only platforms that passed acceptance get an executable. `executable.sh` creates the archive and the package of the tool from the same file. The platforms are listed in `Notaro.Cli.csproj`, and the acceptance case `contents` fails if one has no package.
+
+`Notaro.Cli` only names the packages with the executables, so the workflow pushes it after them. NuGet.org checks each package before it lists it, in any order. An installation that fails in the first minutes after a release is therefore no reason to publish again.
 
 ## Prerequisites, once
 
@@ -27,7 +30,7 @@ Only platforms that passed acceptance get an executable.
   | Repository | `notaro` |
   | Workflow file | `publish.yml`, without its folder |
   | Environment | Empty: the workflow uses none |
-  | Scope | Must allow both new packages and new versions of existing ones. A name pattern must match `Notaro.Build`, `Notaro.VSTest` and `Notaro.MTP`, for example `Notaro.*` |
+  | Scope | Must allow both new packages and new versions of existing ones. A name pattern must match `Notaro.Build`, `Notaro.VSTest`, `Notaro.MTP` and all packages that begin with `Notaro.Cli`, for example `Notaro.*` |
 
   A new policy can start as active for 7 days only, until the first successful publication. Check before a release that it is active. A dry run does not use it. See [trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing).
 

@@ -18,6 +18,19 @@ For .NET projects, compare `validation.parts[]` of two reports of `notaro run --
 
 Files that a command generates belong into `.gitignore`.
 
+## The command does not start
+
+These are limits of the [.NET tool](../installation.md#net-tool):
+
+| Observation | Cause and remedy |
+| --- | --- |
+| `dotnet notaro` asks for `dotnet tool restore` | The tool is in the manifest, but not installed for this checkout. Run that command |
+| On Windows, Git Bash, a Git hook or a program does not find a global `notaro`, or an argument with `%`, `^`, `&` or `\|` arrives changed | .NET made a batch file of it. Use `dotnet notaro` with a manifest, or the installer |
+| `notaro: not found` on Alpine Linux, although it is installed | Alpine is not supported |
+| `Format version is higher than supported` during the installation | The .NET SDK is older than 10 |
+
+## Line endings
+
 Line endings count as well, and `git status` does not show such a difference. `git ls-files --eol` does. Add `* text=auto eol=lf` to `.gitattributes`. Files that are already checked out keep their old endings until Git writes them again, so use a new clone.
 
 ## Diagnostics

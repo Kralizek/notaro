@@ -134,7 +134,7 @@ jobs:
       - name: Build the packages and the executable for Linux x64
         env:
           VERSION: ${{ needs.version.outputs.version }}
-        run: bash .github/workflows/scripts/package.sh "$VERSION" artifacts archives/*.tar.gz
+        run: bash .github/workflows/scripts/package.sh "$VERSION" artifacts archives/*
       - name: Record the checksums
         id: checksums
         env:
@@ -297,12 +297,21 @@ jobs:
       # Before the packages, which users install together with the executable.
       - name: Upload the release files
         run: gh release upload "$TAG" artifacts/*.tar.gz artifacts/*.nupkg artifacts/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+      # Notaro.Cli names the packages of the .NET tool for each platform, so it comes after them.
       - name: Push to GitHub Packages
-        run: dotnet nuget push "artifacts/*.nupkg" --source "https://nuget.pkg.github.com/$GITHUB_REPOSITORY_OWNER/index.json" --api-key "$GH_TOKEN" --skip-duplicate
+        env:
+          SOURCE: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+        run: |
+          mkdir last && mv "artifacts/Notaro.Cli.$VERSION.nupkg" last
+          dotnet nuget push "artifacts/*.nupkg" --source "$SOURCE" --api-key "$GH_TOKEN" --skip-duplicate
+          dotnet nuget push "last/*.nupkg" --source "$SOURCE" --api-key "$GH_TOKEN" --skip-duplicate
       - name: Push to NuGet.org
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push "artifacts/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
+          SOURCE: https://api.nuget.org/v3/index.json
+        run: |
+          dotnet nuget push "artifacts/*.nupkg" --source "$SOURCE" --api-key "$NUGET_API_KEY" --skip-duplicate
+          dotnet nuget push "last/*.nupkg" --source "$SOURCE" --api-key "$NUGET_API_KEY" --skip-duplicate
       - name: Report what was published
         env:
           PRERELEASE: ${{ inputs.release_channel != 'stable' }}
@@ -312,6 +321,6 @@ jobs:
             echo "# Published Notaro $VERSION"
             echo
             echo "- [GitHub release and tag \`$TAG\`]($release), prerelease: $PRERELEASE"
-            for package in Notaro.Build Notaro.VSTest Notaro.MTP; do echo "- [$package](https://www.nuget.org/packages/$package/$VERSION) on NuGet.org and GitHub Packages"; done
+            for package in Notaro.Cli Notaro.Build Notaro.VSTest Notaro.MTP; do echo "- [$package](https://www.nuget.org/packages/$package/$VERSION) on NuGet.org and GitHub Packages"; done
             echo "- Setup action \`$GITHUB_REPOSITORY/actions/setup@$TAG\`"
           } >> "$GITHUB_STEP_SUMMARY"

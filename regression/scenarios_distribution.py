@@ -1,9 +1,9 @@
 """F02, F03: the files of a release on machines that have never seen .NET or Notaro."""
-import json, os, pathlib, re, shutil, tarfile, tempfile, zipfile
+import json, os, pathlib, re, shutil, sys, tarfile, tempfile, zipfile
 
 import harness, system
-from harness import EXECUTABLE, REPOSITORY, Shell, run
-from run import expect, generic
+from harness import EXECUTABLE, REPOSITORY, RUNTIME, Shell, Workspace, run
+from run import expect, generic, scenario
 
 GLIBC, OLDEST_GLIBC, MUSL = "debian:12-slim", "almalinux:9", "alpine:3.22"
 WINDOWS = "mcr.microsoft.com/windows/nanoserver:ltsc2025"  # Its version must be that of the host.
@@ -98,6 +98,17 @@ def command_line_of_the_executable(tools):
 def contents(tools):
     with tarfile.open(tools.archive) as archive:
         expect(set(archive.getnames()), {EXECUTABLE, "LICENSE"}, "archive")
+        released = archive.extractfile(EXECUTABLE).read()
+    with zipfile.ZipFile(tools.feed / f"Notaro.Cli.{RUNTIME}.{harness.VERSION}.nupkg") as file:
+        folder = f"tools/any/{RUNTIME}/"
+        expect({e for e in file.namelist() if e.startswith("tools/")}, {folder + EXECUTABLE, folder + "DotnetToolSettings.xml"}, "the package of the tool for this platform")
+        expect(file.read(folder + EXECUTABLE) == released, True, "the tool is the same file as in the archive")
+    with zipfile.ZipFile(tools.feed / f"Notaro.Cli.{harness.VERSION}.nupkg") as file:
+        expect([e for e in file.namelist() if e.startswith("tools/")], ["tools/any/any/DotnetToolSettings.xml"], "the main package of the tool contains no executable")
+        named = set(re.findall(r'RuntimeIdentifier="([^"]+)" Id="Notaro\.Cli\.\1"', file.read("tools/any/any/DotnetToolSettings.xml").decode()))
+    expect(named, {"linux-x64", "linux-arm64", "win-x64", "osx-arm64"}, "platforms of the tool")
+    platforms = {a.name.removeprefix(f"notaro-{harness.VERSION}-").removesuffix(".tar.gz") for a in tools.feed.glob("notaro-*.tar.gz")}
+    expect({r for r in named if (tools.feed / f"Notaro.Cli.{r}.{harness.VERSION}.nupkg").exists()}, platforms, "one package of the tool for each executable")
     for package in ("Build", "VSTest", "MTP"):
         with zipfile.ZipFile(tools.feed / f"Notaro.{package}.{harness.VERSION}.nupkg") as file:
             entries, nuspec = file.namelist(), file.read(f"Notaro.{package}.nuspec").decode()
@@ -203,6 +214,48 @@ def installer_of_windows(tools):
                 expect(execute(w, shell, user_path)[1].strip(), rf"%USERPROFILE%\tools;C:\other;{local}\Programs\notaro", f"{shell}: PATH")
             finally:
                 execute(w, shell, set_path, NEW_PATH=before)
+
+
+@scenario("F03")
+def dotnet_tool(tools, sdk, platform):
+    """The .NET tool of a repository. Its evidence and arguments are those of the executable, also for 'dotnet test'."""
+    w = Workspace(tools, sdk, platform)
+    try:
+        # The home remembers where tools are, and .NET would add it to the PATH of the Windows user. Two installations at once in the shared folder of packages disturb each other.
+        w.env |= {"DOTNET_CLI_HOME": str(w.base / "home"), "DOTNET_ADD_GLOBAL_TOOLS_TO_PATH": "false"}
+        installing = {"NUGET_PACKAGES": str(w.base / "tool packages")}
+
+        def dotnet(*arguments, env=None):
+            return run(["dotnet", *arguments], w.root, w.env | (env or {}), timeout=240)
+
+        w.project("A").solution("All", "A")
+        for command in (["new", "tool-manifest"], ["tool", "install", "Notaro.Cli", "--version", harness.VERSION], ["tool", "restore"]):
+            r = dotnet(*command, env=installing)
+            expect(r.returncode, 0, " ".join(command), r.stdout + r.stderr)
+        w.commit()
+        r = dotnet("notaro", "--version")
+        expect((r.returncode, r.stdout.strip()), (0, harness.VERSION), "version", r.stdout + r.stderr)
+
+        odd = ["two words", "a&b", "a|b", "x^y", "%PATH%", 'q"q', "é", ""]
+        r = dotnet("notaro", "run", "--quiet", "--", sys.executable, "-c", "import sys; print(ascii(sys.argv[1:]))", *odd)
+        expect((r.returncode, ascii(odd) in r.stdout), (0, True), "arguments arrive unchanged", r.stdout + r.stderr)
+
+        command = w.test_command("All.slnx")
+        r = dotnet("notaro", "run", "--", *command)
+        expect((r.returncode, w.executed()), (0, {f"A@{w.framework}": 2}), "the tool runs the tests", r.stdout + r.stderr)
+        r = w.notaro("run", "--", *command)
+        expect((r.exit_code, r.executed, r.report["validation"]["execution"]), (0, {}, "reused"), "the executable reuses the evidence of the tool", r)
+        r = dotnet("notaro", "verify", "--", *command)
+        expect((r.returncode, w.executed()), (0, {}), "the tool verifies it", r.stdout + r.stderr)
+
+        # Documented: .NET gives a global tool a batch file on Windows, which changes some arguments, and a link elsewhere.
+        folder = w.base / "global"
+        r = dotnet("tool", "install", "Notaro.Cli", "--version", harness.VERSION, "--tool-path", folder, env=installing)
+        command = folder / ("notaro.cmd" if system.WINDOWS else "notaro")
+        expect((r.returncode, command.exists()), (0, True), "installed outside a repository", r.stdout + r.stderr)
+        expect(run([command, "--version"], w.root, w.env).stdout.strip(), harness.VERSION, "started outside a repository")
+    finally:
+        w.close()
 
 
 @generic("F03")

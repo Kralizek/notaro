@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# executable.sh VERSION FOLDER: builds the archive with the executable for the architecture of this machine. Needs clang.
+# executable.sh VERSION FOLDER: builds the archive with the executable for the system and architecture of this machine, and the
+# package of the .NET tool with the same file. Needs clang.
 # The executable is linked with the glibc of this machine, which decides the oldest distributions that it supports. That
 # requirement is documented, see docs/executable-size.md before building on another image.
 set -euo pipefail
@@ -18,7 +19,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 
 staging=$(mktemp -d)
 trap 'rm -rf "$staging"' EXIT
-MinVerVersionOverride=$version dotnet publish src/Notaro.Cli --configuration Release --runtime "$runtime" --output "$staging/publish"
+published=$staging/publish
+if [[ $runtime == win-* ]]; then published=$(cygpath --mixed "$published"); fi
+MinVerVersionOverride=$version dotnet pack src/Notaro.Cli --configuration Release --runtime "$runtime" -p:PublishDir="$published/" --output "$output"
 executable=notaro
 if [[ $runtime == win-* ]]; then executable=notaro.exe; fi
 install -m 755 "$staging/publish/$executable" "$staging/$executable"
