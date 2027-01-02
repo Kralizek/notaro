@@ -18,18 +18,15 @@ env:
   DOTNET_NOLOGO: 1
 
 jobs:
-  scenarios:
-    name: ${{ matrix.part.name }} (${{ matrix.os }})
+  # Separate from the jobs of the SDKs, because the comparisons below need only this one.
+  engine:
+    name: Engine and distribution (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
-        part:
-          - { name: Providers and stores, shard: engine }
-          - { name: SDK 10, shard: sdk10 }
-          - { name: SDK 11, shard: sdk11 }
     steps:
       - uses: actions/checkout@v6
         with:
@@ -50,11 +47,9 @@ jobs:
         with:
           python-version: '3.12'
       # There is no 'python3' on Windows.
-      - run: python regression/run.py --jobs 3 --tools "${{ runner.temp }}/handoff/tools" --output result.json --shard ${{ matrix.part.shard }}
-      - if: matrix.part.shard == 'engine'
-        run: python regression/handoff.py record "${{ runner.temp }}/handoff/evidence" --tools "${{ runner.temp }}/handoff/tools"
-      - if: matrix.part.shard == 'engine'
-        uses: actions/upload-artifact@v7
+      - run: python regression/run.py --jobs 3 --tools "${{ runner.temp }}/handoff/tools" --output result.json --shard engine
+      - run: python regression/handoff.py record "${{ runner.temp }}/handoff/evidence" --tools "${{ runner.temp }}/handoff/tools"
+      - uses: actions/upload-artifact@v7
         with:
           name: handoff ${{ matrix.os }}
           path: |
@@ -64,13 +59,48 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ${{ matrix.part.name }} ${{ matrix.os }}
+          name: engine ${{ matrix.os }}
+          path: result.json
+
+  sdk:
+    name: SDK ${{ matrix.sdk }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
+        sdk: [10, 11]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.405
+            11.0.101
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.10
+      - if: runner.os == 'Windows'
+        run: pip install pywinpty==3.0.2
+      - if: runner.os == 'macOS'
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python regression/run.py --jobs 3 --output result.json --shard sdk${{ matrix.sdk }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: SDK ${{ matrix.sdk }} ${{ matrix.os }}
           path: result.json
 
   # Evidence of each system, decided by the executables of all others.
   handoff:
     name: Evidence handoff to ${{ matrix.os }}
-    needs: scenarios
+    needs: engine
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -102,7 +132,7 @@ jobs:
 
   architectures:
     name: Compare fingerprints across systems
-    needs: scenarios
+    needs: engine
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -111,6 +141,6 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
-          pattern: Providers and stores *
+          pattern: engine *
           path: results
       - run: python3 regression/compare.py results/*/result.json
