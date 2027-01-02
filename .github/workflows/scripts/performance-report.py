@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Compare the manual performance measurements; fail for missing or incorrect results, not timings.
 
+performance-report.py FOLDER COMMIT COVERAGE [PLATFORM]    PLATFORM is a target, such as 'linux x64', or 'all', the default
+
 The measured revision may be older than the names of the scenarios. Its results and its list of required cases are translated.
 """
 
@@ -9,12 +11,14 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "regression"))
 import catalog
-from catalog import TARGETS
 
 MEASUREMENTS = set(catalog.of_kind("measurement"))
 
 
-def summarize(folder, commit, coverage):
+def summarize(folder, commit, coverage, platform="all"):
+    TARGETS = {t: label for t, label in catalog.TARGETS.items() if platform in ("all", t)}
+    if not TARGETS:
+        raise SystemExit(f"there is no platform '{platform}'")
     cases = {name: marks for name, marks in catalog.read_coverage(coverage.read_text(), former=True).items() if name.split()[0] in MEASUREMENTS}
     required = {target: set(catalog.applicable(cases, target.split()[0])) for target in TARGETS}
     results = {target: {} for target in TARGETS}
@@ -50,6 +54,8 @@ def summarize(folder, commit, coverage):
 
     print("# Notaro performance measurements\n")
     print(f"Commit: `{commit}`. All times in seconds; timings are informational, not release thresholds. These are isolated synthetic scenarios, not a forecast of savings.\n")
+    if platform != "all":
+        print(f"Only {TARGETS[platform]} was measured, on request.\n")
     print("| Platform | System | Version | SDKs |\n| --- | --- | --- | --- |")
     for target, label in TARGETS.items():
         env = environments.get(target, {})
@@ -84,4 +90,4 @@ def summarize(folder, commit, coverage):
 
 
 if __name__ == "__main__":
-    sys.exit(summarize(pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3])))
+    sys.exit(summarize(pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3]), *sys.argv[4:]))

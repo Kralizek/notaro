@@ -121,7 +121,8 @@ jobs:
     uses: ./.github/workflows/artifacts.yml
     with:
       version: ${{ needs.version.outputs.version }}
-      retention-days: 90
+      # A candidate expires after 14 days. Published files stay longer, for a comparison.
+      retention-days: ${{ inputs.dry_run && 14 || 90 }}
 
   acceptance:
     name: Accept
@@ -188,6 +189,7 @@ jobs:
           name: release-candidate
           path: candidate
           if-no-files-found: error
+          retention-days: ${{ inputs.dry_run && 14 || 90 }}
 
   # The same checks for a candidate of this run and of an earlier one. Nothing is published without them.
   candidate:

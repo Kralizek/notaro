@@ -64,7 +64,7 @@ If the job `Publish the validated files` fails, correct the cause and use **Re-r
 
 As in MinimalOpenAPI, a release is reported in its notes, which contain the changelog and the merged pull requests, and in the summary of the run. The workflow does not comment on issues or pull requests.
 
-`execution-overhead` and `store-performance` are independent performance measurements, not release gates. Use Actions → **Performance** to build and measure a selected source ref (branch, tag or commit) on all four supported runners. It produces raw JSON and a cross-platform report without publishing anything. The release report explicitly distinguishes these from functional acceptance; `real-repository-trial` remains a separate real-repository trial.
+`execution-overhead` and `store-performance` are independent performance measurements, not release gates. Use Actions → **Performance** to build and measure a selected source ref (branch, tag or commit) on all four supported runners. `platform` restricts it to one of them; compare such a run only with the same platform of another run. It produces raw JSON and a cross-platform report without publishing anything. The release report explicitly distinguishes these from functional acceptance; `real-repository-trial` remains a separate real-repository trial.
 
 The first stable release is `1.0.0` with every bump, because no earlier stable tag exists. Until then, the channel `alpha` gives `1.0.0-alpha.1`, `1.0.0-alpha.2` and so on. The changelog of these prereleases is the section `## Unreleased`.
 

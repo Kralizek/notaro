@@ -8,6 +8,11 @@ on:
         description: Branch, tag or SHA to measure (empty uses the dispatched revision)
         required: false
         type: string
+      platform:
+        description: Measure only this platform. Compare only runs of the same platform
+        default: all
+        type: choice
+        options: [all, linux x64, linux arm64, windows x64, macos arm64]
 
 permissions:
   contents: read
@@ -23,6 +28,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       sha: ${{ steps.revision.outputs.sha }}
+      runners: ${{ steps.runners.outputs.runners }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -30,6 +36,15 @@ jobs:
           persist-credentials: false
       - id: revision
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      # The runners belong to the workflow revision, even when measuring an older commit.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: runners
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        run: echo "runners=$(python3 regression/catalog.py runners "$PLATFORM")" >> "$GITHUB_OUTPUT"
 
   measurements:
     name: Measure on ${{ matrix.os }}
@@ -39,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
+        os: ${{ fromJSON(needs.resolve.outputs.runners) }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -94,9 +109,10 @@ jobs:
       - name: Summarize
         env:
           MEASURED_SHA: ${{ needs.resolve.outputs.sha }}
+          PLATFORM: ${{ inputs.platform }}
         run: |
           status=0
-          python3 .github/workflows/scripts/performance-report.py results "$MEASURED_SHA" measured-source/regression/coverage.txt > performance.md || status=$?
+          python3 .github/workflows/scripts/performance-report.py results "$MEASURED_SHA" measured-source/regression/coverage.txt "$PLATFORM" > performance.md || status=$?
           cat performance.md >> "$GITHUB_STEP_SUMMARY"
           exit $status
       - uses: actions/upload-artifact@v7

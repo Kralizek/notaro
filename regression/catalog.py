@@ -3,6 +3,7 @@
 Used by the harness and by the workflows.
 
 catalog.py matrix PROFILE    the jobs of a profile for the SDKs, as the matrix of a workflow
+catalog.py runners PLATFORM  the runners of 'all' platforms or of one, such as 'linux x64'
 """
 import json, pathlib, sys
 
@@ -113,5 +114,9 @@ def matrix(profile):
              "shards": " ".join(f"--shard {s}" for s in job)} for target, amounts in PROFILES["profiles"][profile]["sdk"].items() for amount, jobs in amounts.items() for job in jobs]
 
 
+def runners(platform):
+    return list(PROFILES["runners"].values()) if platform == "all" else [PROFILES["runners"][platform]]
+
+
 if __name__ == "__main__":
-    print(json.dumps(matrix(sys.argv[2])))
+    print(json.dumps({"matrix": matrix, "runners": runners}[sys.argv[1]](sys.argv[2])))

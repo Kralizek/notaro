@@ -74,7 +74,7 @@ class Report(unittest.TestCase):
 
 
 class PerformanceReport(unittest.TestCase):
-    def measure(self, change=lambda documents: None, coverage=root / "regression/coverage.txt"):
+    def measure(self, change=lambda documents: None, coverage=root / "regression/coverage.txt", platform=()):
         required = {s: cases(s, "measurement") for s, _ in TARGETS}
         documents = [{"format": catalog.RESULT_FORMAT, "environment": {"system": system, "architecture": a, "os": system, "commit": "c0", "version": "0.0.0-regression", "sdks": ["10.0.405", "11.0.101"], "modified": False},
                       "results": [{"scenario": i, "case": c, "sdk": None if s == "-" else s, "platform": None if p == "-" else p,
@@ -87,13 +87,22 @@ class PerformanceReport(unittest.TestCase):
                 path.parent.mkdir()
                 path.write_text(json.dumps(document))
             return subprocess.run([sys.executable, pathlib.Path(__file__).with_name("performance-report.py"),
-                                   folder, "c0", coverage], capture_output=True, text=True)
+                                   folder, "c0", coverage, *platform], capture_output=True, text=True)
 
     def test_comparison_includes_timings(self):
         r = self.measure()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("0.1 | 0.1 | 0.1 | 0.1", r.stdout)
         self.assertIn("store-performance large_store", r.stdout)
+
+    def test_one_platform_is_complete_without_the_others(self):
+        only = lambda documents: documents.__delitem__(slice(1, None))
+        target = " ".join(next(iter(TARGETS)))
+        r = self.measure(only, platform=[target])
+        self.assertEqual((r.returncode, "was measured, on request" in r.stdout), (0, True), r.stdout + r.stderr)
+        for platform in ["all"], ["linux riscv"]:
+            self.assertEqual(self.measure(only, platform=platform).returncode, 1)
+        self.assertIn("unexpected target", self.measure(platform=[target]).stdout)
 
     def test_missing_failed_or_wrong_revision_is_not_accepted(self):
         for change, message in (
