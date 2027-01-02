@@ -3,7 +3,7 @@
 
 run.py [--jobs N] [--sdk VERSION]... [--tools FOLDER] [--output FILE] [SCENARIO or DOMAIN]...
 run.py --list              names and titles of the scenarios by domain
-run.py --shard NAME        one functional or measurement shard: exactly the cases that coverage.txt requires of it
+run.py --shard NAME [--profile NAME]    exactly the cases that coverage.txt requires of a shard, or those that a profile requires here
 run.py --write-coverage    after adding, renaming or removing a case on purpose
 """
 import argparse, concurrent.futures, importlib, json, os, pathlib, platform, re, subprocess, sys, tempfile, time, traceback
@@ -14,15 +14,6 @@ from harness import PLATFORMS, SDKS, Tools, run
 SCENARIOS, EXCEPTIONS, MEASUREMENTS = [], {}, catalog.of_kind("measurement")
 COVERAGE = pathlib.Path(__file__).with_name("coverage.txt")
 KNOWN, DEFERRED = list(catalog.TITLES), catalog.of_kind("external")
-# What each job of a gate must run. Pull requests and releases run functional shards; the manual Performance workflow runs measurements.
-# The properties of a case decide, never the name of its scenario.
-SHARDS = {
-    "repository-tests": lambda c: catalog.is_repository_test(c[1].__name__),
-    "engine": lambda c: c[0] not in MEASUREMENTS and c[2] not in SDKS and not catalog.is_repository_test(c[1].__name__),
-    "sdk10": lambda c: c[0] not in MEASUREMENTS and c[2] == SDKS[0],
-    "sdk11": lambda c: c[0] not in MEASUREMENTS and c[2] == SDKS[1],
-    "measurements": lambda c: c[0] in MEASUREMENTS,
-}
 
 
 class Failure(AssertionError):
@@ -75,7 +66,7 @@ def describe(case):
     return " ".join([identity, function.__name__, sdk or "-", kind or "-", *(f"not-on:{name}" for name in sorted(EXCEPTIONS.get(function, {})))])
 
 
-def coverage_problems(registered, required, shards=SHARDS):
+def coverage_problems(registered, required, shards=catalog.SHARDS):
     """Why the registered cases are not what the reviewed list requires. A case that disappears must not look like a success."""
     names, missing = [describe(c) for c in registered], sorted(set(required))
     problems = [f"required, but not registered: {n}" for n in missing if n not in names]
@@ -84,9 +75,8 @@ def coverage_problems(registered, required, shards=SHARDS):
     covered = {n.split()[0] for n in required}
     problems += [f"no case for {i}" for i in KNOWN if i not in covered and i not in DEFERRED]
     for case in registered:
-        jobs = [name for name, selects in shards.items() if selects(case)]
-        if len(jobs) != 1:
-            problems.append(f"in {len(jobs)} shards instead of one: {describe(case)}")
+        if catalog.shard(describe(case)) not in shards:
+            problems.append(f"in no shard: {describe(case)}")
     return problems
 
 
@@ -124,7 +114,8 @@ def main():
     options.add_argument("--artifacts", help="test the sealed files in this folder, which package.sh or the workflows made from this commit")
     options.add_argument("--test-reports", help="use the reports that repository_tests.py wrote into this folder, instead of running the suites")
     options.add_argument("--output")
-    options.add_argument("--shard", action="append", choices=SHARDS, help="cannot be combined with another selection")
+    options.add_argument("--shard", action="append", choices=catalog.SHARDS, help="cannot be combined with another selection")
+    options.add_argument("--profile", choices=catalog.PROFILES["profiles"], help="only what this validation profile requires of this system")
     options.add_argument("--write-coverage", action="store_true")
     parser, options = options, options.parse_args()
     if options.list:
@@ -145,7 +136,10 @@ def main():
         return 1
 
     selected = [c for c in SCENARIOS if (not options.names or c[0] in options.names or catalog.DOMAIN[c[0]] in options.names) and (not options.sdk or c[2] not in SDKS or c[2] in options.sdk)
-                and (not options.case or re.search(options.case, c[1].__name__)) and (not options.shard or any(SHARDS[s](c) for s in options.shard))]
+                and (not options.case or re.search(options.case, c[1].__name__)) and (not options.shard or catalog.shard(describe(c)) in options.shard)]
+    if options.profile:
+        wanted = set(catalog.required(catalog.read_coverage(COVERAGE.read_text()), options.profile, f"{system.NAME} {system.ARCHITECTURE}"))
+        selected = [c for c in selected if " ".join(describe(c).split()[:4]) in wanted]
     for c in [c for c in selected if system.NAME in EXCEPTIONS[c[1]]]:
         selected.remove(c)
         print(f"NOT APPLICABLE {describe(c)}: {EXCEPTIONS[c[1]][system.NAME]}", flush=True)
@@ -186,7 +180,7 @@ def main():
     untested = [i for i in KNOWN if i not in {r["scenario"] for r in results}]
     print(f"Not tested here: {', '.join(untested) if len(untested) < 9 else f'{len(untested)} of {len(KNOWN)} scenarios, which the result file lists' if untested else 'none'}")
     if options.output:
-        pathlib.Path(options.output).write_text(json.dumps({"format": catalog.RESULT_FORMAT, "environment": environment, "shards": options.shard or [], "untested": untested, "results": results}, indent=1))
+        pathlib.Path(options.output).write_text(json.dumps({"format": catalog.RESULT_FORMAT, "environment": environment, "profile": options.profile, "shards": options.shard or [], "untested": untested, "results": results}, indent=1))
     if not options.tools:
         system.remove(folder)
     missing = unfinished(selected, results)

@@ -25,7 +25,7 @@ All critical correctness and operational cases must pass on the supported matrix
 
 ## Traceability and release gate
 
-The release and PR gates require the applicable functional scenarios, which are all of them except the domains `performance` and `trial`. `execution-overhead` and `store-performance` remain required performance scenarios in the harness, executed independently through the manual Performance workflow. They assert correctness and report measurements, but neither a measurement run nor a timing threshold is a release gate. `real-repository-trial` remains a separate controlled real-repository trial.
+The release requires the applicable functional scenarios on every supported platform, which are all of them except the domains `performance` and `trial`. `execution-overhead` and `store-performance` remain required performance scenarios in the harness, executed independently through the manual Performance workflow. Pull requests may run a reduced [profile](development.md#what-ci-runs), which is never acceptance of a release. They assert correctness and report measurements, but neither a measurement run nor a timing threshold is a release gate. `real-repository-trial` remains a separate controlled real-repository trial.
 
 Before acceptance, create version-controlled OpenCLI/JSON/protobuf schemas, canonical vectors, explicit integration IDs/build observation contract and provider input-entry encoding/option documentation, compile and cross-language interoperate. Validate full applicable checks at exact milestone SHA. Record failures or intentionally deferred support; don't silently change requirements. No product implementation/merge or certification is authorized by this document.
 

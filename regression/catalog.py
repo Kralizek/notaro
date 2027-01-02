@@ -1,5 +1,10 @@
-"""The names of the acceptance scenarios, and how results and the required cases refer to them. Used by the harness and by the workflows."""
-import json, pathlib
+#!/usr/bin/env python3
+"""The names of the acceptance scenarios, which of their cases a validation profile requires, and how results refer to them.
+Used by the harness and by the workflows.
+
+catalog.py matrix PROFILE    the jobs of a profile for the SDKs, as the matrix of a workflow
+"""
+import json, pathlib, sys
 
 FOLDER = pathlib.Path(__file__).resolve().parent
 DOMAINS = json.loads((FOLDER / "scenarios.json").read_text(encoding="utf-8"))
@@ -13,6 +18,8 @@ RESULT_FORMAT = 2
 TARGETS = {"linux x64": "Linux x64", "linux arm64": "Linux arm64", "windows x64": "Windows x64", "macos arm64": "macOS arm64"}
 
 
+PROFILES = json.loads((FOLDER / "profiles.json").read_text(encoding="utf-8"))
+SHARDS = ("repository-tests", "engine", "sdk10-vstest", "sdk10-mtp", "sdk11-vstest", "sdk11-mtp", "measurements")
 # Cases that stand for named tests of this repository. They test its source, and no files of a release.
 REPOSITORY_TESTS = "demonstrated_by_named_tests"
 
@@ -74,3 +81,37 @@ def explain(name):
     scenario, case, sdk, platform = name.split()[:4]
     where = [f".NET SDK {sdk}" if not sdk.startswith("net") else sdk] * (sdk != "-") + [{"vstest": "VSTest", "mtp": "MTP"}.get(platform, platform)] * (platform != "-")
     return f"{scenario} / {case}" + (f" ({', '.join(where)})" if where else "") + f": {TITLES[scenario]}"
+
+
+def shard(name):
+    """The only shard that a case belongs to. Its properties decide, never the name of its scenario."""
+    scenario, case, sdk, platform = name.split()[:4]
+    if KIND[scenario] == "measurement":
+        return "measurements"
+    if is_repository_test(case):
+        return "repository-tests"
+    return "engine" if platform == "-" else f"sdk{sdk.split('.')[0]}-{platform}"
+
+
+def coverage_of(profile, target):
+    """How much of each functional shard a profile requires of a target: full, smoke, distribution or none."""
+    chosen = PROFILES["profiles"][profile]
+    sdks = {s: amount for amount, jobs in chosen["sdk"][target].items() for job in jobs for s in job}
+    return {"repository-tests": chosen["repository-tests"], "engine": chosen["engine"]} | {s: sdks.get(s, "none") for s in SHARDS if s.startswith("sdk")}
+
+
+def required(cases, profile, target):
+    """Names of the functional cases that a profile requires of a target."""
+    amounts = coverage_of(profile, target)
+    included = {"full": lambda n: True, "smoke": lambda n: n.split()[1] in PROFILES["smoke"], "distribution": lambda n: DOMAIN[n.split()[0]] == "distribution", "none": lambda n: False}
+    return [n for n in applicable(cases, target.split()[0]) if shard(n) != "measurements" and included[amounts[shard(n)]](n)]
+
+
+def matrix(profile):
+    """One job for each group of shards, so that short ones share the preparation of a machine and long ones do not wait for each other."""
+    return [{"os": PROFILES["runners"][target], "name": " and ".join(sorted({f"SDK {s[3:5]}" for s in job})) + (f" {job[0][6:].replace('vstest', 'VSTest').replace('mtp', 'MTP')}" if len(job) == 1 else "") + (", smoke" if amount == "smoke" else ""),
+             "shards": " ".join(f"--shard {s}" for s in job)} for target, amounts in PROFILES["profiles"][profile]["sdk"].items() for amount, jobs in amounts.items() for job in jobs]
+
+
+if __name__ == "__main__":
+    print(json.dumps(matrix(sys.argv[2])))

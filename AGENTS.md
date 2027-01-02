@@ -146,7 +146,8 @@ an approving review or a finished stack is not authorization.
 ## CI observation and recovery
 
 Observe CI at coherent milestones, not on every commit. Record the PR head SHA. Work out from
-event, branch and path filters and required checks which checks apply. Do not wait for unrelated
+event, branch, path filters and [the plan of CI](docs/development.md#what-ci-runs) which checks apply. `Validation result`
+summarizes those of CI. Do not wait for unrelated
 checks, and never count a missing required check as a success.
 
 1. **Discover** the expected checks: up to 6 queries in total, the first immediately and the

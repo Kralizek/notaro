@@ -30,7 +30,7 @@ class Coverage(unittest.TestCase):
         self.assertEqual(problems, ["no case for store-state-model"])
 
     def test_every_case_belongs_to_one_shard(self):
-        self.assertTrue(run.coverage_problems(run.SCENARIOS, REQUIRED, {k: v for k, v in run.SHARDS.items() if k != "sdk11"}))
+        self.assertTrue(run.coverage_problems(run.SCENARIOS, REQUIRED, [s for s in catalog.SHARDS if s != "sdk11-mtp"]))
 
     def test_a_case_without_a_passing_result_is_unfinished(self):
         some = run.SCENARIOS[:3]
@@ -68,6 +68,42 @@ class Names(unittest.TestCase):
                 catalog.read_result(json.dumps(document), former=True)
         with self.assertRaises(catalog.UnknownNames):
             catalog.read_coverage("F04 cost_and_savings - -")
+
+
+class Profiles(unittest.TestCase):
+    CASES = catalog.read_coverage(run.COVERAGE.read_text())
+
+    def test_the_comprehensive_profile_requires_every_functional_case(self):
+        for target in catalog.TARGETS:
+            every = [n for n in catalog.applicable(self.CASES, target.split()[0]) if catalog.KIND[n.split()[0]] == "functional"]
+            self.assertEqual(catalog.required(self.CASES, "comprehensive", target), every)
+            self.assertGreater(len(every), 230)
+
+    def test_every_shard_of_a_profile_has_one_job_on_every_system(self):
+        for name, profile in catalog.PROFILES["profiles"].items():
+            self.assertEqual(list(profile["sdk"]), list(catalog.TARGETS))
+            for target, amounts in profile["sdk"].items():
+                shards = sorted(s for jobs in amounts.values() for job in jobs for s in job)
+                self.assertEqual(shards, [] if name == "installation" else sorted(s for s in catalog.SHARDS if s.startswith("sdk")), f"{name}, {target}")
+        self.assertEqual(list(catalog.PROFILES["runners"]), list(catalog.TARGETS))
+
+    def test_pull_requests_have_the_agreed_coverage(self):
+        amounts = {t: [catalog.coverage_of("pull-request", t)[s] for s in ("repository-tests", "engine", "sdk10-vstest", "sdk10-mtp", "sdk11-vstest", "sdk11-mtp")] for t in catalog.TARGETS}
+        full, smoke = ["full"] * 2, ["smoke"] * 2
+        self.assertEqual(amounts, {"linux x64": full * 3, "linux arm64": full + smoke * 2, "windows x64": full + smoke + full, "macos arm64": full + smoke * 2})
+
+    def test_smoke_coverage_exists_for_every_sdk_and_platform(self):
+        for s in (s for s in catalog.SHARDS if s.startswith("sdk")):
+            cases = {n.split()[1] for n in catalog.required(self.CASES, "pull-request", "macos arm64") if catalog.shard(n) == s}
+            self.assertLessEqual({"dotnet_tool", "cold_warm_mixed_and_forced", "a_verified_composition_replaces_its_command", "interrupted"}, cases, s)
+        known = {n.split()[1] for n in self.CASES if catalog.shard(n).startswith("sdk")}
+        self.assertLessEqual(set(catalog.PROFILES["smoke"]), known, "a smoke case was renamed or removed")
+
+    def test_a_reduced_profile_never_requires_what_the_comprehensive_one_does_not(self):
+        for target in catalog.TARGETS:
+            sizes = [set(catalog.required(self.CASES, p, target)) for p in ("installation", "pull-request", "comprehensive")]
+            self.assertTrue(sizes[0] < sizes[1] <= sizes[2], target)
+            self.assertEqual(sizes[1] == sizes[2], target == "linux x64")
 
 
 class Packages(unittest.TestCase):

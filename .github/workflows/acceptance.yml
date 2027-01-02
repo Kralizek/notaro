@@ -4,6 +4,15 @@ name: Acceptance
 # CI and Release use this workflow, so both accept files in the same way.
 on:
   workflow_call:
+    inputs:
+      profile:
+        description: A validation profile of regression/profiles.json. Only 'comprehensive' is enough for a release.
+        required: true
+        type: string
+      sdk-jobs:
+        description: The jobs for the SDKs, from 'regression/catalog.py matrix PROFILE'. The report fails if one is missing.
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -32,14 +41,16 @@ jobs:
           name: release
           path: artifacts
       # There is no 'python3' on Windows.
-      - run: python regression/run.py --artifacts artifacts --jobs 3 --output result.json --shard engine
+      - run: python regression/run.py --artifacts artifacts --jobs 3 --output result.json --shard engine --profile ${{ inputs.profile }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: result engine ${{ matrix.os }}
           path: result.json
-      - run: python regression/handoff.py record "${{ runner.temp }}/evidence" --artifacts artifacts
-      - uses: actions/upload-artifact@v7
+      - if: inputs.profile != 'installation'
+        run: python regression/handoff.py record "${{ runner.temp }}/evidence" --artifacts artifacts
+      - if: inputs.profile != 'installation'
+        uses: actions/upload-artifact@v7
         with:
           name: evidence ${{ matrix.os }}
           path: ${{ runner.temp }}/evidence
@@ -47,14 +58,14 @@ jobs:
           retention-days: 7
 
   sdk:
-    name: SDK ${{ matrix.sdk }} (${{ matrix.os }})
+    name: ${{ matrix.name }} (${{ matrix.os }})
+    if: inputs.sdk-jobs != '[]'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
-        sdk: [10, 11]
+        include: ${{ fromJSON(inputs.sdk-jobs) }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -66,16 +77,17 @@ jobs:
         with:
           name: release
           path: artifacts
-      - run: python regression/run.py --artifacts artifacts --jobs 3 --output result.json --shard sdk${{ matrix.sdk }}
+      - run: python regression/run.py --artifacts artifacts --jobs 3 --output result.json --profile ${{ inputs.profile }} ${{ matrix.shards }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: result sdk${{ matrix.sdk }} ${{ matrix.os }}
+          name: result ${{ matrix.name }} ${{ matrix.os }}
           path: result.json
 
-  # Evidence of each system, decided by the executables of all others.
+  # Evidence of each system, decided by the executables of all others. It waits only for the jobs that record it.
   handoff:
     name: Evidence handoff to ${{ matrix.os }}
+    if: inputs.profile != 'installation'
     needs: engine
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -100,18 +112,11 @@ jobs:
           path: evidence
       - shell: bash
         run: python regression/handoff.py accept evidence/* --artifacts artifacts
-
-  compare:
-    name: Compare fingerprints across systems
-    needs: engine
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v7
+      # One system is enough to compare what all of them observed.
+      - if: runner.os == 'Linux' && runner.arch == 'X64'
+        uses: actions/download-artifact@v7
         with:
           pattern: result engine *
           path: results
-      - run: python3 regression/compare.py results/*/result.json
+      - if: runner.os == 'Linux' && runner.arch == 'X64'
+        run: python regression/compare.py results/*/result.json

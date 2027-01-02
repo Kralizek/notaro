@@ -94,6 +94,36 @@ the workspace trust test and the Claude Code CLI check. The GitHub Actions Devco
 workflow runs the smoke test without personal credentials. The host-forwarding bridge and
 Claude OAuth login still need an interactive laptop check.
 
+## What CI runs
+
+The workflow CI always starts. `.github/workflows/scripts/plan.py` decides from the changed paths what a change needs, and combines the needs of all its areas:
+
+| Area | Source checks | Repository tests | Acceptance |
+| --- | --- | --- | --- |
+| Documents, skill, devcontainer, the workflows Performance, Devcontainer, Copilot setup and Feature | | | |
+| `features/`, `actions/` | | | `installation` |
+| `tests/` | yes | yes | |
+| `src/`, `protocols/` | yes | yes | `pull-request` |
+| `regression/`, all other workflows and their scripts, shared configuration, **everything unknown or uncertain** | yes | yes | `comprehensive` |
+
+Checks that take seconds, such as the links in documents and the tests of the scripts, run for every change. The plan of the base branch decides, so a change of the plan cannot exempt itself.
+
+The acceptance profiles are in [`regression/profiles.json`](../regression/profiles.json):
+
+| `pull-request` | Repository tests, engine | SDK 10 | SDK 11 | Evidence handoff |
+| --- | --- | --- | --- | --- |
+| Linux x64 | full | full | full | yes |
+| Linux arm64 | full | smoke | smoke | yes |
+| Windows x64 | full | smoke | full | yes |
+| macOS arm64 | full | smoke | smoke | yes |
+
+- `comprehensive` is every functional case on every system that it applies to. Every release needs it, also a prerelease. For a pull request, add the label `comprehensive-acceptance` before a push, or start CI on its branch by hand, which uses this profile by default. Do that if a change could behave differently between systems. The label is read when a run starts; adding it alone starts nothing.
+- `profiles.json` lists the smoke cases with the reason for each.
+- `installation` is the released files and their installers.
+- A report of a reduced profile says so, and the release refuses it.
+
+The job `Validation result` always runs. It fails if a planned job did not succeed, if a job was skipped without a plan, or if a case that the profile requires has no passing result. It is the only check that a branch protection needs to require.
+
 ## Coding agents
 
 [AGENTS.md](../AGENTS.md) is the canonical guidance for agents that develop Notaro.

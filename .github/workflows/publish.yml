@@ -43,6 +43,7 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
       release-notes-start-tag: ${{ steps.version.outputs['release-notes-start-tag'] }}
       notes-artifact-id: ${{ steps.notes.outputs.artifact-id }}
+      sdk-jobs: ${{ steps.matrix.outputs.sdk-jobs }}
     steps:
       - name: Require the default branch
         if: github.ref != 'refs/heads/master'
@@ -77,6 +78,8 @@ jobs:
         run: |
           mkdir notes
           if [[ -n $NOTES ]]; then cp "$NOTES" notes/release-notes.md; else touch notes/release-notes.md; fi
+      - id: matrix
+        run: echo "sdk-jobs=$(python3 regression/catalog.py matrix comprehensive)" >> "$GITHUB_OUTPUT"
       - id: notes
         uses: actions/upload-artifact@v7
         with:
@@ -116,8 +119,11 @@ jobs:
 
   acceptance:
     name: Accept
-    needs: artifacts
+    needs: [version, artifacts]
     uses: ./.github/workflows/acceptance.yml
+    with:
+      profile: comprehensive
+      sdk-jobs: ${{ needs.version.outputs.sdk-jobs }}
 
   report:
     name: Report the acceptance results
@@ -152,7 +158,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           status=0
-          python3 .github/workflows/scripts/release-report.py results "$GITHUB_SHA" "$CHECKSUMS_SHA256" > acceptance.md || status=$?
+          python3 .github/workflows/scripts/acceptance-report.py results "$GITHUB_SHA" "$CHECKSUMS_SHA256" comprehensive > acceptance.md || status=$?
           {
             echo "# Notaro $VERSION"
             if [[ $DRY_RUN == true ]]; then echo "Dry run on channel \`$CHANNEL\`: nothing is published."; else echo "Channel \`$CHANNEL\`."; fi
