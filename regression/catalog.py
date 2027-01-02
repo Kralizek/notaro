@@ -3,9 +3,10 @@
 Used by the harness and by the workflows.
 
 catalog.py matrix PROFILE    the jobs of a profile for the SDKs, as the matrix of a workflow
+catalog.py reduced COMMIT     fails if coverage.txt requires less than in that commit, unless retired-cases.json gives the reason
 catalog.py runners PLATFORM  the runners of 'all' platforms or of one, such as 'linux x64'
 """
-import json, pathlib, sys
+import json, pathlib, subprocess, sys
 
 FOLDER = pathlib.Path(__file__).resolve().parent
 DOMAINS = json.loads((FOLDER / "scenarios.json").read_text(encoding="utf-8"))
@@ -118,5 +119,21 @@ def runners(platform):
     return list(PROFILES["runners"].values()) if platform == "all" else [PROFILES["runners"][platform]]
 
 
+def reductions(before, after, retired):
+    """Cases that a system had to pass before and no longer has to, without a reason. A new name of a case is a reason too."""
+    systems = ("linux", "windows", "macos")
+    required = lambda coverage: {(system, case) for system in systems for case in applicable(coverage, system)}
+    return [f"{case} on {system}" for system, case in sorted(required(before) - required(after)) if not retired.get(case, "").strip()]
+
+
+def reduced(commit):
+    """Coverage may shrink on purpose, but never unnoticed."""
+    before = subprocess.run(["git", "show", f"{commit}:regression/coverage.txt"], cwd=FOLDER, capture_output=True, text=True, check=True).stdout
+    found = reductions(read_coverage(before, former=True), read_coverage((FOLDER / "coverage.txt").read_text()), json.loads((FOLDER / "retired-cases.json").read_text()))
+    if found:
+        sys.exit(f"Required in {commit}, but not any more. If that is intended, give the reason in retired-cases.json:\n  " + "\n  ".join(found))
+    return "every case that was required before still is, or has a documented reason"
+
+
 if __name__ == "__main__":
-    print(json.dumps({"matrix": matrix, "runners": runners}[sys.argv[1]](sys.argv[2])))
+    print(json.dumps({"matrix": matrix, "runners": runners, "reduced": reduced}[sys.argv[1]](sys.argv[2])))

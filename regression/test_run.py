@@ -99,6 +99,18 @@ class Profiles(unittest.TestCase):
         known = {n.split()[1] for n in self.CASES if catalog.shard(n).startswith("sdk")}
         self.assertLessEqual(set(catalog.PROFILES["smoke"]), known, "a smoke case was renamed or removed")
 
+    def test_smoke_coverage_does_not_shrink_unnoticed(self):
+        self.assertEqual(set(catalog.PROFILES["smoke"]), {"dotnet_tool", "cold_warm_mixed_and_forced", "a_verified_composition_replaces_its_command", "solution_source_edited_right_after_it_was_compiled", "variables_in_the_msbuild_server",
+                                                          "reuse_is_visible_and_no_warning", "zero_test_exit_code_only_with_a_safe_plan", "incompatible_or_missing_coordinator", "interrupted"})
+
+    def test_less_coverage_than_before_needs_a_reason(self):
+        before = catalog.read_coverage("trust-boundary a - -\ntrust-boundary b - -\n".replace("trust-boundary", "cooperative-trust"))
+        self.assertEqual(catalog.reductions(before, before, {}), [])
+        fewer = catalog.read_coverage("cooperative-trust a - - not-on:windows\n")
+        self.assertEqual(catalog.reductions(before, fewer, {}), ["cooperative-trust b - - on linux", "cooperative-trust b - - on macos", "cooperative-trust a - - on windows", "cooperative-trust b - - on windows"])
+        self.assertEqual(catalog.reductions(before, fewer, {"cooperative-trust b - -": "it is part of a", "cooperative-trust a - -": " "}), ["cooperative-trust a - - on windows"])
+        self.assertEqual(catalog.reductions(fewer, before, {}), [])
+
     def test_a_reduced_profile_never_requires_what_the_comprehensive_one_does_not(self):
         for target in catalog.TARGETS:
             sizes = [set(catalog.required(self.CASES, p, target)) for p in ("installation", "pull-request", "comprehensive")]
