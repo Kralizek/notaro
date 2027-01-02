@@ -190,6 +190,7 @@ def filesystem_input_selects_in_three_steps(tools):
             w.write(path, "x")
             expect(fingerprint(w) == before, False, f"{path} counts")
 
+        w.git("config", "maintenance.auto", "false")  # It runs in the background after a commit, and its lock would count.
         filesystem(w, includeGitMetadata=True, ignore=["!/.git/notaro/", "!/.git/refs/notaro/"])
         runs = [w.notaro("run") for _ in range(2)]
         expect([(r.exit_code, r.executed) for r in runs], [(0, 1), (0, 0)], "the evidence itself never counts", runs[1])

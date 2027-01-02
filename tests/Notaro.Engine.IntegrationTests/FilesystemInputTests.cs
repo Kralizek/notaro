@@ -149,6 +149,23 @@ public sealed class FilesystemInputTests : IDisposable
     }
 
     [Test]
+    public async Task A_git_directory_is_found_in_another_unicode_spelling()
+    {
+        string root = Repository();
+        Git(root, "init", "-q", "--separate-git-dir", Path.Combine(root, "e\u0301"));
+        if (!Directory.Exists(Path.Combine(root, "\u00e9")))
+        {
+            Assert.Ignore("These are two names on this volume.");
+        }
+
+        string before = await Fingerprint(root);
+        Write(root, ".git", "gitdir: \u00e9\n");
+        Assert.That(await Fingerprint(root), Is.EqualTo(before));
+        Git(root, "commit", "-q", "--allow-empty", "-m", "empty");
+        Assert.That(await Fingerprint(root), Is.EqualTo(before));
+    }
+
+    [Test]
     public async Task A_pointer_to_something_else_hides_nothing()
     {
         string root = Directory.CreateDirectory(_sandbox.Path("plain")).FullName;

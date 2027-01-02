@@ -69,7 +69,7 @@ Three steps decide about every path below the workspace root, in this order. A l
 2. **Git metadata** counts only with `includeGitMetadata: true`. It is every entry named `.git`, whether folder, file or link (also `.GIT` where the file system finds it under that name), and the Git directory of the workspace's repository if that is elsewhere below the root, for example after `git init --separate-git-dir`. A pointer that does not lead to a Git directory hides nothing but itself. A bare repository that is not the one of the workspace is ordinary content.
 3. **`ignore`** has the rules of a `.gitignore` file in the workspace root. `.gitignore` files themselves are not read: they are ordinary files.
 
-With `includeGitMetadata: true`, only what is below the root counts. The `.git` file of a linked worktree or submodule is hashed as the file that it is, and not followed. Most Git operations then change the fingerprint, and so can `notaro refresh` and `notaro publish`, which create shared objects and refs. Two clones are normally not equal.
+With `includeGitMetadata: true`, only what is below the root counts. The `.git` file of a linked worktree or submodule is hashed as the file that it is, and not followed. Most Git operations then change the fingerprint, and so can `notaro refresh` and `notaro publish`, which create shared objects and refs, and the maintenance that Git starts in the background after a commit or fetch. Two clones are normally not equal.
 
 Selection is not part of the contribution, only its result is. The same selected entries give the same fingerprint, however they were selected.
 
