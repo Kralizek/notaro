@@ -25,6 +25,10 @@ class Timings(unittest.TestCase):
         self.assertEqual(found["totals"], {"jobs": 2, "runnerSeconds": 120, "wallSeconds": 160, "longestWaitingSeconds": 30})
         self.assertEqual((found["jobs"][0]["steps"][0]["seconds"], found["attempt"]), (60, 2))
 
+    def test_a_job_that_was_cancelled_while_waiting_took_no_time(self):
+        found = self.describe([job("a", 0, 5, 65), job("b", 0, None, 70, "cancelled")])
+        self.assertEqual(found["totals"], {"jobs": 2, "runnerSeconds": 60, "wallSeconds": 70, "longestWaitingSeconds": 5})
+
     def test_cases_keep_how_they_were_observed(self):
         case = {"scenario": "s", "case": "c", "sdk": None, "platform": None, "passed": True, "observed": "reports", "startedAfter": 1.0, "seconds": 2.0, "facts": {"large": "x"}}
         (job_,) = self.describe([], [("result engine", {"environment": {"commit": "c"}, "timing": {"parallelCases": 3}, "profile": "comprehensive", "shards": ["engine"], "results": [case]})])["acceptance"]

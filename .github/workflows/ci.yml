@@ -63,6 +63,7 @@ jobs:
         if: github.event_name == 'push' && steps.plan.outputs.tests == 'true'
         env:
           BASE: ${{ github.event.before }}
+          BEFORE: ${{ github.event.before }}
           GH_TOKEN: ${{ github.token }}
           SOURCE: ${{ steps.plan.outputs.source }}
           TESTS: ${{ steps.plan.outputs.tests }}

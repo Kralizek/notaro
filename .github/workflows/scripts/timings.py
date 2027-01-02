@@ -26,11 +26,12 @@ def describe(run, jobs, results, plan):
              "steps": [{"name": s["name"], "conclusion": s["conclusion"], "seconds": seconds(s.get("started_at"), s.get("completed_at"))} for s in j.get("steps") or []]}
             for j in jobs if j["status"] == "completed" and j["conclusion"] != "skipped"]
     return {"format": 1, "run": run["id"], "attempt": run["run_attempt"], "workflow": run["path"], "event": run["event"], "branch": run["head_branch"], "commit": run["head_sha"], "tested": os.environ.get("GITHUB_SHA"), "plan": plan,
+            "candidate": os.environ.get("CANDIDATE") or None,  # The run that the acceptance below comes from, if it is not this one.
             "jobs": done, "acceptance": [{"job": name, **{k: d.get(k) for k in ("profile", "shards", "timing")}, "environment": d["environment"],
                                          "cases": [{k: r.get(k) for k in ("scenario", "case", "sdk", "platform", "passed", "observed", "startedAfter", "seconds")} for r in d["results"]]} for name, d in results],
-            "totals": {"jobs": len(done), "runnerSeconds": round(sum(j["seconds"] for j in done), 1),
+            "totals": {"jobs": len(done), "runnerSeconds": round(sum(j["seconds"] or 0 for j in done), 1),
                        "wallSeconds": seconds(min(j["createdAt"] for j in done), max(j["completedAt"] for j in done)) if done else None,
-                       "longestWaitingSeconds": max((j["waitingSeconds"] for j in done), default=None)}}
+                       "longestWaitingSeconds": max((j["waitingSeconds"] for j in done if j["waitingSeconds"] is not None), default=None)}}
 
 
 def main():

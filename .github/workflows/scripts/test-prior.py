@@ -26,6 +26,7 @@ class Api:
         self.pulls = [{"number": 5, "merged_at": "2027-01-09T00:00:00Z", "merge_commit_sha": "pushed", "head": {"sha": "head", "repo": {"full_name": "o/r"}}}]
         self.runs = [{"id": 1, "path": ".github/workflows/ci.yml", "head_sha": "head", "event": "pull_request", "conclusion": "success", "updated_at": "2027-01-08T00:00:00Z", "html_url": "https://run/1"}]
         self.artifacts = [{"id": 2, "name": "validated-tree", "expired": False}]
+        self.changed = ["src/A.cs", "docs/a.md"]
         self.record = prior.record("tree", "merge", ORDINARY)
 
     def json(self, path):
@@ -42,7 +43,7 @@ class Prior(unittest.TestCase):
     def find(self, change=lambda api: None, needed=ORDINARY):
         api = Api()
         change(api)
-        return prior.find(api, "o/r", "pushed", "tree", needed, NOW)
+        return prior.find(api, "o/r", "pushed", "tree", needed, NOW, api.changed)
 
     def test_the_same_tree_counts(self):
         run, reason = self.find()
@@ -53,6 +54,9 @@ class Prior(unittest.TestCase):
         for change, text in (
             (lambda a: a.record.update(tree="other"), "validated the tree other"),  # The base changed in between.
             (lambda a: a.record.update(format=2), "validated the tree"),
+            (lambda a: a.changed.append(".github/workflows/scripts/gate.py"), "the validation itself: .github/workflows/scripts/gate.py"),
+            (lambda a: a.changed.append("regression/run.py"), "the validation itself"),
+            (lambda a: a.changed.clear(), "the change is unknown"),
             (lambda a: a.pulls.clear(), "0 merged"),
             (lambda a: a.pulls[0].update(merged_at=None), "0 merged"),
             (lambda a: a.pulls[0].update(merge_commit_sha="another"), "0 merged"),

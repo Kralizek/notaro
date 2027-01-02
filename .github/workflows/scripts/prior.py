@@ -6,6 +6,9 @@ that it checked out, which is the merge of the pull request with its base. If th
 every file is the same: source, tests, workflows, scripts, versions of dependencies and of the SDK. What a tree does not contain,
 such as the images of the runners, changes with time, so the record also must not be old.
 
+A pull request runs its own version of the workflows and of the harness. If it changes them, its record only shows that the changed
+version was content with itself, so it does not count. Then the validation of the base is the one that wrote the record.
+
 Whatever is missing, different or unreadable means no: then the plan stays as it is.
 """
 import datetime
@@ -20,6 +23,7 @@ import zipfile
 WORKFLOW = ".github/workflows/ci.yml"
 ARTIFACT, FILE = "validated-tree", "validation.json"
 MAXIMUM_AGE = datetime.timedelta(days=7)
+VALIDATION = (".github/", "regression/")
 ACCEPTANCE = ("none", "installation", "pull-request", "comprehensive")
 
 
@@ -32,8 +36,11 @@ def covers(done, needed):
     return all(done[k] == "true" or needed[k] != "true" for k in ("source", "tests")) and ACCEPTANCE.index(done["acceptance"]) >= ACCEPTANCE.index(needed["acceptance"])
 
 
-def find(api, repository, commit, tree, needed, now):
+def find(api, repository, commit, tree, needed, now, changed):
     """The run that validated this tree, and otherwise None, with the reason."""
+    own = sorted(p for p in changed if p.startswith(VALIDATION))
+    if own or not changed:
+        return None, f"the change affects the validation itself: {', '.join(own[:3])}" if own else "the change is unknown"
     merged = [p for p in api.json(f"repos/{repository}/commits/{commit}/pulls") if p.get("merged_at") and p["merge_commit_sha"] == commit]
     if len(merged) != 1:
         return None, f"{len(merged)} merged pull requests belong to {commit}"
@@ -87,7 +94,8 @@ def main():
             json.dump(record(tree, commit, plan), output)
         return
     try:
-        run, reason = find(GitHub(os.environ["GH_TOKEN"]), os.environ["GITHUB_REPOSITORY"], commit, tree, plan, datetime.datetime.now(datetime.timezone.utc))
+        changed = git("diff", "--name-only", "--no-renames", os.environ["BEFORE"], "HEAD").splitlines()
+        run, reason = find(GitHub(os.environ["GH_TOKEN"]), os.environ["GITHUB_REPOSITORY"], commit, tree, plan, datetime.datetime.now(datetime.timezone.utc), changed)
     except Exception as e:  # Any surprise means that nothing is proven.
         run, reason = None, f"it cannot be determined: {e!r}"
     print(f"Validated before: {'yes' if run else 'no'}, {reason}")

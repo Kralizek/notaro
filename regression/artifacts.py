@@ -9,6 +9,7 @@ artifacts.py verify FOLDER [--commit SHA] [--checksums SHA256] [--complete]
 import argparse, hashlib, json, pathlib, platform, subprocess, sys
 
 REPOSITORY = pathlib.Path(__file__).resolve().parent.parent
+SOURCES = ("src", "tests", "protocols", "regression", ".github")
 RUNTIMES = ("linux-x64", "linux-arm64", "win-x64", "osx-arm64")
 SUMS, PROVENANCE, PART = "SHA256SUMS", "provenance.json", ".part.json"
 
@@ -23,7 +24,9 @@ def digest(path):
 
 def source():
     git = lambda *a: subprocess.run(["git", *a], cwd=REPOSITORY, capture_output=True, text=True, check=True).stdout.strip()
-    return {"commit": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"), "modified": bool(git("status", "--porcelain", "--untracked-files=no"))}
+    # A build picks up new files in these folders. Elsewhere they are results, such as the files of this build.
+    changes = git("status", "--porcelain", "--untracked-files=no") or git("status", "--porcelain", "--untracked-files=all", "--", *SOURCES)
+    return {"commit": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"), "modified": bool(changes)}
 
 
 def packages_of(version):
