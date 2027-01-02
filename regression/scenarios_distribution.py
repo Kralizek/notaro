@@ -1,4 +1,4 @@
-"""F02, F03: the files of a release on machines that have never seen .NET or Notaro."""
+"""Domain distribution: the files of a release on machines that have never seen .NET or Notaro."""
 import json, os, pathlib, re, shutil, sys, tarfile, tempfile, zipfile
 
 import harness, system
@@ -14,7 +14,7 @@ def container(image, script, *mounts, network="none", env=()):
     return run(["docker", "run", "--rm", "--network", network, *arguments, image, "sh", "-c", script], REPOSITORY, timeout=240)
 
 
-@generic("F02")
+@generic("executable-distribution")
 def executable_without_dotnet(tools):
     """No .NET, no Git and no ICU. The only requirement is the OpenSSL library on Linux, and nothing elsewhere."""
     if system.NAME == "macos":
@@ -72,7 +72,7 @@ def executable_in_a_bare_windows(tools):
     expect((before.split()[0], before.count("executed"), json.loads(report)["validation"]["execution"]), (harness.VERSION, 1, "reused"), "one execution, then reuse", r.stdout)
 
 
-@generic("F02")
+@generic("executable-distribution")
 def command_line_of_the_executable(tools):
     """The executable is compiled ahead of time, and its command framework uses reflection. Unit tests run other code."""
     if system.NAME == "linux":
@@ -94,7 +94,7 @@ def command_line_of_the_executable(tools):
             expect((r.returncode, "Unknown option '--unknown'" in (r.stdout + r.stderr).replace("\\u0027", "'")), (2, True), f"options of {name}", r.stdout + r.stderr)
 
 
-@generic("F02")
+@generic("executable-distribution")
 def contents(tools):
     with tarfile.open(tools.archive) as archive:
         expect(set(archive.getnames()), {EXECUTABLE, "LICENSE"}, "archive")
@@ -117,7 +117,7 @@ def contents(tools):
         expect("<dependency id=" in nuspec and package != "MTP", False, f"{package} has no dependencies that reach the user's tests")
 
 
-@generic("F03")
+@generic("installation-and-tooling")
 def installer(tools):
     """The installer of the Dev Container Feature and of the setup Action, in clean images. Windows has its own."""
     if system.WINDOWS:
@@ -216,7 +216,7 @@ def installer_of_windows(tools):
                 execute(w, shell, set_path, NEW_PATH=before)
 
 
-@scenario("F03")
+@scenario("installation-and-tooling")
 def dotnet_tool(tools, sdk, platform):
     """The .NET tool of a repository. Its evidence and arguments are those of the executable, also for 'dotnet test'."""
     w = Workspace(tools, sdk, platform)
@@ -258,7 +258,7 @@ def dotnet_tool(tools, sdk, platform):
         w.close()
 
 
-@generic("F03")
+@generic("installation-and-tooling")
 def action_uses_the_same_installer(tools):
     text = (REPOSITORY / "actions/setup/action.yml").read_text()
     shell, script, command = ("pwsh", "install.ps1", ["pwsh", "-NoProfile", "-Command"]) if system.WINDOWS else ("bash", "features/notaro/install.sh", ["bash", "-eo", "pipefail", "-c"])

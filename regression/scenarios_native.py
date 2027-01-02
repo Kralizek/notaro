@@ -1,4 +1,4 @@
-"""E01-E10: native integrations in real test projects."""
+"""Domain native: native integrations in real test projects."""
 import json, pathlib, re, subprocess, sys, time
 
 import system
@@ -48,7 +48,7 @@ class Case:
         self.workspace.close()
 
 
-@scenario("E01")
+@scenario("native-test-attestation")
 def cold_warm_mixed_and_forced(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A").project("B", "mstest").project("C", "nunit").solution("All", "A", "B", "C", "Lib").commit()
@@ -79,7 +79,7 @@ def cold_warm_mixed_and_forced(tools, sdk, platform):
 PAUSE = """<Target Name="_Pause{0}" AfterTargets="{0}" Condition="'$(PAUSE_AFTER)' == '{0}' and '$(MSBuildProjectName)' != 'Lib'"><Exec Command="&quot;PYTHON&quot; &quot;SCRIPT&quot; &quot;$(PAUSE_FILE)&quot;" /></Target>""".replace("PYTHON", sys.executable).replace("SCRIPT", str(PROVIDERS / "pause.py"))
 
 
-@scenario("E01", platforms=["mtp"])
+@scenario("native-test-attestation", platforms=["mtp"])
 def a_concurrent_run_of_the_same_command_is_another_one(tools, sdk, platform):
     """The first run observed nothing before its build. While it builds, the sources change and a second one observes them."""
     with Case(tools, sdk, platform) as w:
@@ -110,7 +110,7 @@ def a_concurrent_run_of_the_same_command_is_another_one(tools, sdk, platform):
         expect((second.returncode, names(w.executed()), w.leaves()), (0, ["A"], [f"A[{w.framework}]"]), "the second run has its own evidence", output)
 
 
-@scenario("E01")
+@scenario("native-test-attestation")
 def opted_out_projects_always_run(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         opted_out = "<NotaroAttestationEnabled>false</NotaroAttestationEnabled>"
@@ -128,7 +128,7 @@ def opted_out_projects_always_run(tools, sdk, platform):
         expect(w.leaves(), [f"A[{w.framework}]"], "evidence only for the other project")
 
 
-@scenario("E01")
+@scenario("native-test-attestation")
 def force_inside_a_wrapped_script(tools, sdk, platform):
     """Only the enclosing invocation decides, and says so when the script wants something else."""
     with Case(tools, sdk, platform) as w:
@@ -174,22 +174,22 @@ def source_edited(tools, sdk, platform, target):
         expect((result.exit_code, len(result.executed) > 0), (0, True), f"{target}, the new code is tested", result)
 
 
-@scenario("E02")
+@scenario("sources-changed-during-build")
 def solution_source_edited_right_after_it_was_compiled(tools, sdk, platform):
     source_edited(tools, sdk, platform, "All.slnx")
 
 
-@scenario("E02")
+@scenario("sources-changed-during-build")
 def project_source_edited_right_after_it_was_compiled(tools, sdk, platform):
     source_edited(tools, sdk, platform, "A/A.csproj")
 
 
-@scenario("E02")
+@scenario("sources-changed-during-build")
 def multi_target_source_edited_right_after_it_was_compiled(tools, sdk, platform):
     source_edited(tools, sdk, platform, "M/M.csproj")
 
 
-@scenario("E03")
+@scenario("build-input-capture")
 def inputs_of_a_single_validation(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         values = w.base / "values"
@@ -230,7 +230,7 @@ DECLARED_CONSTANTS = json.dumps({"version": 1, "root": True, "store": {"kind": "
     "source": {"kind": "git"}, "build": {"kind": "environment", "settings": {"variables": ["DefineConstants"], "ignoreCase": True}}}})
 
 
-@scenario("E03")
+@scenario("build-input-capture")
 def variables_that_the_build_reads(tools, sdk, platform):
     """MSBuild uses variables as properties and ignores their case."""
     with Case(tools, sdk, platform) as w:
@@ -252,7 +252,7 @@ def variables_that_the_build_reads(tools, sdk, platform):
         expect([seen(w.wrapped), seen(w.wrapped, DefineConstants="OTHER"), seen(w.wrapped, DefineConstants="BROKEN")], [reused, reused, failed], "the same evidence with the wrapper")
 
 
-@scenario("E03", sdks=SDKS[1:], platforms=["mtp"])
+@scenario("build-input-capture", sdks=SDKS[1:], platforms=["mtp"])
 def variables_in_the_msbuild_server(tools, sdk, platform):
     """The workers of the server can keep the variables of an earlier command, so its builds prove nothing about them."""
     with Case(tools, sdk, platform) as w:
@@ -280,7 +280,7 @@ def variables_in_the_msbuild_server(tools, sdk, platform):
         expect((r.exit_code, len(w.leaves())), (0, 2), "the remedy", r)
 
 
-@scenario("E04")
+@scenario("missing-solution-hook")
 def without_root_hook(tools, sdk, platform):
     with Case(tools, sdk, platform, hook=False) as w:
         w.project("A").project("B", "mstest").solution("All", "A", "B").commit()
@@ -295,7 +295,7 @@ def without_root_hook(tools, sdk, platform):
         expect((len(w.leaves()), w.compositions()), (2, 0), "independent leaves only")
 
 
-@scenario("E04")
+@scenario("missing-solution-hook")
 def the_missing_hook_is_explained(tools, sdk, platform):
     """Only MTP with SDK 11 needs the hook to reuse the evidence that the wrapper recorded."""
     with Case(tools, sdk, platform, hook=False) as w:
@@ -314,7 +314,7 @@ def the_missing_hook_is_explained(tools, sdk, platform):
         expect((text.exit_code, len(re.findall(r"dotnet\.hook\.missing: .* \[A/A\.csproj, B/B\.csproj\]", text.output))), (0, 1), "one line of text for both", text)
 
 
-@scenario("E04", sdks=SDKS[1:], platforms=["mtp"])
+@scenario("missing-solution-hook", sdks=SDKS[1:], platforms=["mtp"])
 def a_command_that_the_msbuild_server_cannot_identify(tools, sdk, platform):
     """The server looks at the arguments of its client, and this way of starting the SDK looks different. The hook did its work all the same."""
     with Case(tools, sdk, platform) as w:
@@ -341,7 +341,7 @@ def a_command_that_the_msbuild_server_cannot_identify(tools, sdk, platform):
         expect_reason(w.wrapped("All.slnx"), "AB", "dotnet.hook.missing", "Directory.Solution.targets", context="without the hook")
 
 
-@scenario("E04")
+@scenario("missing-solution-hook")
 def project_below_an_unhooked_traversal(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A").project("P", "mstest", notaro=False)
@@ -355,7 +355,7 @@ def project_below_an_unhooked_traversal(tools, sdk, platform):
             expect_reason(result, "A", "dotnet.entry.unproven")
 
 
-@scenario("E05")
+@scenario("unbuilt-and-watched-runs")
 def no_build(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A").project("M", "mstest", frameworks=[w.framework]).solution("All", "A", "M").commit()
@@ -374,7 +374,7 @@ def no_build(tools, sdk, platform):
         expect(w.evidence(), before, "evidence is neither used, created nor removed")
 
 
-@scenario("E05")
+@scenario("unbuilt-and-watched-runs")
 def watched(tools, sdk, platform):
     """What 'dotnet watch' sets for the command that it starts."""
     with Case(tools, sdk, platform) as w:
@@ -386,7 +386,7 @@ def watched(tools, sdk, platform):
         expect_reason(wrapped, "AB", "dotnet.watch.unsupported")
 
 
-@scenario("E06")
+@scenario("skipped-and-empty-test-runs")
 def skipped_tests_are_counted_for_each_project(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A").project("S", skipped=True).project("T", "nunit", skipped=True).solution("All", "A", "S", "T").commit()
@@ -408,7 +408,7 @@ def skipped_tests_are_counted_for_each_project(tools, sdk, platform):
         expect([bool(re.search(rf"dotnet\.tests\.skipped: .*{count}.* \[{p}/{p}\.csproj\]", text.output)) for p, count in (("S", "1 test was"), ("T", "2 tests were"))], [True, True], "text", text)
 
 
-@scenario("E06")
+@scenario("skipped-and-empty-test-runs")
 def skipped_and_missing_tests(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("S", skipped=True).project("T", "nunit", skipped=True, properties="<NotaroAllowSkippedTests>true</NotaroAllowSkippedTests>").project("E", "mstest", empty=True).solution("All", "S", "T").commit()
@@ -435,7 +435,7 @@ def skipped_and_missing_tests(tools, sdk, platform):
         expect((parts(empty)["E"][0], w.leaves(), w.compositions()), ("noTests", before, 0), "zero tests are no evidence", empty)
 
 
-@scenario("E07", platforms=["vstest"])
+@scenario("visible-native-reuse", platforms=["vstest"])
 def reuse_is_visible_and_no_warning(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A").project("B", "mstest").solution("All", "A", "B").commit()
@@ -451,7 +451,7 @@ def reuse_is_visible_and_no_warning(tools, sdk, platform):
         expect(names(w.test("All.slnx", tty=True).executed), ["A", "B"], "no hook in a terminal")
 
 
-@scenario("E07", platforms=["mtp"])
+@scenario("visible-native-reuse", platforms=["mtp"])
 def zero_test_exit_code_only_with_a_safe_plan(tools, sdk, platform):
     whole = sdk.startswith("11")
     with Case(tools, sdk, platform) as w:
@@ -481,7 +481,7 @@ def zero_test_exit_code_only_with_a_safe_plan(tools, sdk, platform):
         expect((no_plan.exit_code, names(no_plan.executed)), (0, ["A", "B"]), "no plan", no_plan)
 
 
-@scenario("E08")
+@scenario("untrustworthy-test-results")
 def failures_that_say_nothing_about_the_tests(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A").project("B", "mstest").solution("All", "A", "B").commit()
@@ -509,7 +509,7 @@ def with_extensions(w):
     w.write("Directory.Build.targets", "<Project><ItemGroup Condition=\"'$(OutputType)' == 'Exe'\">" + "".join(f'<PackageReference Include="Microsoft.Testing.Extensions.{e}" Version="2.5.3" />' for e in ("TrxReport", "CrashDump", "HangDump", "Retry")) + "</ItemGroup></Project>")
 
 
-@scenario("E01", platforms=["mtp"])
+@scenario("native-test-attestation", platforms=["mtp"])
 def reports_do_not_prevent_evidence(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A").project("B", "mstest").project("C", "nunit").solution("All", "A", "B")
@@ -538,7 +538,7 @@ def reports_do_not_prevent_evidence(tools, sdk, platform):
             expect([names(w.test("C/C.csproj").executed) for _ in range(2)], [["C"], []], f"{option} in the project")
 
 
-@scenario("E06", platforms=["mtp"])
+@scenario("skipped-and-empty-test-runs", platforms=["mtp"])
 def reports_of_failed_skipped_and_missing_tests(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A").project("S", "nunit", skipped=True).project("E", "mstest", empty=True).solution("All", "A", "S")
@@ -565,7 +565,7 @@ public static class Garbled { public static void AddExtensions(Microsoft.Testing
 """
 
 
-@scenario("E08", platforms=["mtp"])
+@scenario("untrustworthy-test-results", platforms=["mtp"])
 def results_without_a_trustworthy_source(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A", "mstest").project("B", "nunit").solution("All", "A", "B")
@@ -601,7 +601,7 @@ def results_without_a_trustworthy_source(tools, sdk, platform):
             expect((nested.exit_code, parts(nested)["A"][:2], counts), (0, ("succeeded", "created"), [{"passed": 2, "failed": 0, "skipped": 0}]), "a module that a test starts has a result of its own", nested)
 
 
-@scenario("E09", platforms=["mtp"])
+@scenario("native-validation-identity", platforms=["mtp"])
 def retries_and_hang_dumps(tools, sdk, platform):
     """They can change the verdict. Every attempt of a retry is a process of its own, and the last one alone does not tell what happened."""
     with Case(tools, sdk, platform) as w:
@@ -624,7 +624,7 @@ def retries_and_hang_dumps(tools, sdk, platform):
         expect_reason(hang, "A", "dotnet.run.partial", "'--hangdump'", severity="info")
 
 
-@scenario("E08")
+@scenario("untrustworthy-test-results")
 def interrupted(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A").project("B", "mstest").solution("All", "A", "B")
@@ -649,7 +649,7 @@ def interrupted(tools, sdk, platform):
             w.executed()
 
 
-@scenario("E08")
+@scenario("untrustworthy-test-results")
 def incompatible_or_missing_coordinator(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A").commit()
@@ -659,7 +659,7 @@ def incompatible_or_missing_coordinator(tools, sdk, platform):
             expect((result.exit_code, names(result.executed), w.leaves()), (0, ["A"], []), f"version {version}: tests run and no second engine starts", result)
 
 
-@scenario("E09")
+@scenario("native-validation-identity")
 def identity_and_options(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         older = "net9.0" if sdk.startswith("10") else "net10.0"
@@ -696,7 +696,7 @@ def identity_and_options(tools, sdk, platform):
 LATE = {"vstest": "<VSTestSetting>$(MSBuildProjectDirectory)/late.runsettings</VSTestSetting>", "mtp": "<TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --no-progress</TestingPlatformCommandLineArguments>"}
 
 
-@scenario("E09")
+@scenario("native-validation-identity")
 def settings_changed_by_a_target_after_the_description(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         hook = {"vstest": 'AfterTargets="Build"', "mtp": 'BeforeTargets="ComputeRunArguments"'}[platform]
@@ -726,7 +726,7 @@ AFTER_NOTARO = {
 }
 
 
-@scenario("E09")
+@scenario("native-validation-identity")
 def settings_changed_by_a_target_after_notaro(tools, sdk, platform):
     """What really starts is compared with what was described."""
     with Case(tools, sdk, platform) as w:
@@ -775,7 +775,7 @@ def settings_changed_by_a_target_after_notaro(tools, sdk, platform):
             expect_reason(added, "A", "dotnet.run.partial", "--minimum-expected-tests", severity="info")
 
 
-@scenario("E10")
+@scenario("authoritative-test-manifest")
 def manifest(tools, sdk, platform):
     with Case(tools, sdk, platform) as w:
         w.project("A").project("P", "mstest", notaro=False).project("B", "mstest").solution("All", "A", "B").solution("Foreign", "A", "P")

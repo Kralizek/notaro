@@ -1,4 +1,4 @@
-"""D01-D07: explicit synchronization over a Git branch."""
+"""Domain synchronization: explicit synchronization over a Git branch."""
 import json, pathlib
 
 from harness import Shell, remove, run
@@ -6,13 +6,13 @@ from run import expect, generic, unit
 from scenarios_fingerprints import codes
 
 SUITE = "Notaro.Engine.IntegrationTests"
-unit("D01", SUITE, "Without_a_remote_evidence_is_local_and_synchronization_fails", "Independent_first_publications_share_a_genesis", "A_colliding_remote_branch_is_reported_and_kept")
-unit("D02", SUITE, "Published_evidence_reaches_another_clone_without_touching_the_source_repository")
-unit("D03", SUITE, "Competing_publishers_lose_nothing", "Changes_during_a_publication_wait_for_the_next_one", "Concurrent_synchronizations_of_worktrees_are_serialized")
-unit("D04", SUITE, "A_killed_synchronization_never_accepts_more_than_it_imported", "A_lost_local_store_needs_a_refresh_that_warns", "A_refresh_restores_a_single_lost_envelope_although_the_tip_is_unchanged")
-unit("D05", SUITE, "Shallow_checkouts_stay_shallow_and_complete_ones_stay_complete", "An_invalid_remote_is_refused_and_changes_nothing", "Local_substitutes_for_history_do_not_hide_a_rewritten_remote")
-unit("D06", SUITE, "A_rejecting_or_unreachable_remote_keeps_local_evidence")
-unit("D07", SUITE, "A_shared_invalidation_blocks_an_earlier_success_everywhere")
+unit("local-first-synchronization", SUITE, "Without_a_remote_evidence_is_local_and_synchronization_fails", "Independent_first_publications_share_a_genesis", "A_colliding_remote_branch_is_reported_and_kept")
+unit("evidence-sharing-between-clones", SUITE, "Published_evidence_reaches_another_clone_without_touching_the_source_repository")
+unit("competing-publishers", SUITE, "Competing_publishers_lose_nothing", "Changes_during_a_publication_wait_for_the_next_one", "Concurrent_synchronizations_of_worktrees_are_serialized")
+unit("interrupted-synchronization", SUITE, "A_killed_synchronization_never_accepts_more_than_it_imported", "A_lost_local_store_needs_a_refresh_that_warns", "A_refresh_restores_a_single_lost_envelope_although_the_tip_is_unchanged")
+unit("store-history-integrity", SUITE, "Shallow_checkouts_stay_shallow_and_complete_ones_stay_complete", "An_invalid_remote_is_refused_and_changes_nothing", "Local_substitutes_for_history_do_not_hide_a_rewritten_remote")
+unit("push-hooks-and-remote-policies", SUITE, "A_rejecting_or_unreachable_remote_keeps_local_evidence")
+unit("shared-invalidation", SUITE, "A_shared_invalidation_blocks_an_earlier_success_everywhere")
 STORE = "refs/heads/notaro/store"
 
 
@@ -25,7 +25,7 @@ def ok(r, context):
     return r
 
 
-@generic("D01")
+@generic("local-first-synchronization")
 def first_steps(tools):
     with Shell(tools) as w:
         ok(w.notaro("run"), "offline")
@@ -51,7 +51,7 @@ def first_steps(tools):
         expect((r.exit_code, "taken" in w.git("-C", w.base / "origin.git", "branch")), (2, True), "a colliding branch", r)
 
 
-@generic("D02")
+@generic("evidence-sharing-between-clones")
 def equivalent_content_elsewhere(tools):
     with Shell(tools) as w:
         w.share()
@@ -72,7 +72,7 @@ def equivalent_content_elsewhere(tools):
         expect(w.git("merge-base", "HEAD", "refs/remotes/origin/notaro/store", check=False), "", "the store has its own history")
 
 
-@generic("D03")
+@generic("competing-publishers")
 def competing_clones(tools):
     with Shell(tools) as w:
         w.share()
@@ -91,7 +91,7 @@ def competing_clones(tools):
         expect(int(w.git("rev-list", "--count", "--first-parent", "origin/notaro/store")) >= 5, True, "a history without force")
 
 
-@generic("D04")
+@generic("interrupted-synchronization")
 def lost_local_state(tools):
     with Shell(tools) as w:
         w.share()
@@ -108,7 +108,7 @@ def lost_local_state(tools):
         expect((codes(r), verify(w)), (["sync.warning"], 0), "recovered with a warning", r)
 
 
-@generic("D05")
+@generic("store-history-integrity")
 def shallow_and_rewritten(tools):
     with Shell(tools) as w:
         for i in range(3):
@@ -141,7 +141,7 @@ def shallow_and_rewritten(tools):
         ok(s.notaro("refresh"), "the original history again")
 
 
-@generic("D06")
+@generic("push-hooks-and-remote-policies")
 def hooks_and_policies(tools):
     with Shell(tools) as w:
         w.share()
@@ -164,7 +164,7 @@ def hooks_and_policies(tools):
         ok(w.notaro("run", child=("print", "y")), "ordinary runs need no network")
 
 
-@generic("D07")
+@generic("shared-invalidation")
 def trusted_failure_is_shared(tools):
     with Shell(tools) as w:
         w.share()

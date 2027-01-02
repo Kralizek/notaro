@@ -11,7 +11,8 @@ except to `SKILL.md` or the folder to introduce or install it.
 ## Sources of truth
 
 1. [Design index](docs/design.md) and its linked specifications define behavior.
-2. [Acceptance index](docs/acceptance.md) defines the 54 scenarios (A01–F06) that demonstrate it.
+2. [Acceptance index](docs/acceptance.md) defines the 54 scenarios that demonstrate it. Their names describe
+   them and stay stable; `python3 regression/run.py --list` prints them.
 3. [Issue #8](https://github.com/Kralizek/notaro/issues/8) tracks 1.0.0: work packages, exact
    approved layout and the
    [implementation direction](https://github.com/Kralizek/notaro/issues/8#issuecomment-8252580459).
@@ -98,7 +99,7 @@ dotnet build --warnaserror
 dotnet test                                                # every suite; Engine runs on .NET 10 and 11
 dotnet test tests/Notaro.Engine.Tests -f net10.0           # one fast suite on one runtime
 python3 protocols/tools/verify-vectors.py                  # golden vectors, independent of the C# code
-python3 regression/run.py                                  # acceptance scenarios by ID; see regression/README.md
+python3 regression/run.py                                  # acceptance scenarios by name; see regression/README.md
 ```
 
 - Use **NUnit** for all repository unit and integration tests. Unit tests cover the domain,
@@ -107,12 +108,12 @@ python3 regression/run.py                                  # acceptance scenario
 - The regression harness may use any suitable runtime (Python, Deno, shell). Its fixtures are
   real NUnit, xUnit and MSTest projects, across VSTest, MTP and SDKs 10 and 11.
 - Evidence crosses systems. What enters a fingerprint or an identity must be the same on all of them;
-  the handoff jobs of `regression.yml` prove it with real executables.
+  the handoff jobs of `acceptance.yml` prove it with real executables.
 - Spike PRs [#5](https://github.com/Kralizek/notaro/pull/5) and
   [#6](https://github.com/Kralizek/notaro/pull/6) are evidence. Reimplement their cases; keep
   their branches and never merge their code.
 - Keep fast tests, integration tests and regression workloads separate. Report acceptance by
-  scenario ID with SHA, OS, architecture and SDK. Test counts, spikes and exit codes alone do not
+  scenario name with SHA, OS, architecture and SDK. Test counts, spikes and exit codes alone do not
   pass a scenario; report untested ones as untested.
 
 ## Changes, documentation and releases
@@ -145,7 +146,8 @@ an approving review or a finished stack is not authorization.
 ## CI observation and recovery
 
 Observe CI at coherent milestones, not on every commit. Record the PR head SHA. Work out from
-event, branch and path filters and required checks which checks apply. Do not wait for unrelated
+event, branch, path filters and [the plan of CI](docs/development.md#what-ci-runs) which checks apply. `Validation result`
+summarizes those of CI. Do not wait for unrelated
 checks, and never count a missing required check as a success.
 
 1. **Discover** the expected checks: up to 6 queries in total, the first immediately and the
@@ -195,7 +197,7 @@ portable inputs still reuse. Do not promise that reuse produces artifacts or pro
 dependencies. A proposed change to this boundary requires the owner's decision before implementation.
 
 When reviewing, check every change of what builds the executable: the runner images and jobs in
-`publish.yml`, `executable.sh`, and the .NET SDK version. They decide the glibc that users need.
+`artifacts.yml`, `executable.sh`, and the .NET SDK version. They decide the glibc that users need.
 Report it as High/High if the PR neither updates the
 [documented requirement](docs/executable-size.md#glibc) everywhere that section lists nor states,
 with the measured version, that it stays the same.

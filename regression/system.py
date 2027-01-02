@@ -1,5 +1,5 @@
 """What differs between operating systems, so that the scenarios themselves do not."""
-import contextlib, hashlib, os, pathlib, platform, shutil, signal, stat, subprocess, sys, tarfile, threading, time
+import contextlib, os, pathlib, platform, shutil, signal, stat, subprocess, sys, tarfile, threading, time
 
 NAME = {"Linux": "linux", "Windows": "windows", "Darwin": "macos"}[platform.system()]
 WINDOWS = NAME == "windows"
@@ -32,15 +32,6 @@ def remove(folder, ignore_errors=True):
                 with contextlib.suppress(OSError):
                     os.chmod(os.path.join(parent, file), stat.S_IWRITE)
     shutil.rmtree(folder, ignore_errors=ignore_errors)
-
-
-def verify_checksums(folder):
-    """Every listed file that exists must be the right one."""
-    for line in (folder / "SHA256SUMS").read_text().splitlines():
-        expected, name = line.split(maxsplit=1)
-        file = folder / name.lstrip("*")
-        if file.exists() and hashlib.sha256(file.read_bytes()).hexdigest() != expected:
-            raise RuntimeError(f"{name} does not have its published checksum")
 
 
 def extract(archive, name, folder):

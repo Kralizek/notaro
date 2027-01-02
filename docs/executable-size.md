@@ -34,7 +34,7 @@ The .NET SDK decides the oldest macOS, currently 14. `command_line_of_the_execut
 
 The executables for Linux need **glibc 2.34 or later**: Ubuntu 22.04, Debian 12, RHEL 9 and newer versions. Before, when they contained the .NET runtime, it was 2.27. On an older system, the loader refuses to start them with an error such as `version 'GLIBC_2.34' not found`.
 
-A native executable requires what the image that links it provides. `executable.sh` runs on `ubuntu-24.04` and `ubuntu-24.04-arm` in `publish.yml`. Linking with the older glibc of the .NET build images would support more distributions, but needs Docker and several gigabytes of images, and was not considered worth it.
+A native executable requires what the image that links it provides. `executable.sh` runs on `ubuntu-24.04` and `ubuntu-24.04-arm` in `artifacts.yml`. Linking with the older glibc of the .NET build images would support more distributions, but needs Docker and several gigabytes of images, and was not considered worth it.
 
 Another image, also a new version behind the same label, can raise the requirement without any change of code. `command_line_of_the_executable` starts the file in AlmaLinux 9, which has glibc 2.34, and fails then. In that case, or to change the image on purpose:
 

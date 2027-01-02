@@ -4,7 +4,9 @@ Releases follow the conventions of [MinimalOpenAPI](https://github.com/Kralizek/
 
 ## What a release consists of
 
-All parts share one version. Only the [Dev Container Feature](#the-dev-container-feature) has its own and is not part of a release. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first three locally. It builds the executable for the system and architecture of the machine only. In the workflow, `executable.sh` builds the others on their own runners.
+All parts share one version. Only the [Dev Container Feature](#the-dev-container-feature) has its own and is not part of a release. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first three locally. It builds the executable for the system and architecture of the machine only. In `artifacts.yml`, which CI and Release share, `packages.sh` builds the packages for all platforms once, and `executable.sh` builds each executable on a runner of its own system.
+
+Every build records its files and its commit. `regression/artifacts.py seal` joins them, writes `SHA256SUMS` and `provenance.json`, and fails if a platform is missing or a file was built from another commit. Acceptance and publication verify this again. `provenance.json` is not published.
 
 The runner image that builds an executable for Linux decides the glibc that users need. A change of it must update the [documented requirement](executable-size.md#glibc).
 
@@ -37,16 +39,34 @@ Only platforms that passed acceptance get an executable. `executable.sh` creates
 ## Steps
 
 1. Merge a pull request that renames `## Unreleased` in `CHANGELOG.md` to the version, for example `## 1.0.0`, and adds an empty `## Unreleased` above it. A prerelease does not need this.
-2. Start **Actions → Release** on `master` with the bump and channel. `dry_run` is on by default: it builds everything, runs the functional acceptance scenarios against the files, and publishes nothing.
+2. Start **Actions → Release** on `master` with the bump and channel. `dry_run` is on by default: it builds everything, runs the functional acceptance scenarios against the files, and publishes nothing. If it succeeds, it is a release candidate.
 3. Read the summary of the run: version, acceptance results per platform, checksums and the release notes. It fails if a required case has no passing result on every platform.
-4. Start it again without `dry_run`. It builds and validates again, then publishes exactly the files that it validated. The acceptance results become part of the release notes, and the summary links everything that was published.
+4. Start it again without `dry_run`, and with the number of the first run, from its URL, as `candidate`. It builds nothing and repeats no acceptance. It publishes exactly the files of the candidate, whose bump and channel count instead of the inputs. The acceptance results become part of the release notes, and the summary links everything that was published.
 5. Check the release, the packages, and an installation in a new dev container.
 
-If the job `Publish the validated files` fails, correct the cause and use **Re-run failed jobs** in the same run. It continues with the same files and version, and skips what is already published. Do not start a new run: once the tag exists, that calculates the next version. The job logs in to NuGet.org before it creates the tag, so without a policy for this workflow it fails before anything is public. A policy with too narrow a scope fails only when the packages are pushed, after the GitHub release exists.
+### What makes a candidate eligible
+
+The job `Verify the candidate` runs in every release and every dry run, before anything is published. It rejects a candidate unless all of this holds:
+
+- It comes from a successful run of this workflow in this repository on the same branch, not older than 14 days.
+- Its commit is the newest one of `master`. Any merge since makes it stale, however small, so finish a release before merging anything else. Otherwise do a new dry run.
+- Its files still have the recorded artifact digest, checksums and commit, and no platform is missing.
+- Its raw results contain a passing result of every required case on every platform, for exactly these files. The report is created again and must be the same.
+- The calculated version is still the same, and neither its tag nor its package on NuGet.org exists. The only exception is a publication of exactly these files that was interrupted, which can be completed.
+
+The job that publishes checks the files and the eligibility again, right before it logs in to NuGet.org.
+
+With `dry_run` and `candidate`, the run only repeats these checks. Without `candidate` and without `dry_run`, one run builds, validates completely, verifies and publishes. There is no way to publish without comprehensive acceptance.
+
+A dry run may also start on another branch, to rehearse a change of the release process. Its candidate cannot be published.
+
+### When publication fails
+
+If the job `Publish the validated files` fails, correct the cause and use **Re-run failed jobs** in the same run. It continues with the same files and version, and skips what is already published. Do it before merging anything: until `SHA256SUMS` is part of the GitHub release, a merge makes the candidate stale. Do not use **Re-run all jobs** for a release without `candidate`: it builds other files, which are rejected once the first ones are public. Do not start a new run: once the tag exists, that calculates the next version or rejects the candidate. The job logs in to NuGet.org before it creates the tag, so without a policy for this workflow it fails before anything is public. A policy with too narrow a scope fails only when the packages are pushed, after the GitHub release exists.
 
 As in MinimalOpenAPI, a release is reported in its notes, which contain the changelog and the merged pull requests, and in the summary of the run. The workflow does not comment on issues or pull requests.
 
-F04 and F05 are independent performance measurements, not release gates. Use Actions → **Performance** to build and measure a selected source ref (branch, tag or commit) on all four supported runners. It produces raw JSON and a cross-platform report without publishing anything. The release report explicitly distinguishes these from functional acceptance; F06 remains a separate real-repository trial.
+`execution-overhead` and `store-performance` are independent performance measurements, not release gates. Use Actions → **Performance** to build and measure a selected source ref (branch, tag or commit) on all four supported runners. `platform` restricts it to one of them; compare such a run only with the same platform of another run. It produces raw JSON and a cross-platform report without publishing anything. The release report explicitly distinguishes these from functional acceptance; `real-repository-trial` remains a separate real-repository trial.
 
 The first stable release is `1.0.0` with every bump, because no earlier stable tag exists. Until then, the channel `alpha` gives `1.0.0-alpha.1`, `1.0.0-alpha.2` and so on. The changelog of these prereleases is the section `## Unreleased`.
 

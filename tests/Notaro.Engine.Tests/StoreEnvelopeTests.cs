@@ -94,7 +94,7 @@ public class StoreEnvelopeTests
     [Test]
     public void Three_clones_with_incompatible_structures_leave_no_record_in_any_order()
     {
-        // C04: A registers Y, B copies it; A replaces Y with Z; C independently registers X.
+        // conflicting-structures-across-clones: A registers Y, B copies it; A replaces Y with Z; C independently registers X.
         StoreEnvelope b = StoreEnvelope.Empty(s_key).Put(Composition("y"), [], Id()).State;
         StoreEnvelope a = b.Put(Composition("z"), [.. b.Events.Keys], Id()).State;
         StoreEnvelope c = StoreEnvelope.Empty(s_key).Put(Composition("x"), [], Id()).State;

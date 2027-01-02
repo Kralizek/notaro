@@ -1,0 +1,97 @@
+name: Artifacts
+
+# The files of a release, built once for everything that tests or publishes them. CI and Release use this workflow.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The version of every file
+        required: true
+        type: string
+      retention-days:
+        description: How long the files are kept
+        default: 7
+        type: number
+    outputs:
+      artifact-id:
+        description: The artifact 'release' with all files, SHA256SUMS and provenance.json
+        value: ${{ jobs.assemble.outputs.artifact-id }}
+      artifact-digest:
+        description: The SHA-256 of that artifact
+        value: ${{ jobs.assemble.outputs.artifact-digest }}
+      checksums-sha256:
+        description: The SHA-256 of SHA256SUMS
+        value: ${{ jobs.assemble.outputs.checksums-sha256 }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  # An executable is linked on a machine of its own system and architecture. On Linux, the image decides the oldest supported
+  # glibc, which is documented: see docs/executable-size.md before changing it here.
+  build:
+    name: Build on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      # These are the same on every system, so one builds them.
+      - if: matrix.os == 'ubuntu-24.04'
+        run: bash .github/workflows/scripts/packages.sh "$VERSION" files
+      - shell: bash
+        run: |
+          bash .github/workflows/scripts/executable.sh "$VERSION" files
+          "$(command -v python3 || command -v python)" regression/artifacts.py record files "${{ matrix.os }}" "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part ${{ matrix.os }}
+          path: files
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  assemble:
+    name: Seal the files
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+      checksums-sha256: ${{ steps.seal.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: part *
+          path: files
+          merge-multiple: true
+      # It fails if a platform is missing, or if a file was not built from this commit.
+      - id: seal
+        run: |
+          python3 regression/artifacts.py seal files "$VERSION"
+          python3 regression/artifacts.py verify files --commit "$(git rev-parse HEAD)" --complete
+          echo "sha256=$(sha256sum files/SHA256SUMS | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: files
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ inputs.retention-days }}

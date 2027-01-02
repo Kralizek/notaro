@@ -94,6 +94,46 @@ the workspace trust test and the Claude Code CLI check. The GitHub Actions Devco
 workflow runs the smoke test without personal credentials. The host-forwarding bridge and
 Claude OAuth login still need an interactive laptop check.
 
+## What CI runs
+
+The workflow CI always starts. `.github/workflows/scripts/plan.py` decides from the changed paths what a change needs, and combines the needs of all its areas:
+
+| Area | Source checks | Repository tests | Acceptance |
+| --- | --- | --- | --- |
+| Documents, skill, devcontainer, the workflows Performance, Devcontainer, Copilot setup and Feature | | | |
+| `features/`, `actions/`, and the documents in packages and archives: `LICENSE`, `src/*/README.md` | | | `installation` |
+| `tests/` | yes | yes | |
+| `src/`, `protocols/` | yes | yes | `pull-request` |
+| `regression/`, all other workflows and their scripts, shared configuration, **everything unknown or uncertain** | yes | yes | `comprehensive` |
+
+Checks that take seconds, such as the links in documents and the tests of the scripts, run for every change. The plan of the base branch decides, so a change of the plan cannot exempt itself. Changing the base of a pull request starts no run, and its checks still are about the former base: push or start CI again. After the merge, `master` is validated by what really changed.
+
+CI builds and tests the configuration `Release`, which is what users get. Before January 2027 it ran the suites in `Debug` as well. That was given up on purpose: no source or test depends on the configuration, and developers use `Debug` all the time.
+
+The acceptance profiles are in [`regression/profiles.json`](../regression/profiles.json):
+
+| `pull-request` | Repository tests, engine | SDK 10 | SDK 11 | Evidence handoff |
+| --- | --- | --- | --- | --- |
+| Linux x64 | full | full | full | yes |
+| Linux arm64 | full | smoke | smoke | yes |
+| Windows x64 | full | smoke | full | yes |
+| macOS arm64 | full | smoke | smoke | yes |
+
+- `comprehensive` is every functional case on every system that it applies to. Every release needs it, also a prerelease. For a pull request, add the label `comprehensive-acceptance` before a push, or start CI on its branch by hand, which uses this profile by default. Do that if a change could behave differently between systems. The label is read when a run starts; adding it alone starts nothing.
+- `profiles.json` lists the smoke cases with the reason for each.
+- `installation` is the released files and their installers.
+- A report of a reduced profile says so, and the release refuses it.
+
+After a merge, CI looks for a validation of the same source tree. Every successful run for a pull request records the tree that it tested, which is the merge with its base at that time. If the pushed commit has exactly this tree, then all sources, workflows, scripts and versions are the same, and CI runs only the source checks and the repository tests on Linux x64. Otherwise, for example because `master` moved on before the merge, it validates the commit like a pull request. A change of `.github/` or `regression/` is always validated again, because a pull request runs its own version of them and could otherwise vouch for itself. A record older than seven days does not count, because runner images change. A release never relies on this: it validates its own commit comprehensively.
+
+The job `Validation result` always runs. It fails if a planned job did not succeed, if a job was skipped without a plan, or if a case that the profile requires has no passing result. It is the only check that a branch protection needs to require.
+
+### Timings
+
+Each run of CI and Release keeps an artifact `timings` for 90 days. `timings.json` has the jobs with their steps and the time that each waited for a runner, the repository test suites by framework, and every acceptance case with its start and duration. It also says what was planned, which commit was tested and on which system. So two states of the pipeline can be compared by the same jobs, suites and cases, instead of by the duration of whole runs, which depends on the runners that are free. The [baseline of January 2027](measurements/ci-2027-01/README.md) is kept in the repository.
+
+It records for every case whether the harness executed it or read it from a report of a suite that the same workflow run executed (`observed`). Evidence of an earlier validation is neither. A test project that is skipped because of such evidence writes no report, and then the reports are incomplete and refused. This must stay distinguishable when Notaro validates its own changes one day, which it does not do yet.
+
 ## Coding agents
 
 [AGENTS.md](../AGENTS.md) is the canonical guidance for agents that develop Notaro.

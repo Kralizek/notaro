@@ -1,0 +1,49 @@
+{
+  "smoke": {
+    "dotnet_tool": "installation as a .NET tool, and start of the executable through the SDK",
+    "cold_warm_mixed_and_forced": "evidence is created and reused for each project, standalone and wrapped",
+    "a_verified_composition_replaces_its_command": "a whole command is reused",
+    "solution_source_edited_right_after_it_was_compiled": "no false evidence, which depends on the order of the build and on the file system",
+    "variables_in_the_msbuild_server": "no false evidence from a build server, which differs between systems and exists with SDK 11",
+    "reuse_is_visible_and_no_warning": "VSTest integration: the output of a reused project",
+    "zero_test_exit_code_only_with_a_safe_plan": "MTP integration: the exit code of reused modules",
+    "incompatible_or_missing_coordinator": "communication between processes",
+    "interrupted": "signals and processes that are left over, which differ between systems"
+  },
+  "runners": {
+    "linux x64": "ubuntu-24.04",
+    "linux arm64": "ubuntu-24.04-arm",
+    "windows x64": "windows-2025",
+    "macos arm64": "macos-15"
+  },
+  "profiles": {
+    "comprehensive": {
+      "title": "Every functional case on every system that it applies to. Required for every release.",
+      "repository-tests": "full",
+      "engine": "full",
+      "sdk": {
+        "linux x64": { "full": [["sdk10-vstest"], ["sdk10-mtp"], ["sdk11-vstest"], ["sdk11-mtp"]] },
+        "linux arm64": { "full": [["sdk10-vstest", "sdk10-mtp"], ["sdk11-vstest", "sdk11-mtp"]] },
+        "windows x64": { "full": [["sdk10-vstest"], ["sdk10-mtp"], ["sdk11-vstest"], ["sdk11-mtp"]] },
+        "macos arm64": { "full": [["sdk10-vstest", "sdk10-mtp"], ["sdk11-vstest", "sdk11-mtp"]] }
+      }
+    },
+    "pull-request": {
+      "title": "Reduced coverage of the SDKs for ordinary pull requests. It says nothing about a release.",
+      "repository-tests": "full",
+      "engine": "full",
+      "sdk": {
+        "linux x64": { "full": [["sdk10-vstest"], ["sdk10-mtp"], ["sdk11-vstest"], ["sdk11-mtp"]] },
+        "linux arm64": { "smoke": [["sdk10-vstest", "sdk10-mtp", "sdk11-vstest", "sdk11-mtp"]] },
+        "windows x64": { "full": [["sdk11-vstest"], ["sdk11-mtp"]], "smoke": [["sdk10-vstest", "sdk10-mtp"]] },
+        "macos arm64": { "smoke": [["sdk10-vstest", "sdk10-mtp", "sdk11-vstest", "sdk11-mtp"]] }
+      }
+    },
+    "installation": {
+      "title": "Only the files of a release and their installers, for changes that cannot affect anything else.",
+      "repository-tests": "none",
+      "engine": "distribution",
+      "sdk": { "linux x64": {}, "linux arm64": {}, "windows x64": {}, "macos arm64": {} }
+    }
+  }
+}

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""A04 between machines: one system publishes evidence, and the real executables of the others decide about it.
+"""cross-platform-portability between machines: one system publishes evidence, and the real executables of the others decide about it.
 
-handoff.py record FOLDER --tools TOOLS      on each system
-handoff.py accept FOLDER... --tools TOOLS   with the recorded folders of all systems
+handoff.py record FOLDER --artifacts FILES      on each system
+handoff.py accept FOLDER... --artifacts FILES   with the recorded folders of all systems
+
+FILES are sealed files of this commit. Use --tools FOLDER instead for a folder that run.py has prepared.
 """
 import argparse, concurrent.futures, json, pathlib, sys, tempfile
 
@@ -108,9 +110,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("action", choices=("record", "accept"))
     parser.add_argument("folders", nargs="+", type=lambda p: pathlib.Path(p).resolve())
-    parser.add_argument("--tools", required=True)
+    parser.add_argument("--tools")
+    parser.add_argument("--artifacts")
     options = parser.parse_args()
-    tools = Tools(pathlib.Path(options.tools).resolve())
+    if not options.tools and not options.artifacts:
+        parser.error("--tools or --artifacts is required")
+    tools = Tools(pathlib.Path(options.tools or tempfile.mkdtemp(prefix="notaro-tools-")).resolve(), options.artifacts)
+    if not tools.notaro.exists():
+        tools.prepare()
     if options.action == "record":
         record(tools, options.folders[0])
         print(f"recorded on {SYSTEM}")
@@ -125,7 +132,7 @@ def main():
         for name, future in [(name, pool.submit(function, *arguments)) for name, function, arguments in cases]:
             error = future.exception()
             failed |= error is not None
-            print(f"{'FAIL' if error else 'PASS'} A04 {name}" + (f"\n    {error}" if error else ""), flush=True)
+            print(f"{'FAIL' if error else 'PASS'} cross-platform-portability {name}" + (f"\n    {error}" if error else ""), flush=True)
     return int(failed)
 
 

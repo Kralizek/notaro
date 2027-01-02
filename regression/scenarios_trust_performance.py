@@ -1,4 +1,4 @@
-"""F01, F04, F05: limits of trust, and what a run costs. Measurements are reported and never compared with a threshold."""
+"""Domains trust and performance: limits of trust, and what a run costs. Measurements are reported and never compared with a threshold."""
 import hashlib, json, os, pathlib, statistics, time
 
 import system
@@ -14,7 +14,7 @@ def timed(action):
     return result, round(time.monotonic() - started, 2), None if after is None else round(after - before, 2)
 
 
-@generic("F01")
+@generic("cooperative-trust")
 def write_access_is_trust(tools):
     with Shell(tools) as w:
         # Whoever can write may claim anything, also in the name of somebody else. This documents the limit.
@@ -40,7 +40,7 @@ def write_access_is_trust(tools):
         expect((job.notaro("publish").exit_code, job.notaro("verify", child=("print", "x")).exit_code), (2, 0), "its evidence stays local")
 
 
-@generic("F01")
+@generic("cooperative-trust")
 def developer_and_trusted_job_agree(tools):
     with Shell(tools) as w:
         w.write("global.json", '{"sdk": {"version": "11.0.101"}}')
@@ -56,7 +56,7 @@ def developer_and_trusted_job_agree(tools):
         expect((trusted["identity"], trusted["fingerprint"]), (developer["identity"], developer["fingerprint"]), "same recipe, same evidence")
 
 
-@scenario("F04")
+@scenario("execution-overhead")
 def cost_and_savings(tools, sdk, platform):
     """Every route with real incremental builds of trivial tests: this shows the overhead, and nothing about savings in a real repository."""
     w, plain = Workspace(tools, sdk, platform), Workspace(tools, sdk, platform, hook=False)
@@ -123,7 +123,7 @@ def cost_and_savings(tools, sdk, platform):
         w.close(), plain.close()
 
 
-@generic("F05")
+@generic("store-performance")
 def large_store(tools):
     """35,000 records, made from one real envelope, over a real remote on the local disk."""
     with Shell(tools) as w:
@@ -159,7 +159,7 @@ def large_store(tools):
         return facts
 
 
-@generic("F05")
+@generic("store-performance")
 def contention(tools):
     with Shell(tools) as w:
         facts = {"processors": os.cpu_count()}

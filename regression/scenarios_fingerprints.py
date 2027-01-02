@@ -1,4 +1,4 @@
-"""A01-A08: fingerprints, input providers and configuration."""
+"""Domain inputs: fingerprints, input providers and configuration."""
 import json, os, pathlib, sys
 
 import system
@@ -27,31 +27,31 @@ def rejected(w, context, *options, **kwargs):
     return r
 
 
-unit("A01", "Notaro.Engine.Tests", "Fingerprints_match_the_golden_vectors", "Command_identities_match_the_golden_vectors", "Valid_documents_have_the_golden_form", "Ambiguous_documents_are_rejected",
+unit("canonical-fingerprints", "Notaro.Engine.Tests", "Fingerprints_match_the_golden_vectors", "Command_identities_match_the_golden_vectors", "Valid_documents_have_the_golden_form", "Ambiguous_documents_are_rejected",
      "Invalid_utf8_is_rejected", "Constructed_strings_with_lone_surrogates_are_rejected_instead_of_replaced", "A_missing_value_is_an_error_and_not_null", "Inputs_must_exist_and_have_unique_names", "Structure_digests_match_the_golden_vectors")
-unit("A02", "Notaro.Engine.IntegrationTests", "Staging_a_deletion_or_a_move_changes_nothing", "Unusual_index_entries_do_not_matter")
-unit("A03", "Notaro.Engine.IntegrationTests", "Covered_links_contribute_their_text", "Links_that_escape_the_snapshot_are_rejected", "Unreadable_files_are_rejected",
+unit("git-content-equivalence", "Notaro.Engine.IntegrationTests", "Staging_a_deletion_or_a_move_changes_nothing", "Unusual_index_entries_do_not_matter")
+unit("unusual-files-and-links", "Notaro.Engine.IntegrationTests", "Covered_links_contribute_their_text", "Links_that_escape_the_snapshot_are_rejected", "Unreadable_files_are_rejected",
      "A_folder_that_became_a_link_counts_only_through_a_covered_link", "A_link_behind_an_uncovered_link_is_rejected_as_well", "A_file_that_became_a_folder_is_accepted_only_if_git_lists_the_content", "What_cannot_be_examined_is_an_error",
      "A_sparse_file_is_explicitly_absent_and_a_deleted_one_is_no_entry", "Different_trees_stay_different_however_they_are_staged", "Only_the_skip_worktree_flag_makes_a_missing_file_absent")
-unit("A03", "Notaro.Engine.IntegrationTests", "Git_operations_count_only_if_asked_for", "A_rule_cannot_bring_back_metadata", "Data_of_the_user_in_the_workspace_never_counts", "The_actual_folders_of_notaro_are_found", "Names_alone_do_not_make_a_file_metadata", "A_git_directory_elsewhere_in_the_workspace_is_found", "The_case_of_metadata_counts_as_the_volume_decides",
+unit("unusual-files-and-links", "Notaro.Engine.IntegrationTests", "Git_operations_count_only_if_asked_for", "A_rule_cannot_bring_back_metadata", "Data_of_the_user_in_the_workspace_never_counts", "The_actual_folders_of_notaro_are_found", "Names_alone_do_not_make_a_file_metadata", "A_git_directory_elsewhere_in_the_workspace_is_found", "The_case_of_metadata_counts_as_the_volume_decides",
      "A_pointer_to_something_else_hides_nothing", "Repositories_below_a_workspace_without_git_are_treated_alike", "Rules_and_metadata_do_not_weaken_the_check_of_links", "Random_rules_select_what_git_selects", about="filesystem_selection")
-unit("A03", "Notaro.Engine.IntegrationTests", "Special_files_are_rejected", "The_executable_mode_counts_even_if_git_ignores_it", about="modes_and_special_files",
+unit("unusual-files-and-links", "Notaro.Engine.IntegrationTests", "Special_files_are_rejected", "The_executable_mode_counts_even_if_git_ignores_it", about="modes_and_special_files",
      not_on={"windows": "files have no execute permission there, and folders contain no pipes or devices"})
-unit("A03", "Notaro.Engine.IntegrationTests", "Colliding_names_are_rejected", about="colliding_names",
+unit("unusual-files-and-links", "Notaro.Engine.IntegrationTests", "Colliding_names_are_rejected", about="colliding_names",
      not_on={"windows": "the file system cannot store two such names", "macos": "the file system normally cannot store two such names"})
-unit("A05", "Notaro.Engine.Tests", "An_ancestor_configuration_wins_across_a_git_boundary", "The_closest_configuration_must_be_valid_and_is_never_merged", "Invalid_configurations_are_rejected", "Invalid_input_settings_are_rejected")
-unit("A06", "Notaro.Engine.IntegrationTests", "Malformed_plugin_responses_are_protocol_errors", "Executable_output_is_hashed_exactly_and_failure_is_an_error", "A_failing_plugin_is_an_error")
-unit("A07", "Notaro.Engine.IntegrationTests", "Store_plugins_are_checked_and_may_not_support_synchronization", "Missing_store_operations_are_errors_but_missing_synchronization_is_not", "Find_returns_every_distinct_key_once", "Records_survive_the_transport_unchanged")
-unit("A08", "Notaro.Engine.IntegrationTests", "Concurrent_first_calls_share_one_service_that_ends_with_its_owner", "Misbehaving_services_are_errors", "Cancelling_one_call_leaves_the_service_usable_and_a_stubborn_service_is_terminated")
+unit("workspace-configuration", "Notaro.Engine.Tests", "An_ancestor_configuration_wins_across_a_git_boundary", "The_closest_configuration_must_be_valid_and_is_never_merged", "Invalid_configurations_are_rejected", "Invalid_input_settings_are_rejected")
+unit("external-input-providers", "Notaro.Engine.IntegrationTests", "Malformed_plugin_responses_are_protocol_errors", "Executable_output_is_hashed_exactly_and_failure_is_an_error", "A_failing_plugin_is_an_error")
+unit("store-plugin-protocol", "Notaro.Engine.IntegrationTests", "Store_plugins_are_checked_and_may_not_support_synchronization", "Missing_store_operations_are_errors_but_missing_synchronization_is_not", "Find_returns_every_distinct_key_once", "Records_survive_the_transport_unchanged")
+unit("managed-provider-services", "Notaro.Engine.IntegrationTests", "Concurrent_first_calls_share_one_service_that_ends_with_its_owner", "Misbehaving_services_are_errors", "Cancelling_one_call_leaves_the_service_usable_and_a_stubborn_service_is_terminated")
 
 
-@generic("A01")
+@generic("canonical-fingerprints")
 def vectors_match_an_independent_implementation(tools):
     r = run([sys.executable, "protocols/tools/verify-vectors.py"], REPOSITORY)
     expect(r.returncode, 0, "independent implementation", r.stdout + r.stderr)
 
 
-@generic("A02")
+@generic("git-content-equivalence")
 def only_content_counts(tools):
     with Shell(tools) as w:
         first = fingerprint(w)
@@ -80,7 +80,7 @@ def only_content_counts(tools):
         expect(fingerprint(w) == third, False, "tracked files count although they are ignored")
 
 
-@generic("A02")
+@generic("git-content-equivalence")
 def evidence_from_before_staging_counts_in_a_new_clone(tools):
     with Shell(tools) as w:
         for name in ("deleted", "moved", "edited", "folder/one", "folder/two"):
@@ -108,7 +108,7 @@ def evidence_from_before_staging_counts_in_a_new_clone(tools):
         expect((r.exit_code, r.executed), (0, 1), "the commit before, with the files", r)
 
 
-@generic("A02")
+@generic("git-content-equivalence")
 def nested_workspaces_do_not_collide(tools):
     with Shell(tools) as w:
         for name in ("a", "b"):
@@ -124,7 +124,7 @@ def filesystem(w, path="notaro.yaml", **settings):
     w.configure(path, inputs={"source": {"kind": "filesystem", "settings": settings}})
 
 
-@generic("A02")
+@generic("git-content-equivalence")
 def git_operations_do_not_change_a_filesystem_input(tools):
     with Shell(tools) as w:
         def decides(executed, context, shell=w, **kwargs):
@@ -176,7 +176,7 @@ def git_operations_do_not_change_a_filesystem_input(tools):
         decides(1, "a deleted file")
 
 
-@generic("A03")
+@generic("unusual-files-and-links")
 def filesystem_input_selects_in_three_steps(tools):
     with Shell(tools) as w:
         filesystem(w, ignore=["**/bin/", "*.log", "!important.log", "/TestResults/"])
@@ -203,7 +203,7 @@ def filesystem_input_selects_in_three_steps(tools):
             expect(codes(rejected(w, str(settings))), ["configuration.invalid"], str(settings))
 
 
-@generic("A03", not_on={"windows": "the folder for the user's data cannot be moved with a variable there", "macos": "the folder for the user's data cannot be moved with a variable there"})
+@generic("unusual-files-and-links", not_on={"windows": "the folder for the user's data cannot be moved with a variable there", "macos": "the folder for the user's data cannot be moved with a variable there"})
 def data_of_notaro_in_the_workspace_never_counts(tools):
     with Shell(tools) as w:
         filesystem(w, ignore=["!notaro"])
@@ -222,7 +222,7 @@ def data_of_notaro_in_the_workspace_never_counts(tools):
         expect((r.exit_code, r.executed), (0, 1), "anything else there counts", r)
 
 
-@generic("A03")
+@generic("unusual-files-and-links")
 def unusual_entries(tools):
     with Shell(tools) as w:
         w.write("pointer.bin", "version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 3\n")
@@ -258,7 +258,7 @@ def unusual_entries(tools):
         rejected(w, "a submodule")
 
 
-@generic("A04")
+@generic("cross-platform-portability")
 def platform_is_an_explicit_input(tools):
     with Shell(tools) as w:
         def configured(**inputs):
@@ -280,10 +280,10 @@ def platform_is_an_explicit_input(tools):
         return {"withPlatform": explicit, "repositoryPreset": preset, "filesystemPreset": files}
 
 
-unit("A04", "Notaro.Engine.Tests", "Selected_variables_match_the_golden_vectors", "An_exact_name_is_found_as_the_system_finds_it", "Values_that_cannot_be_told_apart_are_rejected_without_revealing_them")
+unit("cross-platform-portability", "Notaro.Engine.Tests", "Selected_variables_match_the_golden_vectors", "An_exact_name_is_found_as_the_system_finds_it", "Values_that_cannot_be_told_apart_are_rejected_without_revealing_them")
 
 
-@generic("A04")
+@generic("cross-platform-portability")
 def environment_is_an_explicit_input(tools):
     with Shell(tools) as w:
         def seen(names, environment=None, **settings):
@@ -315,7 +315,7 @@ def environment_is_an_explicit_input(tools):
         return {"environment": folded}
 
 
-@generic("A04")
+@generic("cross-platform-portability")
 def provider_version_is_not_evidence(tools):
     with Shell(tools) as w:
         w.write("../value.json", "[1]")
@@ -326,7 +326,7 @@ def provider_version_is_not_evidence(tools):
         expect(warm.report["validation"]["attestation"]["providers"]["p"], {"identity": "python-plugin", "version": "1.0.0"}, "original provenance", warm)
 
 
-@generic("A05")
+@generic("workspace-configuration")
 def configuration_and_root(tools):
     with Shell(tools) as w:
         w.write("sub/deep/file.txt", "x")
@@ -354,7 +354,7 @@ def configuration_and_root(tools):
         rejected(w, "a Git input above the repository", cwd=w.base / "above/repository")
 
 
-@generic("A05")
+@generic("workspace-configuration")
 def trusted_configuration_sees_the_checkout(tools):
     """A developer and a trusted job share a recipe. Their configuration folders select different SDKs, the checkout decides."""
     with Shell(tools) as w:
@@ -371,7 +371,7 @@ def trusted_configuration_sees_the_checkout(tools):
         rejected(w, "a store in the current directory")
 
 
-@generic("A06")
+@generic("external-input-providers")
 def executables_and_plugins(tools):
     with Shell(tools) as w:
         (w.base / "work").mkdir()
@@ -400,7 +400,7 @@ def executables_and_plugins(tools):
         rejected(w, "a failing plugin")
 
 
-@generic("A07")
+@generic("store-plugin-protocol")
 def store_plugin_in_another_language(tools):
     with Shell(tools) as w:
         state = w.base / "state.json"
@@ -418,7 +418,7 @@ def store_plugin_in_another_language(tools):
         expect(w.notaro("verify").exit_code, 2, "a missing key is an error and not a miss")
 
 
-@generic("A08")
+@generic("managed-provider-services")
 def services_in_another_language(tools):
     with Shell(tools) as w:
         log, service = w.base / "service.log", SERVICE
@@ -441,7 +441,7 @@ def services_in_another_language(tools):
         rejected(w, "a service that ends at once")
 
 
-@generic("A03", not_on={"windows": "files have no execute permission there"})
+@generic("unusual-files-and-links", not_on={"windows": "files have no execute permission there"})
 def a_warm_hit_does_not_survive_a_lost_execute_permission(tools):
     with Shell(tools) as w:
         w.write("check.sh", f"#!/bin/sh\nexec {' '.join(CHILD)} exit 0\n")
@@ -457,7 +457,7 @@ def a_warm_hit_does_not_survive_a_lost_execute_permission(tools):
         expect(w.notaro("verify", command=["./check.sh"]).exit_code != 0, True, "nor verified")
 
 
-@generic("A03")
+@generic("unusual-files-and-links")
 def content_behind_an_ignored_link_is_never_fingerprinted_as_absent(tools):
     with Shell(tools) as w:
         w.write(".gitignore", "ignored/\ndir\n")

@@ -1,17 +1,21 @@
 # Notaro 1.0.0 — Acceptance index
 
-Normative behavior: [design](design.md). This is a specification of tests to implement, not a report of passing product tests. The design review is resolved; actual product acceptance is outstanding. Each ID denotes an independently reproducible scenario (parameterized variants are required where listed). Do not mark an acceptance case passed based on a spike, unit test count alone, or a child process exit alone.
+Normative behavior: [design](design.md). This is a specification of tests to implement, not a report of passing product tests. The design review is resolved; actual product acceptance is outstanding. Each name denotes an independently reproducible scenario (parameterized variants are required where listed). Do not mark an acceptance case passed based on a spike, unit test count alone, or a child process exit alone.
 
 ## Scenario specifications
 
-| Specification | IDs |
+| Specification | Domains |
 | --- | --- |
-| [Fingerprint, providers and configuration](acceptance/fingerprints-providers-configuration.md) | A01–A08 |
-| [Execution, composition and reporting](acceptance/execution-and-reporting.md) | B01–B13 |
-| [Store state and durability](acceptance/store-state-and-durability.md) | C01–C10 |
-| [Git synchronization](acceptance/git-synchronization.md) | D01–D07 |
-| [Native integration matrix](acceptance/native-integrations.md) | E01–E10 |
-| [Trust, distribution and performance](acceptance/trust-distribution-performance.md) | F01–F06 |
+| [Fingerprint, providers and configuration](acceptance/fingerprints-providers-configuration.md) | `inputs` |
+| [Execution, composition and reporting](acceptance/execution-and-reporting.md) | `execution` |
+| [Store state and durability](acceptance/store-state-and-durability.md) | `store` |
+| [Git synchronization](acceptance/git-synchronization.md) | `synchronization` |
+| [Native integration matrix](acceptance/native-integrations.md) | `native` |
+| [Trust, distribution and performance](acceptance/trust-distribution-performance.md) | `trust`, `distribution`, `performance`, `trial` |
+
+A scenario has a stable, descriptive name, which says what it is about. Its domain only groups it, so a scenario can be added, removed or moved to another domain without renaming any other. [`scenarios.json`](../regression/scenarios.json) lists every name with its domain and title, and `coverage.txt` beside it lists the required cases. The tests of the harness fail if a name is missing in its specification.
+
+Until 1.0.0-alpha.2, scenarios had numbers such as `B05`. [`former-identifiers.json`](../regression/former-identifiers.json) maps all 54 of them to their names, for reading older reports, issues and commits. A result with numbers is never counted as acceptance. Only the Performance workflow translates them, because it can measure older revisions.
 
 ## Test method and gates
 
@@ -21,14 +25,7 @@ All critical correctness and operational cases must pass on the supported matrix
 
 ## Traceability and release gate
 
-The release and PR regression gates require the applicable functional scenarios A01–F03. F04 and F05 remain required performance scenarios in the harness, executed independently through the manual Performance workflow. They assert correctness and report measurements, but neither a measurement run nor a timing threshold is a release gate. F06 remains a separate controlled real-repository trial.
-
-- Work package 1: A01–A04, B01–B03, F01.
-- Work package 2: A05–A08, C01–C07, F03.
-- Work package 3: B01–B13, E08/E10.
-- Work package 4 (revised local files and Git transport): C01–C10, D01–D07, F05.
-- Work package 5: E01–E10, B04–B11.
-- Work package 6: F01–F06, A/B/C/D/E applicable matrix.
+The release requires the applicable functional scenarios on every supported platform, which are all of them except the domains `performance` and `trial`. `execution-overhead` and `store-performance` remain required performance scenarios in the harness, executed independently through the manual Performance workflow. Pull requests may run a reduced [profile](development.md#what-ci-runs), which is never acceptance of a release. They assert correctness and report measurements, but neither a measurement run nor a timing threshold is a release gate. `real-repository-trial` remains a separate controlled real-repository trial.
 
 Before acceptance, create version-controlled OpenCLI/JSON/protobuf schemas, canonical vectors, explicit integration IDs/build observation contract and provider input-entry encoding/option documentation, compile and cross-language interoperate. Validate full applicable checks at exact milestone SHA. Record failures or intentionally deferred support; don't silently change requirements. No product implementation/merge or certification is authorized by this document.
 

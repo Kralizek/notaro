@@ -5,7 +5,7 @@ using Notaro.Storage;
 namespace Notaro.Engine.Tests;
 
 /// <summary>
-/// Compares the store algebra with an independent oracle over whole histories (C07). The oracle never looks at an envelope: it
+/// Compares the store algebra with an independent oracle over whole histories (store-state-model). The oracle never looks at an envelope: it
 /// evaluates the agreed rules on the operations each clone has received. Ported from the spike in PR #6.
 /// </summary>
 [Parallelizable(ParallelScope.All)]
