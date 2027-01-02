@@ -309,7 +309,7 @@ class Shell:
 class Unit:
     """Repository tests that demonstrate a scenario by name. Each suite runs once per runtime."""
 
-    lock, outcomes = threading.Lock(), {}
+    lock, outcomes, messages = threading.Lock(), {}, {}
 
     @classmethod
     def of(cls, suite, framework):
@@ -323,7 +323,11 @@ class Unit:
                         raise RuntimeError(r.stdout + r.stderr)
                     outcomes = {}
                     for t in tests:
-                        outcomes.setdefault(re.split(r"[(]", t.get("testName"))[0].split(".")[-1], []).append(t.get("outcome"))
+                        name = re.split(r"[(]", t.get("testName"))[0].split(".")[-1]
+                        outcomes.setdefault(name, []).append(t.get("outcome"))
+                        # Without it, a failure that does not repeat could not be explained.
+                        if error := "\n".join(m.text or "" for m in t.iter("{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}Message")).strip():
+                            cls.messages[suite, framework, name] = f"{t.get('testName')} after {t.get('duration')}\n{error}"
                     cls.outcomes[suite, framework] = outcomes
             return cls.outcomes[suite, framework]
 
