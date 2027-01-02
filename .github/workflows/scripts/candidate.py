@@ -89,17 +89,17 @@ def check(api, repository, run_id, document):
 
 
 def started(api, repository, candidate):
-    """Whether the publication of exactly this candidate has begun. Then it may be completed, and nothing else may take its place."""
+    """Whether the files of exactly this candidate are public already. Then the publication may be completed, and no other files may take their place."""
     tag, commit = candidate["tag"], candidate["commit"]
     refs = [r for r in api.json(f"repos/{repository}/git/matching-refs/tags/{tag}") if r["ref"] == f"refs/tags/{tag}"]
     if not refs:
         return False
     if refs[0]["object"]["sha"] != commit:
         raise Rejected(f"the tag {tag} exists already, for {refs[0]['object']['sha']}")
-    sums = [a for r in api.json(f"repos/{repository}/releases?per_page=100") if r["tag_name"] == tag for a in r["assets"] if a["name"] == "SHA256SUMS"]
+    sums = [a for r in api.json(f"repos/{repository}/releases?per_page=100") if r["tag_name"] == tag for a in r["assets"] if a["name"] == "SHA256SUMS" and a["state"] == "uploaded"]
     if any(a["digest"] != f"sha256:{candidate['checksums_sha256']}" for a in sums):
         raise Rejected(f"{tag} was released already, with other files")
-    return True
+    return bool(sums)  # The tag alone proves nothing about files, so then the usual checks decide.
 
 
 def eligible(api, repository, candidate, git, head, published):
@@ -148,8 +148,11 @@ def main():
                 r = subprocess.run(["git", *a], capture_output=True, text=True)
                 return r.returncode, r.stdout.strip()
             candidate = validated(json.loads((pathlib.Path(arguments[0]) / FILE).read_text()))
-            # The branch as it is now, which may be newer than the commit that started this run.
-            print(eligible(api, repository, candidate, git, f"refs/remotes/origin/{os.environ['GITHUB_REF_NAME']}", nuget))
+            # The branch as it is now. The checkout has it as it was when the run started.
+            branch = os.environ["GITHUB_REF_NAME"]
+            if git("fetch", "--quiet", "--tags", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")[0]:
+                raise Rejected(f"the present state of {branch} is unknown")
+            print(eligible(api, repository, candidate, git, f"refs/remotes/origin/{branch}", nuget))
             output = {}
         else:
             raise SystemExit(__doc__)

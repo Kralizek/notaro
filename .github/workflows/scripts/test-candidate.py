@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Only a complete, successful and current candidate can be published, and nothing can be published without one."""
 
+import contextlib
+import io
+import json
+import os
 import pathlib
 import re
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -143,16 +148,49 @@ class History(unittest.TestCase):
         self.rejected("exists already, for other", change=lambda a: a.refs.append({"ref": "refs/tags/v1.0.0-alpha.3", "object": {"sha": "other"}}))
 
     def test_an_interrupted_publication_can_be_completed_only_with_the_same_files(self):
-        def begun(api, digest=DIGEST, assets=True):
+        def begun(api, digest=DIGEST, assets=True, state="uploaded"):
             api.refs.append({"ref": "refs/tags/v1.0.0-alpha.3", "object": {"sha": self.candidate}})
-            api.releases.append({"tag_name": "v1.0.0-alpha.3", "assets": [{"name": "SHA256SUMS", "digest": f"sha256:{digest}"}] if assets else []})
+            api.releases.append({"tag_name": "v1.0.0-alpha.3", "assets": [{"name": "SHA256SUMS", "digest": f"sha256:{digest}", "state": state}] if assets else []})
 
-        # Whatever happened since, a version that is public in part has to be completed.
+        # Without published files, the tag alone gives no exemption.
+        unproven = lambda a: begun(a, assets=False), lambda a: begun(a, digest=None, state="starter")
+        for change in unproven:
+            self.assertIn("is not released yet", self.judge(change=change))
+            self.rejected("NuGet.org has", change=change, published=["1.0.0-alpha.3"])
+        # Whatever happened since, a version whose files are public has to be completed.
         self.commit(".github/workflows/ci.yml", "x")
         self.git("tag", "v1.0.0-beta.1")
-        for change in begun, lambda a: begun(a, assets=False):
-            self.assertIn("can be completed", self.judge(change=change, published=["1.0.0-alpha.3"]))
+        self.assertIn("can be completed", self.judge(change=begun, published=["1.0.0-alpha.3"]))
+        for change in unproven:
+            self.rejected("v1.0.0-beta.1 was released since", change=change)
         self.rejected("with other files", change=lambda a: begun(a, digest="c" * 64))
+
+
+class Command(unittest.TestCase):
+    def test_it_sees_what_changed_after_the_run_started(self):
+        with tempfile.TemporaryDirectory() as folder:
+            origin, clone = pathlib.Path(folder, "origin"), pathlib.Path(folder, "clone")
+            git = lambda where, *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a], cwd=where, check=True, capture_output=True, text=True).stdout.strip()
+            origin.mkdir()
+            git(origin, "init", "-qb", "master")
+            git(origin, "commit", "-qm", "1", "--allow-empty")
+            git(folder, "clone", "-q", str(origin), str(clone))
+            document = Api().document | {"commit": git(origin, "rev-parse", "HEAD")}
+            (clone / "candidate.json").write_text(json.dumps(document))
+            (origin / ".github/workflows").mkdir(parents=True)
+            (origin / ".github/workflows/new.yml").write_text("x")
+            git(origin, "add", "-A")
+            git(origin, "commit", "-qm", "2")
+            environment = {"GITHUB_REPOSITORY": "o/r", "GITHUB_SHA": document["commit"], "GITHUB_RUN_ID": "1", "GITHUB_REF_NAME": "master", "GH_TOKEN": "x"}
+            here = os.getcwd()
+            self.addCleanup(os.chdir, here)
+            os.chdir(clone)
+            for reason, branch in (("does not let a workflow tag", "master"), ("present state of gone is unknown", "gone")):
+                errors = io.StringIO()
+                with mock.patch.dict(os.environ, environment | {"GITHUB_REF_NAME": branch}), mock.patch.object(candidate.prior, "GitHub", lambda *a: Api()), mock.patch.object(candidate, "nuget", lambda: []), mock.patch.object(sys, "argv", ["candidate.py", "eligible", "."]), contextlib.redirect_stderr(errors):
+                    self.assertEqual(candidate.main(), 1)
+                self.assertIn(reason, errors.getvalue())
+            os.chdir(here)
 
 
 def jobs():
@@ -171,7 +209,8 @@ class Workflow(unittest.TestCase):
         # Again, because a failed job can be started again much later.
         for check in ("artifacts.py verify artifacts --complete", "candidate.py eligible candidate"):
             self.assertLess(publish.index(check), publish.index("nuget/login"))
-        self.assertIn("fetch-depth: 0", publish)
+        for job in publish, jobs()["candidate"]:
+            self.assertIn("fetch-depth: 0", job)
         self.assertLess(publish.index("nuget/login"), publish.index("ensure-github-release"))
 
     def test_the_validated_commit_gets_the_tag(self):

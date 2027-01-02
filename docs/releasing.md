@@ -53,7 +53,7 @@ The job `Verify the candidate` runs in every release and every dry run, before a
 - `.github/workflows` is the same in that commit and in `master`. This is a limit of GitHub: it refuses a tag or a release for a commit with other workflow files if the token is the one of a workflow, and that token cannot get the permission. After such a change, do a new dry run.
 - Its files still have the recorded artifact digest, checksums and commit, and no platform is missing.
 - Its raw results contain a passing result of every case that its commit requires on every platform, for exactly these files. The report is created again and must be the same.
-- Nothing was released since from a commit that the candidate does not contain, on any channel. Otherwise an old candidate could be published without the fixes of a newer prerelease.
+- Nothing was released since from a commit that the candidate does not contain, on any channel. Otherwise an old candidate could be published without the fixes of a newer prerelease. This also means that a patch such as `1.0.1` needs a candidate that contains `1.1.0-alpha.1` once that is released.
 - The version calculated for its commit is still the same, and neither its tag nor its package on NuGet.org exists. The only exception is a publication of exactly these files that was interrupted, which can be completed.
 
 The job that publishes checks the files and the eligibility again, right before it logs in to NuGet.org.
@@ -64,7 +64,7 @@ A dry run may also start on another branch, to rehearse a change of the release 
 
 ### When publication fails
 
-If the job `Publish the validated files` fails, correct the cause and use **Re-run failed jobs** in the same run. It continues with the same files and version, and skips what is already published. Do not use **Re-run all jobs** for a release without `candidate`: it builds other files, which are rejected once the tag exists. That is another reason to publish from a candidate, where it does no harm. Do not start a new run: once the tag exists, that calculates the next version or rejects the candidate. The job logs in to NuGet.org before it creates the tag, so without a policy for this workflow it fails before anything is public. A policy with too narrow a scope fails only when the packages are pushed, after the GitHub release exists.
+If the job `Publish the validated files` fails, correct the cause and use **Re-run failed jobs** in the same run. It continues with the same files and version, and skips what is already published. Do not use **Re-run all jobs** for a release without `candidate`: it builds other files, which are rejected once the tag exists. That is another reason to publish from a candidate, where it does no harm. Do not start a new run: once the tag exists, that calculates the next version or rejects the candidate. If something newer was released in the meantime, **Re-run failed jobs** in the original run is the only way to complete it. The job logs in to NuGet.org before it creates the tag, so without a policy for this workflow it fails before anything is public. A policy with too narrow a scope fails only when the packages are pushed, after the GitHub release exists.
 
 As in MinimalOpenAPI, a release is reported in its notes, which contain the changelog and the merged pull requests, and in the summary of the run. The workflow does not comment on issues or pull requests.
 
