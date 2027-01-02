@@ -110,7 +110,7 @@ internal sealed class MetadataPaths
                     return name;
                 }
 
-                other = PathCollision.Key(listed) == PathCollision.Key(name) ? listed : other;
+                other = PathCollision.Key(listed).Equals(PathCollision.Key(name), StringComparison.OrdinalIgnoreCase) ? listed : other;
             }
 
             return other ?? name;
