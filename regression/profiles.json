@@ -22,7 +22,7 @@
       "repository-tests": "full",
       "engine": "full",
       "sdk": {
-        "linux x64": { "full": [["sdk10-vstest", "sdk10-mtp"], ["sdk11-vstest", "sdk11-mtp"]] },
+        "linux x64": { "full": [["sdk10-vstest"], ["sdk10-mtp"], ["sdk11-vstest"], ["sdk11-mtp"]] },
         "linux arm64": { "full": [["sdk10-vstest", "sdk10-mtp"], ["sdk11-vstest", "sdk11-mtp"]] },
         "windows x64": { "full": [["sdk10-vstest"], ["sdk10-mtp"], ["sdk11-vstest"], ["sdk11-mtp"]] },
         "macos arm64": { "full": [["sdk10-vstest", "sdk10-mtp"], ["sdk11-vstest", "sdk11-mtp"]] }
@@ -33,7 +33,7 @@
       "repository-tests": "full",
       "engine": "full",
       "sdk": {
-        "linux x64": { "full": [["sdk10-vstest", "sdk10-mtp"], ["sdk11-vstest", "sdk11-mtp"]] },
+        "linux x64": { "full": [["sdk10-vstest"], ["sdk10-mtp"], ["sdk11-vstest"], ["sdk11-mtp"]] },
         "linux arm64": { "smoke": [["sdk10-vstest", "sdk10-mtp", "sdk11-vstest", "sdk11-mtp"]] },
         "windows x64": { "full": [["sdk11-vstest"], ["sdk11-mtp"]], "smoke": [["sdk10-vstest", "sdk10-mtp"]] },
         "macos arm64": { "smoke": [["sdk10-vstest", "sdk10-mtp", "sdk11-vstest", "sdk11-mtp"]] }
