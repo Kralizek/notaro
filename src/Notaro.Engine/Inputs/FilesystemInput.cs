@@ -43,13 +43,14 @@ internal sealed class FilesystemInput(string root, IgnoreRules ignore, bool incl
         foreach (FileSystemInfo item in new DirectoryInfo(directory.Length == 0 ? root : MaterializedTree.Physical(root, directory)).EnumerateFileSystemInfos())
         {
             string path = directory.Length == 0 ? item.Name : $"{directory}/{item.Name}";
-            if (item.Name == MetadataPaths.GitEntry)
+            bool isGitEntry = MetadataPaths.IsGitEntry(item);
+            if (isGitEntry)
             {
                 _ = metadata.AddRepository(item.FullName);
             }
 
             bool isDirectory = item is DirectoryInfo && item.LinkTarget is null;
-            if (metadata.IsNotaro(path) || (!includeGitMetadata && metadata.IsGit(path)) || ignore.IsIgnored(path, isDirectory))
+            if (metadata.IsNotaro(path) || (!includeGitMetadata && (isGitEntry || metadata.IsGitDirectory(path))) || ignore.IsIgnored(path, isDirectory))
             {
                 continue;
             }

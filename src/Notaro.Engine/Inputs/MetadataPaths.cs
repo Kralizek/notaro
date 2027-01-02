@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text;
 
 using Notaro.Configuration;
@@ -12,17 +13,15 @@ namespace Notaro.Inputs;
 /// </summary>
 internal sealed class MetadataPaths
 {
-    public const string GitEntry = ".git";
-
-    // A portable configuration must not depend on it, but both sides of these comparisons come from this system.
-    private static readonly StringComparison s_comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+    private const string GitEntry = ".git";
     private readonly string _root;
     private readonly List<string> _notaro = [], _git = [];
+    private int _endpoints;
 
     public MetadataPaths(string root)
     {
         _root = root;
-        foreach (string directory in (string[])[UserData.Stores, UserData.Sessions, .. LocalSocket.ActiveDirectories])
+        foreach (string directory in (string[])[UserData.Stores, UserData.Sessions])
         {
             if (Path.IsPathRooted(directory))
             {
@@ -39,10 +38,23 @@ internal sealed class MetadataPaths
     }
 
     /// <summary>Evidence, its locks and the refs of its synchronization, and what running processes of Notaro need.</summary>
-    public bool IsNotaro(string path) => Covers(_notaro, path);
+    public bool IsNotaro(string path)
+    {
+        // Another input can start a service while the files are listed.
+        for (ImmutableArray<string> endpoints = LocalSocket.Directories; _endpoints < endpoints.Length; _endpoints++)
+        {
+            Add(_notaro, Resolve(endpoints[_endpoints]));
+        }
 
-    /// <summary>Every entry with the name that Git reserves, and the Git directory of the workspace wherever it is.</summary>
-    public bool IsGit(string path) => path == GitEntry || path.EndsWith("/" + GitEntry, StringComparison.Ordinal) || Covers(_git, path);
+        return Covers(_notaro, path);
+    }
+
+    /// <summary>The Git directory of the workspace, which need not have the name that Git reserves.</summary>
+    public bool IsGitDirectory(string path) => Covers(_git, path);
+
+    /// <summary>Whether Git finds its data through this entry. Where the case of names does not matter, '.GIT' is such an entry too.</summary>
+    public static bool IsGitEntry(FileSystemInfo item)
+        => item.Name.Equals(GitEntry, StringComparison.OrdinalIgnoreCase) && SpellingOf(Path.GetDirectoryName(item.FullName)!, GitEntry) == item.Name;
 
     /// <summary>Notes what Notaro keeps in the repository of a <c>.git</c> entry. Returns its Git directory and the common one.</summary>
     public (string Directory, string Common)? AddRepository(string entry)
@@ -65,12 +77,51 @@ internal sealed class MetadataPaths
         // Something that contains the workspace does not hide it.
         if (directory is not null && PhysicalPath.Contains(_root, directory) && Path.GetRelativePath(_root, directory) is var relative && relative != ".")
         {
-            paths.Add(OperatingSystem.IsWindows() ? relative.Replace('\\', '/') : relative);
+            // As the folders are listed, so that exact comparisons suffice. Whether case matters can differ from volume to volume.
+            string current = _root;
+            var names = new List<string>();
+            foreach (string name in relative.Split(Path.DirectorySeparatorChar))
+            {
+                names.Add(SpellingOf(current, name));
+                current = Path.Combine(current, names[^1]);
+            }
+
+            paths.Add(string.Join('/', names));
+        }
+    }
+
+    /// <summary>The name on disk of what the system finds under this one.</summary>
+    private static string SpellingOf(string directory, string name)
+    {
+        try
+        {
+            if (!Path.Exists(Path.Combine(directory, name)))
+            {
+                return name;
+            }
+
+            string? other = null;
+            foreach (string path in Directory.EnumerateFileSystemEntries(directory))
+            {
+                string listed = Path.GetFileName(path);
+                if (listed == name)
+                {
+                    return name;
+                }
+
+                other = listed.Equals(name, StringComparison.OrdinalIgnoreCase) ? listed : other;
+            }
+
+            return other ?? name;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return name;
         }
     }
 
     private static bool Covers(List<string> directories, string path)
-        => directories.Exists(d => path.StartsWith(d, s_comparison) && (path.Length == d.Length || path[d.Length] == '/'));
+        => directories.Exists(d => path.StartsWith(d, StringComparison.Ordinal) && (path.Length == d.Length || path[d.Length] == '/'));
 
     /// <summary>Null if it is no repository. Then nothing but the entry itself is metadata.</summary>
     private static (string Directory, string Common)? FindGitDirectory(string entry)

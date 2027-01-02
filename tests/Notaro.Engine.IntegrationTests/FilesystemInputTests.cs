@@ -80,6 +80,28 @@ public sealed class FilesystemInputTests : IDisposable
     }
 
     [Test]
+    public async Task The_case_of_metadata_counts_as_the_volume_decides()
+    {
+        string root = Repository();
+        Git(root, "init", "-q", "--separate-git-dir", Path.Combine(root, "storage"));
+        string before = await Fingerprint(root);
+        bool sensitive = !Directory.Exists(Path.Combine(root, "STORAGE"));
+        Write(root, "STORAGE/x", "x");
+        Assert.That(await Fingerprint(root), sensitive ? Is.Not.EqualTo(before) : Is.EqualTo(before), "a folder that differs only in case");
+
+        string nested = _sandbox.CreateRepository("repository/nested");
+        before = await Fingerprint(root);
+        string metadata = await Fingerprint(root, includeGitMetadata: true);
+        Directory.Move(Path.Combine(nested, ".git"), Path.Combine(nested, "moved"));
+        Directory.Move(Path.Combine(nested, "moved"), Path.Combine(nested, ".GIT"));
+        Assert.That(await Fingerprint(root), sensitive ? Is.Not.EqualTo(before) : Is.EqualTo(before), "'.GIT' is an ordinary name where case matters");
+        Assert.That(await Fingerprint(root, includeGitMetadata: true), Is.Not.EqualTo(metadata));
+        metadata = await Fingerprint(root, includeGitMetadata: true);
+        Write(nested, ".GIT/notaro/x", "x");
+        Assert.That(await Fingerprint(root, includeGitMetadata: true), sensitive ? Is.Not.EqualTo(metadata) : Is.EqualTo(metadata));
+    }
+
+    [Test]
     public async Task A_pointer_to_something_else_hides_nothing()
     {
         string root = Directory.CreateDirectory(_sandbox.Path("plain")).FullName;

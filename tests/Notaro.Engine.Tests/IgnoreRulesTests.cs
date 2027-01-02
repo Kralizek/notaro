@@ -63,6 +63,7 @@ public sealed class IgnoreRulesTests
     [TestCase(" ")]
     [TestCase("a ")]
     [TestCase("a\\\\ ")]
+    [TestCase("a\\  ")]
     [TestCase("a\nb")]
     [TestCase("a\r")]
     [TestCase("a\0")]

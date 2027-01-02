@@ -64,8 +64,8 @@ internal sealed class IgnoreRules
         }
 
         int text = rest.AsSpan().TrimEnd(' ').Length;
-        // A backslash that is escaped itself does not escape the space.
-        if (text < rest.Length && (text == 0 || (text - rest.AsSpan(0, text).TrimEnd('\\').Length) % 2 == 0))
+        // Only the first of several spaces can be escaped, and a backslash that is escaped itself does not escape it.
+        if (text < rest.Length && (text < rest.Length - 1 || (text - rest.AsSpan(0, text).TrimEnd('\\').Length) % 2 == 0))
         {
             throw Invalid("ends with a space, which Git would remove. Write '\\ ' if it belongs to the name");
         }

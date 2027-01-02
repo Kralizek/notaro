@@ -33,7 +33,7 @@ unit("A02", "Notaro.Engine.IntegrationTests", "Staging_a_deletion_or_a_move_chan
 unit("A03", "Notaro.Engine.IntegrationTests", "Covered_links_contribute_their_text", "Links_that_escape_the_snapshot_are_rejected", "Unreadable_files_are_rejected",
      "A_folder_that_became_a_link_counts_only_through_a_covered_link", "A_link_behind_an_uncovered_link_is_rejected_as_well", "A_file_that_became_a_folder_is_accepted_only_if_git_lists_the_content", "What_cannot_be_examined_is_an_error",
      "A_sparse_file_is_explicitly_absent_and_a_deleted_one_is_no_entry", "Different_trees_stay_different_however_they_are_staged", "Only_the_skip_worktree_flag_makes_a_missing_file_absent")
-unit("A03", "Notaro.Engine.IntegrationTests", "Git_operations_count_only_if_asked_for", "A_rule_cannot_bring_back_metadata", "Names_alone_do_not_make_a_file_metadata", "A_git_directory_elsewhere_in_the_workspace_is_found",
+unit("A03", "Notaro.Engine.IntegrationTests", "Git_operations_count_only_if_asked_for", "A_rule_cannot_bring_back_metadata", "Names_alone_do_not_make_a_file_metadata", "A_git_directory_elsewhere_in_the_workspace_is_found", "The_case_of_metadata_counts_as_the_volume_decides",
      "A_pointer_to_something_else_hides_nothing", "Repositories_below_a_workspace_without_git_are_treated_alike", "Rules_and_metadata_do_not_weaken_the_check_of_links", "Random_rules_select_what_git_selects", about="filesystem_selection")
 unit("A03", "Notaro.Engine.IntegrationTests", "Special_files_are_rejected", "The_executable_mode_counts_even_if_git_ignores_it", about="modes_and_special_files",
      not_on={"windows": "files have no execute permission there, and folders contain no pipes or devices"})
