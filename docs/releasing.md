@@ -48,11 +48,12 @@ Only platforms that passed acceptance get an executable. `executable.sh` creates
 
 The job `Verify the candidate` runs in every release and every dry run, before anything is published. It rejects a candidate unless all of this holds:
 
-- It comes from a successful run of this workflow in this repository on the same branch, not older than 14 days.
-- Its commit is the one that the publishing run uses. A merge in between makes it stale, because then the scripts, the required cases or the release notes can differ. Do a new dry run.
+- It comes from a successful run of this workflow in this repository on the same branch, and its files still exist. They are kept for 90 days.
+- Its commit is part of the history of `master`. `master` may have advanced since. The tag, the release and its notes belong to the validated commit, never to the newest one.
+- `.github/workflows` is the same in that commit and in `master`. This is a limit of GitHub: it refuses a tag or a release for a commit with other workflow files if the token is the one of a workflow, and that token cannot get the permission. After such a change, do a new dry run.
 - Its files still have the recorded artifact digest, checksums and commit, and no platform is missing.
-- Its raw results contain a passing result of every required case on every platform, for exactly these files. The report is created again and must be the same.
-- The calculated version is still the same, and neither its tag nor its package on NuGet.org exists.
+- Its raw results contain a passing result of every case that its commit requires on every platform, for exactly these files. The report is created again and must be the same.
+- The version calculated for its commit is still the same, so nothing else was released in between, and neither its tag nor its package on NuGet.org exists.
 
 With `dry_run` and `candidate`, the run only repeats these checks. Without `candidate` and without `dry_run`, one run builds, validates completely, verifies and publishes. There is no way to publish without comprehensive acceptance.
 

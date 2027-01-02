@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
 """Only a complete, successful and current candidate can be published, and nothing can be published without one."""
 
-import datetime
 import pathlib
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import candidate
 
-NOW = datetime.datetime(2027, 1, 10, tzinfo=datetime.timezone.utc)
 COMMIT, DIGEST = "a" * 40, "b" * 64
 
 
 class Api:
     def __init__(self):
         self.run = {"id": 7, "path": ".github/workflows/publish.yml", "event": "workflow_dispatch", "status": "completed", "conclusion": "success", "head_sha": COMMIT, "head_branch": "master",
-                    "run_started_at": "2027-01-08T00:00:00Z", "repository": {"full_name": "o/r"}, "head_repository": {"full_name": "o/r"}}
+                    "repository": {"full_name": "o/r"}, "head_repository": {"full_name": "o/r"}}
         self.artifacts = [{"id": 2, "name": "release-candidate", "expired": False, "digest": "sha256:x"}, {"id": 1, "name": "release", "expired": False, "digest": f"sha256:{DIGEST}"}]
         self.refs = [{"ref": "refs/tags/v1.0.0-alpha.30"}]
         self.document = {"format": 1, "run": "7", "commit": COMMIT, "version": "1.0.0-alpha.3", "tag": "v1.0.0-alpha.3", "bump": "minor", "channel": "alpha", "release_notes_start_tag": "v1.0.0-alpha.2",
@@ -32,8 +32,8 @@ class Candidate(unittest.TestCase):
     def accept(self, change=lambda api: None, run="7", current="8"):
         api = Api()
         change(api)
-        artifact = candidate.find(api, "o/r", run, current, COMMIT, "master", NOW)
-        found = candidate.check(api, "o/r", run, COMMIT, api.document)
+        artifact = candidate.find(api, "o/r", run, current, "master")
+        found = candidate.check(api, "o/r", run, api.document)
         candidate.available(api, "o/r", found["version"], found["tag"], ["1.0.0-alpha.2"])
         return artifact, found
 
@@ -53,14 +53,13 @@ class Candidate(unittest.TestCase):
 
     def test_everything_else_is_rejected(self):
         for change, text in (
-            (lambda a: a.run.update(head_sha="c" * 40), "Something was merged since"),
+            (lambda a: a.run.update(head_sha="c" * 40), "not from run 7 and commit ccc"),
             (lambda a: a.run.update(head_branch="feature"), "head_branch feature"),
             (lambda a: a.run.update(path=".github/workflows/ci.yml"), "path"),
             (lambda a: a.run.update(event="push"), "event push"),
             (lambda a: a.run.update(conclusion="failure"), "conclusion failure"),
             (lambda a: a.run.update(conclusion="cancelled"), "conclusion cancelled"),
             (lambda a: a.run.update(head_repository={"full_name": "fork/r"}), "another repository"),
-            (lambda a: a.run.update(run_started_at="2026-12-20T00:00:00Z"), "older than 14 days"),
             (lambda a: a.artifacts.pop(0), "no artifact 'release-candidate'"),
             (lambda a: a.artifacts[0].update(expired=True), "no artifact 'release-candidate'"),
             (lambda a: a.artifacts.pop(1), "do not exist"),
@@ -83,6 +82,48 @@ class Candidate(unittest.TestCase):
             self.accept(run="7/../8")
 
 
+class History(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = pathlib.Path(folder.name)
+        self.git("init", "-q", "-b", "master")
+        self.candidate = self.commit("src/a", "1")
+
+    def git(self, *arguments):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *arguments], cwd=self.root, capture_output=True, text=True, check=True).stdout.strip()
+
+    def commit(self, path, text):
+        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / path).write_text(text)
+        self.git("add", "-A")
+        self.git("commit", "-qm", path)
+        return self.git("rev-parse", "HEAD")
+
+    def judge(self, commit=None):
+        candidate.in_history(lambda *a: subprocess.run(["git", *a], cwd=self.root, capture_output=True).returncode, commit or self.candidate, self.git("rev-parse", "HEAD"))
+
+    def test_master_may_advance(self):
+        self.judge()
+        self.commit("src/a", "2")
+        self.commit("regression/coverage.txt", "3")
+        self.judge()
+
+    def test_a_commit_of_another_history_is_rejected(self):
+        self.git("checkout", "-qb", "other")
+        other = self.commit("src/a", "other")
+        self.git("checkout", "-q", "master")
+        self.commit("src/b", "2")
+        for commit in other, "c" * 40:
+            with self.assertRaisesRegex(candidate.Rejected, "not part of the history"):
+                self.judge(commit)
+
+    def test_github_would_refuse_the_tag_after_a_change_of_the_workflows(self):
+        self.commit(".github/workflows/ci.yml", "x")
+        with self.assertRaisesRegex(candidate.Rejected, "does not let a workflow tag"):
+            self.judge()
+
+
 def jobs():
     text = (ROOT / ".github/workflows/publish.yml").read_text()
     names = list(re.finditer(r"^  (\w+):\n", text[text.index("\njobs:\n"):], re.M))
@@ -99,6 +140,17 @@ class Workflow(unittest.TestCase):
         self.assertLess(publish.index("artifacts.py verify"), publish.index("nuget/login"))
         self.assertLess(publish.index("nuget/login"), publish.index("ensure-github-release"))
 
+    def test_the_validated_commit_gets_the_tag(self):
+        publish, job = jobs()["publish"], jobs()["candidate"]
+        self.assertIn("target: ${{ needs.candidate.outputs.commit }}", publish)
+        self.assertNotRegex(publish, r"GITHUB_SHA|github\.sha")
+        # The policy is the one of the branch. The results and the version are those of the commit.
+        switch = job.index('git checkout --quiet --detach "$COMMIT"')
+        for policy in ("candidate.py check", "candidate.py available", "artifacts.py verify"):
+            self.assertLess(job.index(policy), switch)
+        for own in ("acceptance-report.py", "calculate-next-version"):
+            self.assertGreater(job.index(own), switch)
+
     def test_only_the_publishing_job_may_write(self):
         for name, job in jobs().items():
             self.assertEqual(": write" in job, name == "publish", name)
@@ -114,7 +166,7 @@ class Workflow(unittest.TestCase):
         job = jobs()["candidate"]
         for text in ("candidate.py find", "candidate.py check", "candidate.py available", "artifacts.py verify artifacts --complete", "comprehensive"):
             self.assertIn(text, job)
-        self.assertRegex(job, r"acceptance-report\.py candidate/results .* comprehensive")
+        self.assertRegex(job, r"acceptance-report\.py candidate/results \"\$COMMIT\" .* comprehensive")
 
 
 if __name__ == "__main__":
