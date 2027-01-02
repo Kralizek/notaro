@@ -1,7 +1,7 @@
 name: Acceptance
 
 # Acceptance scenarios with the artifact 'release' of the same run, which artifacts.yml built. See regression/README.md.
-# Regression and Release use this workflow, so both accept files in the same way.
+# CI and Release use this workflow, so both accept files in the same way.
 on:
   workflow_call:
 

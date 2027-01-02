@@ -22,8 +22,11 @@ for path in sorted(pathlib.Path(sys.argv[1]).rglob("result.json")):
     except (ValueError, KeyError) as e:
         failed.append(f"{path.parent.name}: {e}")
         continue
-    if document["environment"].get("artifacts") != sys.argv[3]:
+    if document["environment"].get("artifacts") != sys.argv[3] and not all(catalog.is_repository_test(r["case"]) for r in document["results"]):
         failed.append(f"{path.parent.name}: it tested other files than those with the checksums {sys.argv[3]}")
+        continue
+    if document["environment"].get("modified"):
+        failed.append(f"{path.parent.name}: it tested a working tree with changes")
         continue
     target = document["environment"]["system"] + " " + document["environment"]["architecture"]
     commits.add(document["environment"]["commit"])

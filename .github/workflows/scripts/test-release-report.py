@@ -33,6 +33,16 @@ class Report(unittest.TestCase):
         r = report()
         self.assertEqual((r.returncode, "Not accepted" in r.stdout), (0, False), r.stdout + r.stderr)
 
+    def test_repository_tests_need_no_files(self):
+        def split(documents):
+            for d in list(documents):
+                tests = [r for r in d["results"] if r["case"].startswith("demonstrated")]
+                d["results"] = [r for r in d["results"] if r not in tests]
+                documents.append({**d, "environment": {**d["environment"], "artifacts": None}, "results": tests})
+
+        r = report(split)
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+
     def test_measurements_are_reported_separately(self):
         r = report()
         self.assertIn("Distribution and installation", r.stdout)
@@ -42,7 +52,8 @@ class Report(unittest.TestCase):
     def test_incomplete_results_are_not(self):
         for change, text in ((lambda d: d[0]["results"].pop(), "no passing result for "), (lambda d: d.pop(), "macOS arm64: no passing result"),
                              (lambda d: d[0]["results"][0].update(passed=False), f"Linux x64: failed {REQUIRED['linux'][0][0]} / "), (lambda d: d[1]["environment"].update(commit="c1"), "belong to c0, c1"),
-                             (lambda d: [e["environment"].update(commit="c1") for e in d], "belong to c1, but the release to c0"), (lambda d: d.clear(), "no commit"), (lambda d: d[0].pop("format"), "former identifiers"), (lambda d: d[0]["environment"].update(artifacts="a1"), "tested other files"), (lambda d: d[0]["environment"].pop("artifacts"), "tested other files")):
+                             (lambda d: [e["environment"].update(commit="c1") for e in d], "belong to c1, but the release to c0"), (lambda d: d.clear(), "no commit"), (lambda d: d[0].pop("format"), "former identifiers"), (lambda d: d[0]["environment"].update(modified=True), "working tree with changes"), (lambda d: d[0]["environment"].update(artifacts="a1"), "tested other files"), (lambda d: d[0]["environment"].pop("artifacts"), "tested other files"),
+                             (lambda d: d[0].update(results=[r for r in d[0]["results"] if r["case"].startswith("demonstrated")]), "Linux x64: no passing result for ")):
             r = report(change)
             self.assertEqual((r.returncode, text in r.stdout), (1, True), r.stdout[-600:] + r.stderr)
 

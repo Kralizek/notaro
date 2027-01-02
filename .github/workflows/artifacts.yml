@@ -1,6 +1,6 @@
 name: Artifacts
 
-# The files of a release, built once for everything that tests or publishes them. Regression and Release use this workflow.
+# The files of a release, built once for everything that tests or publishes them. CI and Release use this workflow.
 on:
   workflow_call:
     inputs:

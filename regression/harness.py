@@ -1,8 +1,8 @@
 """Runs real commands in throwaway workspaces and reads what they left behind. Used by every regression scenario."""
 import json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading
-import xml.etree.ElementTree as ET
 
 import artifacts as release_files
+import repository_tests
 import system
 from system import BASH, EXECUTABLE, RUNTIME, remove
 
@@ -316,29 +316,26 @@ class Shell:
 
 
 class Unit:
-    """Repository tests that demonstrate a scenario by name. Each suite runs once per runtime."""
+    """Repository tests that demonstrate a scenario by name. Given reports are used, or each suite runs once per runtime."""
 
-    lock, outcomes, messages = threading.Lock(), {}, {}
+    lock, known, reports = threading.Lock(), {}, None
 
     @classmethod
     def of(cls, suite, framework):
         with cls.lock:
-            if (suite, framework) not in cls.outcomes:
-                with tempfile.TemporaryDirectory() as folder:
-                    r = run(["dotnet", "test", f"tests/{suite}", "-c", "Release", "-f", framework, "--logger", "trx;LogFileName=r.trx", "--results-directory", folder], REPOSITORY, timeout=900)
-                    try:
-                        tests = ET.parse(pathlib.Path(folder) / "r.trx").getroot().iter("{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}UnitTestResult")
-                    except OSError:
-                        raise RuntimeError(r.stdout + r.stderr)
-                    outcomes = {}
-                    for t in tests:
-                        name = re.split(r"[(]", t.get("testName"))[0].split(".")[-1]
-                        outcomes.setdefault(name, []).append(t.get("outcome"))
-                        # Without it, a failure that does not repeat could not be explained.
-                        if error := "\n".join(m.text or "" for m in t.iter("{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}Message")).strip():
-                            cls.messages[suite, framework, name] = f"{t.get('testName')} after {t.get('duration')}\n{error}"
-                    cls.outcomes[suite, framework] = outcomes
-            return cls.outcomes[suite, framework]
+            if (suite, framework) not in cls.known:
+                try:
+                    if cls.reports:
+                        cls.known[suite, framework] = cls.reports.suite(suite, framework)
+                    else:
+                        with tempfile.TemporaryDirectory() as folder:
+                            repository_tests.record(pathlib.Path(folder), [(suite, framework)], report=lambda _: None)
+                            cls.known[suite, framework] = repository_tests.Reports(folder, fresh=True).suite(suite, framework)
+                except repository_tests.Rejected as e:
+                    cls.known[suite, framework] = e
+            if isinstance(cls.known[suite, framework], Exception):
+                raise cls.known[suite, framework]
+            return cls.known[suite, framework]
 
 
 def terminal(command, cwd, env, timeout):

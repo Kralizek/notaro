@@ -8,7 +8,7 @@ run.py --write-coverage    after adding, renaming or removing a case on purpose
 """
 import argparse, concurrent.futures, importlib, json, os, pathlib, platform, re, subprocess, sys, tempfile, time, traceback
 
-import catalog, harness, system
+import catalog, harness, repository_tests, system
 from harness import PLATFORMS, SDKS, Tools, run
 
 SCENARIOS, EXCEPTIONS, MEASUREMENTS = [], {}, catalog.of_kind("measurement")
@@ -17,7 +17,8 @@ KNOWN, DEFERRED = list(catalog.TITLES), catalog.of_kind("external")
 # What each job of a gate must run. Pull requests and releases run functional shards; the manual Performance workflow runs measurements.
 # The properties of a case decide, never the name of its scenario.
 SHARDS = {
-    "engine": lambda c: c[0] not in MEASUREMENTS and c[2] not in SDKS,
+    "repository-tests": lambda c: catalog.is_repository_test(c[1].__name__),
+    "engine": lambda c: c[0] not in MEASUREMENTS and c[2] not in SDKS and not catalog.is_repository_test(c[1].__name__),
     "sdk10": lambda c: c[0] not in MEASUREMENTS and c[2] == SDKS[0],
     "sdk11": lambda c: c[0] not in MEASUREMENTS and c[2] == SDKS[1],
     "measurements": lambda c: c[0] in MEASUREMENTS,
@@ -58,9 +59,9 @@ def unit(identity, suite, *tests, frameworks=("net10.0", "net11.0"), about="", n
     def demonstrated_by_named_tests(tools, framework):
         found = harness.Unit.of(suite, framework)
         for test in tests:
-            expect(set(found.get(test, ["not executed"])), {"Passed"}, f"{suite}: {test}", harness.Unit.messages.get((suite, framework, test), ""))
+            expect(set(found.outcomes.get(test, ["not executed"])), {"Passed"}, f"{suite}: {test}", found.messages.get(test, ""))
         return {"tests": list(tests)}
-    demonstrated_by_named_tests.__name__ += "_of_" + suite.replace(".", "_") + (f"_about_{about}" if about else "")
+    demonstrated_by_named_tests.__name__ = catalog.REPOSITORY_TESTS + "_of_" + suite.replace(".", "_") + (f"_about_{about}" if about else "")
     scenario(identity, sdks=frameworks, platforms=(None,), not_on=not_on)(demonstrated_by_named_tests)
 
 
@@ -102,7 +103,7 @@ def execute(case, tools):
         arguments = [a for a in (sdk, kind) if a is not None]
         facts = function(tools, *arguments)
         error = None
-    except Failure as e:
+    except (Failure, repository_tests.Rejected) as e:
         error = str(e)
     except Exception:
         error = traceback.format_exc()
@@ -121,6 +122,7 @@ def main():
     options.add_argument("--case", help="a regular expression for names of cases")
     options.add_argument("--tools", help="reuse this folder with packages and executable, or build them into it when it is empty")
     options.add_argument("--artifacts", help="test the sealed files in this folder, which package.sh or the workflows made from this commit")
+    options.add_argument("--test-reports", help="use the reports that repository_tests.py wrote into this folder, instead of running the suites")
     options.add_argument("--output")
     options.add_argument("--shard", action="append", choices=SHARDS, help="cannot be combined with another selection")
     options.add_argument("--write-coverage", action="store_true")
@@ -148,15 +150,19 @@ def main():
         selected.remove(c)
         print(f"NOT APPLICABLE {describe(c)}: {EXCEPTIONS[c[1]][system.NAME]}", flush=True)
     folder = pathlib.Path(options.tools or tempfile.mkdtemp(prefix="notaro-tools-")).resolve()  # Scenarios run in other folders.
-    tools = Tools(folder, options.artifacts)
-    if not tools.notaro.exists():
-        tools.prepare()
-    if any(c[0] == "managed-provider-services" for c in selected) and not (folder / "deno").exists():
+    if options.test_reports:
+        harness.Unit.reports = repository_tests.Reports(options.test_reports)
+    tools = None
+    if not all(catalog.is_repository_test(c[1].__name__) for c in selected):  # Those need no packages and no executable.
+        tools = Tools(folder, options.artifacts)
+        if not tools.notaro.exists():
+            tools.prepare()
+    if tools and any(c[0] == "managed-provider-services" for c in selected) and not (folder / "deno").exists():
         tools.prepare_services()
 
     git = lambda *a: run(["git", *a], harness.REPOSITORY).stdout.strip()
     environment = {"commit": git("rev-parse", "HEAD"), "modified": bool(git("status", "--porcelain")), "os": platform.platform(), "system": system.NAME, "architecture": system.ARCHITECTURE,
-                   "version": harness.VERSION, "sdks": sorted({c[2] for c in selected if c[2] in SDKS}), "artifacts": (tools.provenance or tools.check())["checksums"]}
+                   "version": harness.VERSION, "sdks": sorted({c[2] for c in selected if c[2] in SDKS}), "artifacts": (tools.provenance or tools.check())["checksums"] if tools else None}
     # Measurements run alone at the end.
     measured = [c for c in selected if c[0] in MEASUREMENTS]
     results = []

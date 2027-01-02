@@ -84,12 +84,12 @@ jobs:
           path: notes
           if-no-files-found: error
 
-  # Independent of the files, so it does not delay them.
+  # These do not depend on the files, so they do not delay them.
   source:
     name: Check the source
     needs: version
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -98,11 +98,13 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-          dotnet-version: 10.0.x
       - run: dotnet format --verify-no-changes
       - run: python3 protocols/tools/verify-vectors.py
-      - run: dotnet build --warnaserror
-      - run: dotnet test --no-build -m:1 -p:TestTfmsInParallel=false
+
+  test:
+    name: Repository
+    needs: version
+    uses: ./.github/workflows/repository-tests.yml
 
   artifacts:
     name: Files
@@ -120,7 +122,7 @@ jobs:
   report:
     name: Report the acceptance results
     if: ${{ !cancelled() && needs.artifacts.result == 'success' }}
-    needs: [version, artifacts, acceptance]
+    needs: [version, test, artifacts, acceptance]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -169,7 +171,7 @@ jobs:
   publish:
     name: Publish the validated files
     if: ${{ !inputs.dry_run }}
-    needs: [version, source, artifacts, acceptance, report]
+    needs: [version, source, test, artifacts, acceptance, report]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

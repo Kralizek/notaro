@@ -13,8 +13,16 @@ RESULT_FORMAT = 2
 TARGETS = {"linux x64": "Linux x64", "linux arm64": "Linux arm64", "windows x64": "Windows x64", "macos arm64": "macOS arm64"}
 
 
+# Cases that stand for named tests of this repository. They test its source, and no files of a release.
+REPOSITORY_TESTS = "demonstrated_by_named_tests"
+
+
 class UnknownNames(ValueError):
     pass
+
+
+def is_repository_test(case):
+    return case.startswith(REPOSITORY_TESTS)
 
 
 def of_kind(kind):
