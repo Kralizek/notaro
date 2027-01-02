@@ -221,8 +221,9 @@ def dotnet_tool(tools, sdk, platform):
     """The .NET tool of a repository. Its evidence and arguments are those of the executable, also for 'dotnet test'."""
     w = Workspace(tools, sdk, platform)
     try:
-        # The home remembers where tools are. Two installations at once in the shared folder of packages disturb each other.
-        w.env["DOTNET_CLI_HOME"], installing = str(w.base / "home"), {"NUGET_PACKAGES": str(w.base / "tool packages")}
+        # The home remembers where tools are, and .NET would add it to the PATH of the Windows user. Two installations at once in the shared folder of packages disturb each other.
+        w.env |= {"DOTNET_CLI_HOME": str(w.base / "home"), "DOTNET_ADD_GLOBAL_TOOLS_TO_PATH": "false"}
+        installing = {"NUGET_PACKAGES": str(w.base / "tool packages")}
 
         def dotnet(*arguments, env=None):
             return run(["dotnet", *arguments], w.root, w.env | (env or {}), timeout=240)

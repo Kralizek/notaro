@@ -26,10 +26,10 @@
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
-  <!-- The property above leaves the symbols of referenced projects. -->
-  <Target Name="_NotaroPublishNoSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+  <!-- Like the archive, the package has only the executable: no symbols of other projects, and no module for IIS on Windows. -->
+  <Target Name="_NotaroPublishOnlyExecutable" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' or '%(Filename)' == 'aspnetcorev2_inprocess'" />
     </ItemGroup>
   </Target>
 
