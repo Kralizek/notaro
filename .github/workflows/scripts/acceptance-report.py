@@ -18,7 +18,7 @@ functional = catalog.of_kind("functional")
 cases = {name: marks for name, marks in catalog.read_coverage((regression / "coverage.txt").read_text()).items() if name.split()[0] in functional}
 every = {t: catalog.applicable(cases, t.split()[0]) for t in TARGETS}
 required = {t: catalog.required(cases, profile, t) for t in TARGETS}
-passed, failed, commits, systems = {t: set() for t in TARGETS}, [], set(), {t: set() for t in TARGETS}
+passed, failed, commits, systems, reported = {t: set() for t in TARGETS}, [], set(), {t: set() for t in TARGETS}, {t: 0 for t in TARGETS}
 for path in sorted(pathlib.Path(folder).rglob("result.json")):
     try:
         document = catalog.read_result(path.read_text())
@@ -40,6 +40,7 @@ for path in sorted(pathlib.Path(folder).rglob("result.json")):
         name = catalog.case_name(r)
         if r["passed"]:
             passed[target].add(name)
+            reported[target] += r.get("observed") == "reports"
         else:
             failed.append(f"{TARGETS[target]}: failed {catalog.explain(name)}")
 
@@ -57,7 +58,9 @@ for key, domain in catalog.DOMAINS.items():
     names = [n for n in cases if catalog.DOMAIN[n.split()[0]] == key]
     if names:
         print(f"| {domain['title']} | " + " | ".join(f"{sum(n in passed[t] for n in required[t] if n in names)} of {sum(n in required[t] for n in names)} cases" + (f", {len(set(names) & set(every[t]) - set(required[t]))} not required" if set(names) & set(every[t]) - set(required[t]) else "") for t in TARGETS) + " |")
+print("| Of these, shown by reports of test suites | " + " | ".join(f"{reported[t]} cases" for t in TARGETS) + " |")
 print("| Tested on | " + " | ".join(", ".join(sorted(systems[t])) or "nothing" for t in TARGETS) + " |")
+print("\nThe reports come from executions of the repository test suites on the same commit and system, in the same workflow run. All other cases were executed by the harness. Nothing was accepted because of earlier evidence.")
 print(f"\nOther versions of these systems were not tested, including the documented minimum versions. {' and '.join(catalog.of_kind('measurement'))} are measured separately in the manually dispatched Performance workflow, not here. {' and '.join(catalog.of_kind('external'))} is a separate trial and no part of this run, see #34 and #35.")
 if problems:
     print("\n**Not accepted:**\n\n" + "\n".join(f"- {p}" for p in problems))

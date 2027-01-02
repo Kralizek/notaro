@@ -286,6 +286,36 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # Also for a run that failed or only verified a candidate. Nothing depends on it.
+  timings:
+    name: Keep the timings
+    if: ${{ always() }}
+    needs: [acceptance, report, candidate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: result *
+          path: results
+      # For comparing pipelines, see docs/development.md. It decides nothing, so nothing waits for it.
+      - name: Keep the timings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/workflows/scripts/timings.py results timings.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: timings
+          path: timings.json
+          retention-days: 90
+          overwrite: true
+
   publish:
     name: Publish the validated files
     if: ${{ !cancelled() && !inputs.dry_run && needs.candidate.result == 'success' }}

@@ -85,7 +85,7 @@ class Prior(unittest.TestCase):
         self.assertLess(result.index("gate.py"), result.index("prior.py record"))
         # The condition of a step has an implicit success() unless it uses another status function.
         self.assertRegex(result, r"if: github\.event_name == 'pull_request'\n[^\n]*\n(?:[^\n]*\n)*?[^\n]*prior\.py record")
-        self.assertNotRegex(result[result.index("gate.py"):], r"always\(\)|cancelled\(\)|failure\(\)")
+        self.assertNotRegex(result[result.index("gate.py"):result.index("name: validated-tree")], r"always\(\)|cancelled\(\)|failure\(\)")
         self.assertIn('git show "$BASE:.github/workflows/scripts/prior.py"', ci)
 
 

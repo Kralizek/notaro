@@ -54,6 +54,15 @@ class Evidence(unittest.TestCase):
             self.write(trx(assembly=other))
             self.rejected("the report is about")
 
+    def test_a_suite_that_was_skipped_successfully_was_not_executed(self):
+        # Like a project that is skipped because of earlier evidence.
+        self.write(entry={"sha256": None, "exitCode": 0})
+        self.rejected("nothing shows that it was executed")
+        (self.folder / "r.trx").unlink()
+        self.rejected("nothing shows that it was executed")
+        self.write(trx(()))
+        self.rejected("the report is about nothing")
+
     def test_reports_of_a_changed_working_tree_are_not_used_later(self):
         with mock.patch.object(repository_tests, "source", lambda: SOURCE | {"modified": True}):
             self.write()

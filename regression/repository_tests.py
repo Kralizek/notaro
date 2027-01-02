@@ -5,8 +5,11 @@ repository_tests.py FOLDER [--no-build]    every suite on each of its frameworks
                                            after all of them have run
 
 A report counts only for the source, system and architecture that it was recorded on, if it is complete and nothing in it failed.
+
+A report says that the tests were executed. Evidence of an earlier validation says something else: a project that is skipped because
+of it writes no report, and this must never be taken for an execution. Whoever wants to accept it has to do that explicitly.
 """
-import argparse, collections, hashlib, json, pathlib, platform, re, subprocess, sys, time
+import argparse, collections, datetime, hashlib, json, pathlib, platform, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 import system
@@ -31,12 +34,12 @@ def suites():
 def run_suite(suite, framework, folder, build=True):
     """Runs one suite and describes its report. The entry says what happened, and never that it is good."""
     name = f"{suite}.{framework}.trx"
-    started = time.monotonic()
+    started, started_at = time.monotonic(), datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     r = subprocess.run(["dotnet", "test", f"tests/{suite}", "-c", CONFIGURATION, "-f", framework, *([] if build else ["--no-build"]), "--logger", f"trx;LogFileName={name}", "--results-directory", str(folder)],
                        cwd=REPOSITORY, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=1200)
     report = folder / name
     return {"suite": suite, "framework": framework, "file": name, "sha256": hashlib.sha256(report.read_bytes()).hexdigest() if report.exists() else None,
-            "exitCode": r.returncode, "seconds": round(time.monotonic() - started, 1)}, r.stdout + r.stderr
+            "exitCode": r.returncode, "startedAt": started_at, "seconds": round(time.monotonic() - started, 1)}, r.stdout + r.stderr
 
 
 def describe(entries):
@@ -68,6 +71,8 @@ class Reports:
         entry, context = self.entries.get((suite, framework)), f"{suite} on {framework}"
         if entry is None:
             raise Rejected(f"{context}: there is no report")
+        if entry["sha256"] is None:
+            raise Rejected(f"{context}: it wrote no report, so nothing shows that it was executed, although it ended with exit code {entry['exitCode']}")
         try:
             content = (self.folder / entry["file"]).read_bytes()
             if hashlib.sha256(content).hexdigest() != entry["sha256"]:

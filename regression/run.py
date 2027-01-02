@@ -6,11 +6,12 @@ run.py --list              names and titles of the scenarios by domain
 run.py --shard NAME [--profile NAME]    exactly the cases that coverage.txt requires of a shard, or those that a profile requires here
 run.py --write-coverage    after adding, renaming or removing a case on purpose
 """
-import argparse, concurrent.futures, importlib, json, os, pathlib, platform, re, subprocess, sys, tempfile, time, traceback
+import argparse, concurrent.futures, datetime, importlib, json, os, pathlib, platform, re, subprocess, sys, tempfile, time, traceback
 
 import catalog, harness, repository_tests, system
 from harness import PLATFORMS, SDKS, Tools, run
 
+BEGIN, BEGIN_AT = time.monotonic(), datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 SCENARIOS, EXCEPTIONS, MEASUREMENTS = [], {}, catalog.of_kind("measurement")
 COVERAGE = pathlib.Path(__file__).with_name("coverage.txt")
 KNOWN, DEFERRED = list(catalog.TITLES), catalog.of_kind("external")
@@ -97,7 +98,8 @@ def execute(case, tools):
         error = str(e)
     except Exception:
         error = traceback.format_exc()
-    return {"scenario": identity, "case": function.__name__, "sdk": sdk, "platform": kind, "passed": error is None, "seconds": round(time.monotonic() - started, 1), "facts": facts, "error": error}
+    return {"scenario": identity, "case": function.__name__, "sdk": sdk, "platform": kind, "passed": error is None,
+            "observed": "reports" if harness.Unit.reports and catalog.is_repository_test(function.__name__) else "execution", "startedAfter": round(started - BEGIN, 1), "seconds": round(time.monotonic() - started, 1), "facts": facts, "error": error}
 
 
 def main():
@@ -157,6 +159,8 @@ def main():
     git = lambda *a: run(["git", *a], harness.REPOSITORY).stdout.strip()
     environment = {"commit": git("rev-parse", "HEAD"), "modified": bool(git("status", "--porcelain")), "os": platform.platform(), "system": system.NAME, "architecture": system.ARCHITECTURE,
                    "version": harness.VERSION, "sdks": sorted({c[2] for c in selected if c[2] in SDKS}), "artifacts": (tools.provenance or tools.check())["checksums"] if tools else None}
+    suites = harness.Unit.reports.entries.values() if harness.Unit.reports else []
+    timing = {"startedAt": BEGIN_AT, "preparationSeconds": round(time.monotonic() - BEGIN, 1), "parallelCases": options.jobs, "suites": [{k: e.get(k) for k in ("suite", "framework", "startedAt", "seconds")} for e in suites]}
     # Measurements run alone at the end.
     measured = [c for c in selected if c[0] in MEASUREMENTS]
     results = []
@@ -179,8 +183,9 @@ def main():
     print(f"\n{len(results) - len(failed)} of {len(results)} cases passed, commit {environment['commit'][:12]}{' with changes' if environment['modified'] else ''}, {environment['os']}")
     untested = [i for i in KNOWN if i not in {r["scenario"] for r in results}]
     print(f"Not tested here: {', '.join(untested) if len(untested) < 9 else f'{len(untested)} of {len(KNOWN)} scenarios, which the result file lists' if untested else 'none'}")
+    timing["totalSeconds"] = round(time.monotonic() - BEGIN, 1)
     if options.output:
-        pathlib.Path(options.output).write_text(json.dumps({"format": catalog.RESULT_FORMAT, "environment": environment, "profile": options.profile, "shards": options.shard or [], "untested": untested, "results": results}, indent=1))
+        pathlib.Path(options.output).write_text(json.dumps({"format": catalog.RESULT_FORMAT, "environment": environment, "timing": timing, "profile": options.profile, "shards": options.shard or [], "untested": untested, "results": results}, indent=1))
     if not options.tools:
         system.remove(folder)
     missing = unfinished(selected, results)

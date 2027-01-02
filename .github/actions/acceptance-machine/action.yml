@@ -22,6 +22,10 @@ runs:
     - if: runner.os == 'Windows'
       shell: bash
       run: pip install pywinpty==3.0.2
+    # Usually it runs already. Once in a while it does not, and then a case that needs containers would fail.
+    - if: runner.os == 'Windows' && inputs.services == 'true'
+      shell: pwsh
+      run: Start-Service docker; docker version --format '{{.Server.Version}}'
     - if: runner.os == 'macOS'
       uses: actions/setup-python@v6
       with:

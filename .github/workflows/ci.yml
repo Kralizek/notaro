@@ -132,6 +132,9 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v6
         with:
@@ -172,4 +175,20 @@ jobs:
           path: validation.json
           if-no-files-found: error
           retention-days: 14
+          overwrite: true
+      # For comparing pipelines, see docs/development.md. It decides nothing, so it cannot fail the validation.
+      - name: Keep the timings
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN: ${{ toJSON(needs.plan.outputs) }}
+        run: python3 .github/workflows/scripts/timings.py results timings.json >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: timings
+          path: timings.json
+          retention-days: 90
           overwrite: true
