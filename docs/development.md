@@ -128,7 +128,7 @@ The job `Validation result` always runs. It fails if a planned job did not succe
 
 ### Timings
 
-Each run of CI and Release keeps an artifact `timings` for 90 days. `timings.json` has the jobs with their steps and the time that each waited for a runner, the repository test suites by framework, and every acceptance case with its start and duration. It also says what was planned, which commit was tested and on which system. So two states of the pipeline can be compared by the same jobs, suites and cases, instead of by the duration of whole runs, which depends on the runners that are free.
+Each run of CI and Release keeps an artifact `timings` for 90 days. `timings.json` has the jobs with their steps and the time that each waited for a runner, the repository test suites by framework, and every acceptance case with its start and duration. It also says what was planned, which commit was tested and on which system. So two states of the pipeline can be compared by the same jobs, suites and cases, instead of by the duration of whole runs, which depends on the runners that are free. The [baseline of January 2027](measurements/ci-2027-01/README.md) is kept in the repository.
 
 It records for every case whether the harness executed it or read it from a report of a suite that the same workflow run executed (`observed`). Evidence of an earlier validation is neither. A test project that is skipped because of such evidence writes no report, and then the reports are incomplete and refused. This must stay distinguishable when Notaro validates its own changes one day, which it does not do yet.
 
