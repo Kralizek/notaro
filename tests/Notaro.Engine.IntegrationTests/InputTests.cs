@@ -425,7 +425,7 @@ public sealed class InputTests : IDisposable
         Link(repository, "self", target);
 
         Assert.That(async () => await Source(repository), Unsupported);
-        Assert.That(async () => await Contribution(new FilesystemInput(repository, [".git", "*.log"])), Unsupported);
+        Assert.That(async () => await Contribution(Files(repository, "*.log")), Unsupported);
     }
 
     [Test]
@@ -449,7 +449,7 @@ public sealed class InputTests : IDisposable
             await mkfifo.WaitForExitAsync();
         }
 
-        Assert.That(async () => await Contribution(new FilesystemInput(directory, [])), Unsupported);
+        Assert.That(async () => await Contribution(Files(directory)), Unsupported);
     }
 
     /// <summary>The other systems normally cannot even store two such names.</summary>
@@ -491,23 +491,6 @@ public sealed class InputTests : IDisposable
 
         Assert.That(PhysicalPath.Resolve(result.OutputText.Trim()), Is.EqualTo(repository));
         Assert.That(await Source(repository), Is.EqualTo(expected));
-    }
-
-    [Test]
-    public async Task Filesystem_exclusions_are_explicit()
-    {
-        string root = Directory.CreateDirectory(_sandbox.Path("plain")).FullName;
-        Write(root, "src/a.txt", "a");
-        string before = await Contribution(new FilesystemInput(root, ["bin", "**/*.log", "out/*/x"]));
-
-        Write(root, "bin/deep/file", "x");
-        Write(root, "src/x.log", "x");
-        Write(root, "top.log", "x");
-        Write(root, "out/a/x", "x");
-        Assert.That(await Contribution(new FilesystemInput(root, ["bin", "**/*.log", "out/*/x"])), Is.EqualTo(before));
-
-        Write(root, "src/bin/file", "x");
-        Assert.That(await Contribution(new FilesystemInput(root, ["bin", "**/*.log", "out/*/x"])), Is.Not.EqualTo(before), "'bin' only names the folder in the root");
     }
 
     [Test]
@@ -582,6 +565,8 @@ public sealed class InputTests : IDisposable
 
     private static NUnit.Framework.Constraints.IResolveConstraint Unsupported
         => Throws.TypeOf<NotaroException>().With.Property("Code").EqualTo(DiagnosticCodes.InputUnsupported);
+
+    private static FilesystemInput Files(string root, params string[] ignore) => new(root, new IgnoreRules([.. ignore], "ignore"));
 
     private static Task<string> Source(string workspace) => Contribution(new GitInput(workspace));
 

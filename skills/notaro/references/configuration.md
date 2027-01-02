@@ -24,7 +24,7 @@ The file is found from the current directory upwards, and its folder is the work
 | Kind | Contributes |
 | --- | --- |
 | `git` | Every tracked file, even if `.gitignore` names it, and every other file that is not ignored, as it is on disk |
-| `filesystem` | Every file below the root, also ignored ones. Leave out folders with `settings.exclude`, for example `[.git, "**/bin", "**/obj"]`. Patterns start at the root, so `bin` is only the folder there. In a Git repository, always leave out `.git`: otherwise every run changes its own input and nothing is reused |
+| `filesystem` | Every file below the root, also those that `.gitignore` names, but not Git metadata. [Leave out more](#files-of-the-filesystem-input) with `ignore` |
 | `platform` | Operating system and architecture |
 | `environment` | The values of the environment variables that you name |
 | `executable` | The exact standard output of a command |
@@ -58,6 +58,43 @@ inputs:
 - **Variables:** declare those that change the result, such as `Configuration`, a region or a feature flag. Do not include machine or job metadata merely because it exists, since it can prevent reuse across machines. Include it if it actually changes the validation: `CI`, `HOME` or a build number may be relevant to some workloads.
 - The variables are those of `notaro run` itself, or of a plain `dotnet test`. Notaro does not see one that a wrapped script sets for its own commands. Names that start with `NOTARO_` are not allowed.
 - Values are not stored, only their digest. The digest of a guessable secret can be guessed.
+
+### Files of the filesystem input
+
+```yaml
+inputs:
+  source:
+    kind: filesystem
+    settings:
+      includeGitMetadata: false
+      ignore:
+        - "**/bin/"
+        - "*.log"
+        - "!important.log"
+        - "/TestResults/"
+```
+
+Both settings are optional. The example shows the default of `includeGitMetadata`; without `ignore`, nothing more is left out.
+
+- **`ignore`** has the rules of a `.gitignore` file in the workspace root, in order: `bin/` is a folder in any place, `/bin/` only the one in the root, `!` includes again. As in Git, nothing can be included again below a folder that is left out: write `logs/*` and `!logs/keep`. Quote the patterns, because `*`, `!`, `#` and `[` have a meaning in YAML.
+- `.gitignore` files are not read. Repeat the rules that you need.
+- Case always counts, on every system. A pattern that Git would ignore or that is ambiguous, such as `bin\Debug`, `a**` or a comment, is an [error](https://github.com/Kralizek/notaro/blob/master/docs/design/input-providers.md#patterns).
+- **`includeGitMetadata: true`** adds `.git`, for a validation that reads it, such as one that checks commit messages. Commits, fetches and also `notaro refresh` and `notaro publish` can then cause a fresh run, as can the maintenance that Git starts in the background after them, and evidence normally does not count in another clone. Without it, Notaro does not notice a change there. To depend on one fact only, such as the current commit, an `executable` input with `[git, rev-parse, HEAD]` is more precise.
+- What Notaro itself stores never counts.
+- Leave out only what the validation does not read. Otherwise a change there is not noticed.
+
+**Before 1.0.0-alpha.3**, the setting was `exclude`. It is an error now, because its patterns had another meaning. Rename it to `ignore`, remove `.git`, and put `/` in front of every other pattern to keep what it did:
+
+| `exclude` | `ignore` |
+| --- | --- |
+| `.git` | Remove it |
+| `bin` | `/bin` |
+| `"**/bin"` | `"/**/bin"`, or simply `bin` |
+| `"*.log"` | `"/*.log"`. Without the slash, it now counts in every folder |
+| `"a**"`, `"**.log"` | `"/a*"`, `"/*.log"`: `**` next to other characters meant `*`, and is an error now |
+| `"[x]"`, `'a\b'` | `'/\[x]'`, `'/a\\b'`: brackets and backslashes were ordinary characters |
+
+If you had included `.git` on purpose, set `includeGitMetadata: true`. The changed `notaro.yaml` is a file that counts, so everything runs once more.
 
 **Validations with different inputs:** the inputs of a file apply to everything validated with it. If, for example, lint is portable and the tests are not, describe the tests in `notaro.yaml` and use a second file for the other: `notaro run --config notaro.lint.yaml --root . -- npm run lint`. Use the same options everywhere, also for `verify`.
 

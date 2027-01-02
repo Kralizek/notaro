@@ -27,6 +27,8 @@ internal sealed class GitSandbox : IDisposable
         Git(repository, "config", "user.email", "test@example.invalid");
         Git(repository, "config", "core.autocrlf", "false");
         Git(repository, "config", "protocol.file.allow", "always");
+        // A commit starts it in the background, where its lock changes the Git directory for a moment.
+        Git(repository, "config", "maintenance.auto", "false");
     }
 
     public static void Write(string repository, string path, string content)

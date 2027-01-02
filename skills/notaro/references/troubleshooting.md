@@ -18,7 +18,7 @@ For .NET projects, compare `validation.parts[]` of two reports of `notaro run --
 | `evidence` is `notEligible` | A run that proves too little: skipped tests, a filter, `--no-build`, a missing solution hook, or for MTP with SDK 11 an `environment` input without `DOTNET_CLI_USE_MSBUILD_SERVER=0`. `diagnostics` has the reason with the same `partId`: see [.NET projects](#net-projects). A plain `dotnet test` prints it |
 | `verify` misses, all diagnostics are empty, and a part is `disabled` | That project is opted out, so the whole command can never be verified. The other parts are still reused |
 
-Files that a command generates belong into `.gitignore`.
+Files that a command generates belong into `.gitignore`, or for a `filesystem` input into its `ignore`.
 
 ## The command does not start
 
@@ -40,9 +40,9 @@ Line endings count as well, and `git status` does not show such a difference. `g
 | Code | Meaning and remedy |
 | --- | --- |
 | `inputs.changed` | Files changed during the run, for example through a formatter or an editor. Run again; if the command itself writes them, ignore them or commit the result |
-| `input.unsupported-entry` | A submodule, a nested repository, a link that is broken or leaves the repository, or a file or folder that cannot be read. Remove or repair it, or use a `filesystem` input that excludes it |
+| `input.unsupported-entry` | A submodule, a nested repository, a link that is broken or leaves the repository, or a file or folder that cannot be read. Remove or repair it, or use a `filesystem` input that leaves it out with `ignore`. A link into `.git` is such an entry too, unless `includeGitMetadata` is set |
 | `input.failed`, `provider.failed`, `provider.protocol` | An input or store program failed or answered wrongly. Its error output is shown before the report. For an `environment` input, several spellings of one variable have different values: remove one. If the message says that a part was not known before the build, the solution hook is missing |
-| `configuration.invalid`, `usage.invalid`, `alias.mismatch` | The message names the setting. `compositionReuse` existed only in release candidates: remove it |
+| `configuration.invalid`, `usage.invalid`, `alias.mismatch` | The message names the setting. `compositionReuse` existed only in release candidates: remove it. `exclude` of a `filesystem` input [became `ignore`](configuration.md#files-of-the-filesystem-input) |
 | `store.recovery-required` | The local store was deleted. Run `notaro refresh`. Unpublished failures are lost, so use `--force` for important validations |
 | `store.corrupt`, `sync.remote-corrupt` | Do not edit or delete files. Keep them as they are and report the problem |
 | `sync.no-remote`, `sync.remote-unavailable`, `sync.push-rejected` | Remote, credentials or branch rules. Local evidence is safe |

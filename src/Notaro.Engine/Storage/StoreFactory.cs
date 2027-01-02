@@ -39,7 +39,7 @@ internal static class StoreFactory
     {
         string root = CanonicalJson.Digest(JsonValue.Create(configuration.Root));
         string directory = path is null
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "notaro", "stores", root)
+            ? Path.Combine(UserData.Stores, root)
             : PhysicalPath.Resolve(Path.GetFullPath(path, configuration.ConfigurationDirectory));
 
         // Evidence inside the fingerprinted files would change every fingerprint it is stored under.

@@ -94,7 +94,16 @@ public class ConfigurationTests
     [TestCase("{kind: executable}")]
     [TestCase("{kind: executable, settings: {command: dotnet}}")]
     [TestCase("{kind: executable, settings: {command: [dotnet], workingDirectory: elsewhere}}")]
-    [TestCase("{kind: filesystem, settings: {exclude: [/abs]}}")]
+    [TestCase("{kind: filesystem, settings: {exclude: [bin]}}")]
+    [TestCase("{kind: filesystem, settings: {exclude: [], ignore: []}}")]
+    [TestCase("{kind: filesystem, settings: {ignore: bin}}")]
+    [TestCase("{kind: filesystem, settings: {ignore: null}}")]
+    [TestCase("{kind: filesystem, settings: {ignore: [1]}}")]
+    [TestCase("{kind: filesystem, settings: {ignore: [!bin]}}")]
+    [TestCase("{kind: filesystem, settings: {ignore: ['']}}")]
+    [TestCase("{kind: filesystem, settings: {includeGitMetadata: 1}}")]
+    [TestCase("{kind: filesystem, settings: {includeGitMetadata: null}}")]
+    [TestCase("{kind: filesystem, settings: {includeNotaroMetadata: true}}")]
     [TestCase("{kind: environment}")]
     [TestCase("{kind: environment, settings: {variables: []}}")]
     [TestCase("{kind: environment, settings: {variables: CI}}")]
@@ -113,6 +122,22 @@ public class ConfigurationTests
     {
         Write($"version: 1\nroot: true\ninputs: {{a: {input}}}\nstore: {{kind: filesystem}}");
         Assert.That(() => InputFactory.Create(ConfigurationResolver.Resolve(_directory), Scope()), Throws.TypeOf<NotaroException>().With.Property("Code").EqualTo(DiagnosticCodes.ConfigurationInvalid));
+    }
+
+    [Test]
+    public void The_former_exclusions_explain_their_replacement()
+    {
+        Write("version: 1\nroot: true\ninputs: {a: {kind: filesystem, settings: {exclude: [.git]}}}\nstore: {kind: filesystem}");
+        Assert.That(() => InputFactory.Create(ConfigurationResolver.Resolve(_directory), Scope()), Throws.TypeOf<NotaroException>().With.Message.Contains("'inputs.a.settings.ignore'"));
+    }
+
+    [TestCase("")]
+    [TestCase("includeGitMetadata: false, ignore: []")]
+    [TestCase("includeGitMetadata: true, ignore: ['**/bin/', '*.log', '!important.log', '/TestResults/']")]
+    public void Settings_of_the_filesystem_are_optional(string settings)
+    {
+        Write($"version: 1\nroot: true\ninputs: {{a: {{kind: filesystem, settings: {{{settings}}}}}}}\nstore: {{kind: filesystem}}");
+        Assert.That(() => InputFactory.Create(ConfigurationResolver.Resolve(_directory), Scope()), Throws.Nothing);
     }
 
     [TestCase("[CI, ci]")]

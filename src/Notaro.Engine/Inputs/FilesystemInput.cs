@@ -1,25 +1,29 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
-using System.Text;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 
 using Notaro.Json;
+using Notaro.Storage;
 
 namespace Notaro.Inputs;
 
-/// <summary>All files below the workspace root, except explicit exclusions. Empty directories do not count.</summary>
-/// <param name="exclude">Root-relative patterns with <c>*</c>, <c>?</c> and <c>**</c>. A match also excludes everything below it.</param>
-internal sealed class FilesystemInput(string root, ImmutableArray<string> exclude) : IInputProvider
+/// <summary>
+/// All files below the workspace root, except what Notaro keeps there, Git metadata unless it is asked for, and what the consumer
+/// leaves out, in this order: no rule brings back what an earlier step left out. Empty directories do not count.
+/// </summary>
+/// <param name="userData">Lets tests choose the folders of the user's data, which not every system can move.</param>
+internal sealed class FilesystemInput(string root, IgnoreRules ignore, bool includeGitMetadata = false, ImmutableArray<string>? userData = null) : IInputProvider
 {
-    private readonly Regex[] _exclude = [.. exclude.Select(ToRegex)];
-
     public async Task<FingerprintContribution> GetContributionAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken)
     {
         var entries = new ConcurrentBag<SnapshotEntry>();
         try
         {
-            await Parallel.ForEachAsync(Walk("", cancellationToken), cancellationToken, (path, _) =>
+            var metadata = new MetadataPaths(root, userData ?? UserData.Directories);
+            string[] paths = [.. Walk("", metadata, cancellationToken)];
+
+            // A repository can keep its data in a folder that was listed before its '.git' entry.
+            await Parallel.ForEachAsync(paths.Where(path => !metadata.IsNotaro(path)), cancellationToken, (path, _) =>
             {
                 entries.Add(MaterializedTree.Read(root, path, static disk => disk == true, static _ => false));
                 return ValueTask.CompletedTask;
@@ -36,20 +40,27 @@ internal sealed class FilesystemInput(string root, ImmutableArray<string> exclud
             new ProviderProvenance("filesystem", EngineVersion.Current));
     }
 
-    private IEnumerable<string> Walk(string directory, CancellationToken cancellationToken)
+    private IEnumerable<string> Walk(string directory, MetadataPaths metadata, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         foreach (FileSystemInfo item in new DirectoryInfo(directory.Length == 0 ? root : MaterializedTree.Physical(root, directory)).EnumerateFileSystemInfos())
         {
             string path = directory.Length == 0 ? item.Name : $"{directory}/{item.Name}";
-            if (_exclude.Any(pattern => pattern.IsMatch(path)))
+            bool isGitEntry = MetadataPaths.IsGitEntry(item);
+            if (isGitEntry)
+            {
+                _ = metadata.AddRepository(item.FullName);
+            }
+
+            bool isDirectory = item is DirectoryInfo && item.LinkTarget is null;
+            if (metadata.IsNotaro(path) || (!includeGitMetadata && (isGitEntry || metadata.IsGitDirectory(path))) || ignore.IsIgnored(path, isDirectory))
             {
                 continue;
             }
 
-            if (item is DirectoryInfo && item.LinkTarget is null)
+            if (isDirectory)
             {
-                foreach (string nested in Walk(path, cancellationToken))
+                foreach (string nested in Walk(path, metadata, cancellationToken))
                 {
                     yield return nested;
                 }
@@ -59,25 +70,5 @@ internal sealed class FilesystemInput(string root, ImmutableArray<string> exclud
                 yield return path;
             }
         }
-    }
-
-    private static Regex ToRegex(string pattern)
-    {
-        string normalized = pattern.TrimEnd('/');
-        if (normalized.Length == 0 || normalized[0] == '/' || normalized.Split('/').Any(static s => s is "" or "." or ".."))
-        {
-            throw new NotaroException(DiagnosticCodes.ConfigurationInvalid, $"The exclusion '{pattern}' must be a normalized path relative to the workspace root.");
-        }
-
-        var regex = new StringBuilder("^");
-        string[] segments = normalized.Split('/');
-        for (int i = 0; i < segments.Length; i++)
-        {
-            bool last = i == segments.Length - 1;
-            regex.Append(segments[i] == "**" ? last ? ".+" : "(?:[^/]+/)*"
-                : Regex.Escape(segments[i]).Replace("\\*", "[^/]*", StringComparison.Ordinal).Replace("\\?", "[^/]", StringComparison.Ordinal) + (last ? "" : "/"));
-        }
-
-        return new Regex(regex.Append('$').ToString(), RegexOptions.CultureInvariant);
     }
 }

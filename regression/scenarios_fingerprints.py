@@ -33,6 +33,8 @@ unit("A02", "Notaro.Engine.IntegrationTests", "Staging_a_deletion_or_a_move_chan
 unit("A03", "Notaro.Engine.IntegrationTests", "Covered_links_contribute_their_text", "Links_that_escape_the_snapshot_are_rejected", "Unreadable_files_are_rejected",
      "A_folder_that_became_a_link_counts_only_through_a_covered_link", "A_link_behind_an_uncovered_link_is_rejected_as_well", "A_file_that_became_a_folder_is_accepted_only_if_git_lists_the_content", "What_cannot_be_examined_is_an_error",
      "A_sparse_file_is_explicitly_absent_and_a_deleted_one_is_no_entry", "Different_trees_stay_different_however_they_are_staged", "Only_the_skip_worktree_flag_makes_a_missing_file_absent")
+unit("A03", "Notaro.Engine.IntegrationTests", "Git_operations_count_only_if_asked_for", "A_rule_cannot_bring_back_metadata", "Data_of_the_user_in_the_workspace_never_counts", "The_actual_folders_of_notaro_are_found", "Names_alone_do_not_make_a_file_metadata", "A_git_directory_elsewhere_in_the_workspace_is_found", "The_case_of_metadata_counts_as_the_volume_decides",
+     "A_pointer_to_something_else_hides_nothing", "Repositories_below_a_workspace_without_git_are_treated_alike", "Rules_and_metadata_do_not_weaken_the_check_of_links", "Random_rules_select_what_git_selects", about="filesystem_selection")
 unit("A03", "Notaro.Engine.IntegrationTests", "Special_files_are_rejected", "The_executable_mode_counts_even_if_git_ignores_it", about="modes_and_special_files",
      not_on={"windows": "files have no execute permission there, and folders contain no pipes or devices"})
 unit("A03", "Notaro.Engine.IntegrationTests", "Colliding_names_are_rejected", about="colliding_names",
@@ -116,6 +118,108 @@ def nested_workspaces_do_not_collide(tools):
         expect(one == two, False, "siblings with the same relative command")
         w.write("shared.txt", "outside both workspaces")
         expect({one, two} & {fingerprint(w, cwd=w.root / "a"), fingerprint(w, cwd=w.root / "b")}, set(), "the whole repository counts")
+
+
+def filesystem(w, path="notaro.yaml", **settings):
+    w.configure(path, inputs={"source": {"kind": "filesystem", "settings": settings}})
+
+
+@generic("A02")
+def git_operations_do_not_change_a_filesystem_input(tools):
+    with Shell(tools) as w:
+        def decides(executed, context, shell=w, **kwargs):
+            r = shell.notaro("run", **kwargs)
+            expect((r.exit_code, r.executed), (0, executed), context, r)
+
+        (w.root / ".gitignore").unlink()
+        w.configure(inputs={"source": {"kind": "filesystem"}})
+        filesystem(w, "nested/notaro.yaml")
+        w.commit()
+        w.share()
+        decides(1, "the first run")
+        for context in ("repeated", "once more"):
+            decides(0, context)
+        w.write("new.txt", "new")
+        decides(1, "a new file")
+        w.git("add", "-A")
+        decides(0, "staged")
+        w.commit()
+        decides(0, "committed")
+        w.git("commit", "-qm", "empty", "--allow-empty")
+        decides(0, "an empty commit")
+        for verb in ("publish", "refresh"):
+            expect(w.notaro(verb).exit_code, 0, verb)
+            decides(0, "after " + verb)
+        w.git("push", "-q", "origin", "HEAD")
+
+        other = w.clone("other")
+        decides(1, "a clone without evidence", other)
+        remote = w.clone("third")
+        expect(remote.notaro("refresh").exit_code, 0, "refresh in a clone")
+        decides(0, "evidence from another clone", remote)
+        r = remote.notaro("run", "--force", child=("exit", "0"))
+        expect((r.exit_code, r.executed), (0, 1), "forced", r)
+
+        w.git("worktree", "add", "-q", w.base / "worktree")
+        decides(0, "a linked worktree", cwd=w.base / "worktree")
+        (w.base / "worktree/new.txt").write_text("edited")
+        decides(1, "an edit in the worktree", cwd=w.base / "worktree")
+        decides(0, "the other worktree did not change")
+
+        decides(1, "a nested workspace", cwd=w.root / "nested")
+        w.git("commit", "-qm", "empty", "--allow-empty")
+        decides(0, "the nested workspace again", cwd=w.root / "nested")
+        w.write("nested/file.txt", "x")
+        decides(1, "an edit in the nested workspace", cwd=w.root / "nested")
+        decides(1, "which the outer one contains")
+        (w.root / "source.txt").unlink()
+        decides(1, "a deleted file")
+
+
+@generic("A03")
+def filesystem_input_selects_in_three_steps(tools):
+    with Shell(tools) as w:
+        filesystem(w, ignore=["**/bin/", "*.log", "!important.log", "/TestResults/"])
+        w.commit()
+        first = fingerprint(w)
+        for path in ("bin/x", "a/bin/x", "x.log", "a/x.log", "TestResults/x"):
+            w.write(path, "x")
+            expect(fingerprint(w), first, f"{path} is left out")
+        for path in ("important.log", "a/important.log", "a/TestResults/x", "notaro/x"):
+            before = fingerprint(w)
+            w.write(path, "x")
+            expect(fingerprint(w) == before, False, f"{path} counts")
+
+        w.git("config", "maintenance.auto", "false")  # It runs in the background after a commit, and its lock would count.
+        filesystem(w, includeGitMetadata=True, ignore=["!/.git/notaro/", "!/.git/refs/notaro/"])
+        runs = [w.notaro("run") for _ in range(2)]
+        expect([(r.exit_code, r.executed) for r in runs], [(0, 1), (0, 0)], "the evidence itself never counts", runs[1])
+        w.git("commit", "-qm", "empty", "--allow-empty")
+        r = w.notaro("run")
+        expect((r.exit_code, r.executed), (0, 1), "a commit counts if Git metadata is included", r)
+
+        for settings in ({"exclude": ["bin"]}, {"ignore": ["bin\\Debug"]}, {"ignore": ["# comment"]}, {"includeGitMetadata": "yes"}):
+            filesystem(w, **settings)
+            expect(codes(rejected(w, str(settings))), ["configuration.invalid"], str(settings))
+
+
+@generic("A03", not_on={"windows": "the folder for the user's data cannot be moved with a variable there", "macos": "the folder for the user's data cannot be moved with a variable there"})
+def data_of_notaro_in_the_workspace_never_counts(tools):
+    with Shell(tools) as w:
+        filesystem(w, ignore=["!notaro"])
+        home = {"XDG_DATA_HOME": str(w.root / "home/data"), "TMPDIR": str(w.root / "temporary")}
+        data = w.root / "home/data"
+        data.mkdir(parents=True); (w.root / "temporary").mkdir()
+        first = w.notaro("run", env=home)
+        expect((first.exit_code, first.executed), (0, 1), "the temporary folder is in the workspace", first)
+        for folder in ("sessions", "stores"):
+            (data / "notaro" / folder).mkdir(parents=True)
+            (data / "notaro" / folder / "x").write_text("x")
+            r = w.notaro("run", env=home)
+            expect((r.exit_code, r.executed), (0, 0), folder, r)
+        (data / "notaro/other").write_text("x")
+        r = w.notaro("run", env=home)
+        expect((r.exit_code, r.executed), (0, 1), "anything else there counts", r)
 
 
 @generic("A03")

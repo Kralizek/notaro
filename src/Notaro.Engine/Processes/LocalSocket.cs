@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Net.Sockets;
 
 using Grpc.Net.Client;
@@ -8,14 +9,22 @@ namespace Notaro.Processes;
 internal sealed class LocalSocket : IDisposable
 {
     private const string Scheme = "unix:";
+    private static ImmutableArray<string> s_directories = [];
     private readonly string _directory;
 
     public LocalSocket(string purpose)
     {
         // Created with mode 0700 on Unix. On Windows the user's temporary folder is private already.
         _directory = Directory.CreateTempSubdirectory($"notaro-{purpose}-").FullName;
+        _ = ImmutableInterlocked.Update(ref s_directories, static (known, added) => known.Add(added), _directory);
         SocketPath = Path.Combine(_directory, "s");
     }
+
+    /// <summary>
+    /// Of all endpoints that this process ever had, in the order of their creation. The temporary folder can be inside a workspace,
+    /// and an observation of it may still know an endpoint that is gone. The names are unique.
+    /// </summary>
+    public static ImmutableArray<string> Directories => s_directories;
 
     public string SocketPath { get; }
 
