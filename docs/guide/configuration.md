@@ -22,7 +22,7 @@ The file is found from the current directory upwards, and its folder is the work
 | Kind | Contributes |
 | --- | --- |
 | `git` | Every tracked file, even if `.gitignore` names it, and every other file that is not ignored, as it is on disk |
-| `filesystem` | Every file below the root. Leave out folders with `settings.exclude: [bin, obj]` |
+| `filesystem` | Every file below the root, also ignored ones. Leave out folders with `settings.exclude`, for example `[.git, "**/bin", "**/obj"]`. Patterns start at the root, so `bin` is only the folder there. In a Git repository, always leave out `.git`: otherwise every run changes its own input and nothing is reused |
 | `platform` | Operating system and architecture |
 | `environment` | The values of the environment variables that you name |
 | `executable` | The exact standard output of a command |
