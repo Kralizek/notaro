@@ -40,9 +40,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
-      base-version: ${{ steps.version.outputs['base-version'] }}
       tag: ${{ steps.version.outputs.tag }}
       release-notes-start-tag: ${{ steps.version.outputs['release-notes-start-tag'] }}
+      notes-artifact-id: ${{ steps.notes.outputs.artifact-id }}
     steps:
       - name: Require the default branch
         if: github.ref != 'refs/heads/master'
@@ -60,108 +60,36 @@ jobs:
           bump: ${{ inputs.bump }}
           channel: ${{ inputs.release_channel != 'stable' && inputs.release_channel || '' }}
           minimum-version: 1.0.0
-
-  # An executable is linked on a machine of its own system and architecture. On Linux, the image decides the oldest supported
-  # glibc, which is documented: see docs/executable-size.md before changing it here or in the job 'package'.
-  executable:
-    name: Build the executable on ${{ matrix.os }}
-    needs: version
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      matrix:
-        os: [ubuntu-24.04-arm, windows-2025, macos-15]
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - env:
-          VERSION: ${{ needs.version.outputs.version }}
-        shell: bash
-        run: bash .github/workflows/scripts/executable.sh "$VERSION" archives
-      - uses: actions/upload-artifact@v7
-        with:
-          name: executable ${{ matrix.os }}
-          path: archives
-          if-no-files-found: error
-
-  package:
-    name: Build the release files
-    needs: [version, executable]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    outputs:
-      version: ${{ needs.version.outputs.version }}
-      tag: ${{ needs.version.outputs.tag }}
-      release-notes-start-tag: ${{ needs.version.outputs['release-notes-start-tag'] }}
-      artifact-id: ${{ steps.upload.outputs.artifact-id }}
-      checksums-sha256: ${{ steps.checksums.outputs.sha256 }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-          fetch-depth: 0
       # A stable release needs its own section. A prerelease may use the one of its base version or 'Unreleased'.
       - name: Extract the changelog
         id: changelog
         uses: Kralizek/github-actions/actions/extract-changelog-section@v0.8
         with:
-          version: ${{ needs.version.outputs.version }}
+          version: ${{ steps.version.outputs.version }}
           fallback-versions: |
-            ${{ inputs.release_channel != 'stable' && needs.version.outputs['base-version'] || '' }}
+            ${{ inputs.release_channel != 'stable' && steps.version.outputs['base-version'] || '' }}
             ${{ inputs.release_channel != 'stable' && 'Unreleased' || '' }}
           required: ${{ inputs.release_channel == 'stable' }}
           title: '## Changelog'
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-          dotnet-version: 10.0.x
-      - name: Check the source
-        run: |
-          dotnet format --verify-no-changes
-          python3 protocols/tools/verify-vectors.py
-          dotnet build --warnaserror
-          dotnet test --no-build -m:1 -p:TestTfmsInParallel=false
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: executable *
-          path: archives
-          merge-multiple: true
-      - name: Build the packages and the executable for Linux x64
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: bash .github/workflows/scripts/package.sh "$VERSION" artifacts archives/*
-      - name: Record the checksums
-        id: checksums
+      - name: Keep the release notes
         env:
           NOTES: ${{ steps.changelog.outputs['notes-file'] }}
         run: |
-          echo "sha256=$(sha256sum artifacts/SHA256SUMS | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-          if [[ -n $NOTES ]]; then cp "$NOTES" artifacts/release-notes.md; else touch artifacts/release-notes.md; fi
-      - id: upload
+          mkdir notes
+          if [[ -n $NOTES ]]; then cp "$NOTES" notes/release-notes.md; else touch notes/release-notes.md; fi
+      - id: notes
         uses: actions/upload-artifact@v7
         with:
-          name: release
-          path: artifacts
+          name: release-notes
+          path: notes
           if-no-files-found: error
 
-  accept:
-    name: Accept on ${{ matrix.os }}, ${{ matrix.part.name }}
-    needs: package
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
-        part:
-          - { name: engine and distribution, shards: --shard engine }
-          - { name: SDK 10, shards: --shard sdk10 }
-          - { name: SDK 11, shards: --shard sdk11 }
+  # Independent of the files, so it does not delay them.
+  source:
+    name: Check the source
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
         with:
@@ -169,34 +97,30 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            10.0.405
-            11.0.101
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: 2.9.10
-      - uses: actions/download-artifact@v7
-        with:
-          name: release
-          path: artifacts
-      - if: runner.os == 'Windows'
-        run: pip install pywinpty==3.0.2
-      - if: runner.os == 'macOS'
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      # There is no 'python3' on Windows.
-      - run: python regression/run.py --artifacts artifacts --jobs 3 --output result.json ${{ matrix.part.shards }}
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: acceptance ${{ matrix.os }} ${{ matrix.part.name }}
-          path: result.json
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+      - run: dotnet format --verify-no-changes
+      - run: python3 protocols/tools/verify-vectors.py
+      - run: dotnet build --warnaserror
+      - run: dotnet test --no-build -m:1 -p:TestTfmsInParallel=false
+
+  artifacts:
+    name: Files
+    needs: version
+    uses: ./.github/workflows/artifacts.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      retention-days: 90
+
+  acceptance:
+    name: Accept
+    needs: artifacts
+    uses: ./.github/workflows/acceptance.yml
 
   report:
     name: Report the acceptance results
-    if: ${{ !cancelled() && needs.package.result == 'success' }}
-    needs: [package, accept]
+    if: ${{ !cancelled() && needs.artifacts.result == 'success' }}
+    needs: [version, artifacts, acceptance]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -207,27 +131,32 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
-          pattern: acceptance *
+          pattern: result *
           path: results
       - uses: actions/download-artifact@v7
         with:
           name: release
           path: artifacts
+      - uses: actions/download-artifact@v7
+        with:
+          name: release-notes
+          path: notes
       # It fails when a required case of a target has no passing result, whatever the jobs above reported.
       - name: Summarize
         env:
-          VERSION: ${{ needs.package.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
+          CHECKSUMS_SHA256: ${{ needs.artifacts.outputs.checksums-sha256 }}
           CHANNEL: ${{ inputs.release_channel }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           status=0
-          python3 .github/workflows/scripts/release-report.py results "$GITHUB_SHA" > acceptance.md || status=$?
+          python3 .github/workflows/scripts/release-report.py results "$GITHUB_SHA" "$CHECKSUMS_SHA256" > acceptance.md || status=$?
           {
             echo "# Notaro $VERSION"
             if [[ $DRY_RUN == true ]]; then echo "Dry run on channel \`$CHANNEL\`: nothing is published."; else echo "Channel \`$CHANNEL\`."; fi
             cat acceptance.md
             printf '\n## Files\n\n```\n'; cat artifacts/SHA256SUMS; printf '```\n'
-            printf '\n## Release notes preview\n\n'; cat artifacts/release-notes.md
+            printf '\n## Release notes preview\n\n'; cat notes/release-notes.md
           } >> "$GITHUB_STEP_SUMMARY"
           exit $status
       - id: upload
@@ -240,7 +169,7 @@ jobs:
   publish:
     name: Publish the validated files
     if: ${{ !inputs.dry_run }}
-    needs: [package, accept, report]
+    needs: [version, source, artifacts, acceptance, report]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -248,8 +177,8 @@ jobs:
       packages: write
       id-token: write
     env:
-      VERSION: ${{ needs.package.outputs.version }}
-      TAG: ${{ needs.package.outputs.tag }}
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v6
@@ -260,7 +189,7 @@ jobs:
           global-json-file: global.json
       - uses: actions/download-artifact@v7
         with:
-          artifact-ids: ${{ needs.package.outputs.artifact-id }}
+          artifact-ids: ${{ needs.artifacts.outputs.artifact-id }}
           path: artifacts
           merge-multiple: true
       - uses: actions/download-artifact@v7
@@ -268,16 +197,19 @@ jobs:
           artifact-ids: ${{ needs.report.outputs.artifact-id }}
           path: report
           merge-multiple: true
+      - uses: actions/download-artifact@v7
+        with:
+          artifact-ids: ${{ needs.version.outputs.notes-artifact-id }}
+          path: notes
+          merge-multiple: true
       - name: Verify the files
         id: verified
-        working-directory: artifacts
         env:
-          CHECKSUMS_SHA256: ${{ needs.package.outputs.checksums-sha256 }}
+          CHECKSUMS_SHA256: ${{ needs.artifacts.outputs.checksums-sha256 }}
         run: |
-          printf '%s  SHA256SUMS\n' "$CHECKSUMS_SHA256" | sha256sum --check --strict
-          sha256sum --check --strict SHA256SUMS
-          { printf '\n'; cat ../report/acceptance.md; } >> release-notes.md
-          if [[ -s release-notes.md ]]; then echo "notes-file=$PWD/release-notes.md" >> "$GITHUB_OUTPUT"; fi
+          python3 regression/artifacts.py verify artifacts --complete --commit "$GITHUB_SHA" --checksums "$CHECKSUMS_SHA256"
+          { printf '\n'; cat report/acceptance.md; } >> notes/release-notes.md
+          echo "notes-file=$PWD/notes/release-notes.md" >> "$GITHUB_OUTPUT"
       # Before anything is public: without a trusted publishing policy for this workflow it fails here. It cannot check which
       # packages the policy allows. The key is valid for an hour.
       - name: NuGet login
@@ -288,12 +220,12 @@ jobs:
       - name: Create the tag and the GitHub release
         uses: Kralizek/github-actions/actions/ensure-github-release@v0.8
         with:
-          tag: ${{ needs.package.outputs.tag }}
+          tag: ${{ needs.version.outputs.tag }}
           target: ${{ github.sha }}
           prerelease: ${{ inputs.release_channel != 'stable' }}
           body-file: ${{ steps.verified.outputs.notes-file }}
           generate-notes: 'true'
-          release-notes-start-tag: ${{ needs.package.outputs.release-notes-start-tag }}
+          release-notes-start-tag: ${{ needs.version.outputs.release-notes-start-tag }}
       # Before the packages, which users install together with the executable.
       - name: Upload the release files
         run: gh release upload "$TAG" artifacts/*.tar.gz artifacts/*.nupkg artifacts/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"

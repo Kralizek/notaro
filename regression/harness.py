@@ -2,6 +2,7 @@
 import json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading
 import xml.etree.ElementTree as ET
 
+import artifacts as release_files
 import system
 from system import BASH, EXECUTABLE, RUNTIME, remove
 
@@ -67,11 +68,13 @@ class Tools:
 
     def __init__(self, folder, artifacts=None):
         global VERSION
+        self.provenance, self.strict = None, bool(artifacts)
         self.folder = pathlib.Path(folder)
         self.feed, self.cache, self.notaro = pathlib.Path(artifacts or self.folder / "artifacts").resolve(), self.folder / "packages", self.folder / "bin" / EXECUTABLE
         if artifacts:
             (archive,) = self.feed.glob(f"notaro-*-{RUNTIME}.tar.gz")
             VERSION = archive.name[len("notaro-"):-len(f"-{RUNTIME}.tar.gz")]
+            self.provenance = self.check()
 
     @property
     def shared_cache(self):
@@ -84,12 +87,18 @@ class Tools:
     def prepare(self):
         if not self.archive.exists():
             run([BASH, ".github/workflows/scripts/package.sh", VERSION, self.feed], REPOSITORY, check=True, timeout=600)
-        system.verify_checksums(self.feed)
+        self.provenance = self.check()
         self.notaro.parent.mkdir(parents=True, exist_ok=True)
         system.extract(self.archive, EXECUTABLE, self.notaro.parent)
-        # What the TypeScript service needs, so that its start is quick and needs no network.
-        run(["deno", "cache", "--no-lock", PROVIDERS / "service.ts"], REPOSITORY, os.environ | {"DENO_DIR": str(self.folder / "deno")}, check=True)
         return self
+
+    def prepare_services(self):
+        """What the TypeScript service needs, so that its start is quick and needs no network."""
+        run(["deno", "cache", "--no-lock", PROVIDERS / "service.ts"], REPOSITORY, os.environ | {"DENO_DIR": str(self.folder / "deno")}, check=True)
+
+    def check(self):
+        """Files of another source must not be tested as if they were of this one."""
+        return release_files.verify(self.feed, release_files.source()["commit"] if self.strict else None)
 
 
 class Result:

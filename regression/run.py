@@ -120,7 +120,7 @@ def main():
     options.add_argument("--sdk", action="append")
     options.add_argument("--case", help="a regular expression for names of cases")
     options.add_argument("--tools", help="reuse this folder with packages and executable, or build them into it when it is empty")
-    options.add_argument("--artifacts", help="test the files in this folder, which package.sh or a release made")
+    options.add_argument("--artifacts", help="test the sealed files in this folder, which package.sh or the workflows made from this commit")
     options.add_argument("--output")
     options.add_argument("--shard", action="append", choices=SHARDS, help="cannot be combined with another selection")
     options.add_argument("--write-coverage", action="store_true")
@@ -151,10 +151,12 @@ def main():
     tools = Tools(folder, options.artifacts)
     if not tools.notaro.exists():
         tools.prepare()
+    if any(c[0] == "managed-provider-services" for c in selected) and not (folder / "deno").exists():
+        tools.prepare_services()
 
     git = lambda *a: run(["git", *a], harness.REPOSITORY).stdout.strip()
     environment = {"commit": git("rev-parse", "HEAD"), "modified": bool(git("status", "--porcelain")), "os": platform.platform(), "system": system.NAME, "architecture": system.ARCHITECTURE,
-                   "version": harness.VERSION, "sdks": sorted({c[2] for c in selected if c[2] in SDKS})}
+                   "version": harness.VERSION, "sdks": sorted({c[2] for c in selected if c[2] in SDKS}), "artifacts": (tools.provenance or tools.check())["checksums"]}
     # Measurements run alone at the end.
     measured = [c for c in selected if c[0] in MEASUREMENTS]
     results = []

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Writes the acceptance results of a release as Markdown, and fails unless every target passed every required case.
 
-release-report.py FOLDER COMMIT    the folder contains one result.json of regression/run.py per job
+release-report.py FOLDER COMMIT CHECKSUMS    the folder contains one result.json of regression/run.py per job. The last argument is
+                                             the SHA-256 of SHA256SUMS, which says what was tested
 """
 import pathlib, sys
 
@@ -20,6 +21,9 @@ for path in sorted(pathlib.Path(sys.argv[1]).rglob("result.json")):
         document = catalog.read_result(path.read_text())
     except (ValueError, KeyError) as e:
         failed.append(f"{path.parent.name}: {e}")
+        continue
+    if document["environment"].get("artifacts") != sys.argv[3]:
+        failed.append(f"{path.parent.name}: it tested other files than those with the checksums {sys.argv[3]}")
         continue
     target = document["environment"]["system"] + " " + document["environment"]["architecture"]
     commits.add(document["environment"]["commit"])

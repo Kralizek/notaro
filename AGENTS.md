@@ -108,7 +108,7 @@ python3 regression/run.py                                  # acceptance scenario
 - The regression harness may use any suitable runtime (Python, Deno, shell). Its fixtures are
   real NUnit, xUnit and MSTest projects, across VSTest, MTP and SDKs 10 and 11.
 - Evidence crosses systems. What enters a fingerprint or an identity must be the same on all of them;
-  the handoff jobs of `regression.yml` prove it with real executables.
+  the handoff jobs of `acceptance.yml` prove it with real executables.
 - Spike PRs [#5](https://github.com/Kralizek/notaro/pull/5) and
   [#6](https://github.com/Kralizek/notaro/pull/6) are evidence. Reimplement their cases; keep
   their branches and never merge their code.
@@ -196,7 +196,7 @@ portable inputs still reuse. Do not promise that reuse produces artifacts or pro
 dependencies. A proposed change to this boundary requires the owner's decision before implementation.
 
 When reviewing, check every change of what builds the executable: the runner images and jobs in
-`publish.yml`, `executable.sh`, and the .NET SDK version. They decide the glibc that users need.
+`artifacts.yml`, `executable.sh`, and the .NET SDK version. They decide the glibc that users need.
 Report it as High/High if the PR neither updates the
 [documented requirement](docs/executable-size.md#glibc) everywhere that section lists nor states,
 with the measured version, that it stays the same.

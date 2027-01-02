@@ -4,7 +4,9 @@ Releases follow the conventions of [MinimalOpenAPI](https://github.com/Kralizek/
 
 ## What a release consists of
 
-All parts share one version. Only the [Dev Container Feature](#the-dev-container-feature) has its own and is not part of a release. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first three locally. It builds the executable for the system and architecture of the machine only. In the workflow, `executable.sh` builds the others on their own runners.
+All parts share one version. Only the [Dev Container Feature](#the-dev-container-feature) has its own and is not part of a release. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first three locally. It builds the executable for the system and architecture of the machine only. In `artifacts.yml`, which Regression and Release share, `packages.sh` builds the packages for all platforms once, and `executable.sh` builds each executable on a runner of its own system.
+
+Every build records its files and its commit. `regression/artifacts.py seal` joins them, writes `SHA256SUMS` and `provenance.json`, and fails if a platform is missing or a file was built from another commit. Acceptance and publication verify this again. `provenance.json` is not published.
 
 The runner image that builds an executable for Linux decides the glibc that users need. A change of it must update the [documented requirement](executable-size.md#glibc).
 

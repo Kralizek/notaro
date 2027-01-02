@@ -11,14 +11,14 @@ python3 regression/run.py --list   # all names
 
 It needs Python 3.11, Git, Deno, Docker and both .NET SDKs that `harness.py` pins. It runs on Linux, Windows and macOS. Docker is not needed on macOS. Windows also needs Go, the Python package `pywinpty`, and Docker with Windows containers. `--tools FOLDER` keeps the built packages for the next run. Use a new folder after every change: MSBuild servers keep loaded assemblies.
 
-- `--artifacts FOLDER` tests existing files, for example those of a release candidate.
+- `--artifacts FOLDER` tests existing files instead of building them. They must be sealed and built from the checked-out commit, see `artifacts.py`. All jobs of Regression and Release test the same files in this way, which are built once.
 - `scenarios.json` names every scenario. Its domain only groups it. A name is not the name of a case, and it does not change when others are added or removed. `former-identifiers.json` maps the numbers that scenarios had until 1.0.0-alpha.2. Results with them are refused; only the performance report translates them.
 - The result lists every case by its scenario with commit, operating system, architecture and SDK, and names the scenarios that were not tested.
 - A test proves its execution with a marker file. No test report and no Notaro report is trusted for that.
 - What differs between operating systems is in `system.py`. A case that one of them cannot show names it in `not_on` with the reason. That is part of `coverage.txt`, and the run prints it.
 - `coverage.txt` lists every required case. A run fails if the registered cases differ from it, so a lost one cannot look like a success. After an intended change, run `run.py --write-coverage` and review the difference.
-- `--shard NAME` runs one part of a gate. PR regression and release run the functional shards `engine`, `sdk10` and `sdk11`. Measurements run separately via `--shard measurements` (Actions → Performance). `test_run.py` tests the gate itself.
+- `--shard NAME` runs one part of a gate. Regression and Release run the functional shards `engine`, `sdk10` and `sdk11`. Measurements run separately via `--shard measurements` (Actions → Performance). `test_run.py` tests the gate itself.
 - `demonstrated_by_named_tests_of_...` stands for repository tests that show a scenario, for example fault injection. The case fails if one of them is missing or did not pass.
 - `providers/` holds an input and a store in Python, TypeScript and, for Windows, Go, written against the published contracts only.
-- `handoff.py` records evidence on one system and lets the executables of the others decide about it. CI does that for all four; on one machine, `record` and `accept` only show that the check itself works.
+- `handoff.py` records evidence on one system and lets the executables of the others decide about it. `acceptance.yml` does that for all four; on one machine, `record` and `accept` only show that the check itself works.
 - The domain `performance` reports measurements without thresholds. `execution-overhead` has the median of three runs per route: without Notaro, and with every combination of generic, native, wrapped, cold, warm, mixed, forced and `--no-build`. Their projects are trivial, so they show overhead and not savings.

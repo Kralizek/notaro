@@ -1,0 +1,117 @@
+name: Acceptance
+
+# Acceptance scenarios with the artifact 'release' of the same run, which artifacts.yml built. See regression/README.md.
+# Regression and Release use this workflow, so both accept files in the same way.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  # Separate from the jobs of the SDKs, because the comparisons below need only this one.
+  engine:
+    name: Engine and distribution (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/acceptance-machine
+      - uses: actions/download-artifact@v7
+        with:
+          name: release
+          path: artifacts
+      # There is no 'python3' on Windows.
+      - run: python regression/run.py --artifacts artifacts --jobs 3 --output result.json --shard engine
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result engine ${{ matrix.os }}
+          path: result.json
+      - run: python regression/handoff.py record "${{ runner.temp }}/evidence" --artifacts artifacts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: evidence ${{ matrix.os }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+          retention-days: 7
+
+  sdk:
+    name: SDK ${{ matrix.sdk }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
+        sdk: [10, 11]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/acceptance-machine
+        with:
+          services: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: release
+          path: artifacts
+      - run: python regression/run.py --artifacts artifacts --jobs 3 --output result.json --shard sdk${{ matrix.sdk }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result sdk${{ matrix.sdk }} ${{ matrix.os }}
+          path: result.json
+
+  # Evidence of each system, decided by the executables of all others.
+  handoff:
+    name: Evidence handoff to ${{ matrix.os }}
+    needs: engine
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/acceptance-machine
+        with:
+          services: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: release
+          path: artifacts
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: evidence *
+          path: evidence
+      - shell: bash
+        run: python regression/handoff.py accept evidence/* --artifacts artifacts
+
+  compare:
+    name: Compare fingerprints across systems
+    needs: engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: result engine *
+          path: results
+      - run: python3 regression/compare.py results/*/result.json
