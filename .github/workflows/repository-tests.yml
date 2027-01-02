@@ -4,6 +4,11 @@ name: Repository tests
 # the reports are evidence only for the machine that made them, and nothing has to wait for another system.
 on:
   workflow_call:
+    inputs:
+      systems:
+        description: The runners, as JSON. Acceptance needs all four
+        default: '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025", "macos-15"]'
+        type: string
 
 permissions:
   contents: read
@@ -20,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15]
+        os: ${{ fromJSON(inputs.systems) }}
     steps:
       # The build calculates its version from the tags.
       - uses: actions/checkout@v6

@@ -32,10 +32,16 @@ jobs:
     name: Plan
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    # After a merge, a validation of the same tree replaces acceptance and the tests on other systems than Linux x64.
     outputs:
       source: ${{ steps.plan.outputs.source }}
       tests: ${{ steps.plan.outputs.tests }}
-      acceptance: ${{ steps.plan.outputs.acceptance }}
+      test-systems: ${{ steps.prior.outputs.run && '["ubuntu-24.04"]' || '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025", "macos-15"]' }}
+      acceptance: ${{ steps.prior.outputs.run && 'none' || steps.plan.outputs.acceptance }}
       sdk-jobs: ${{ steps.matrix.outputs.sdk-jobs }}
     steps:
       - uses: actions/checkout@v6
@@ -52,6 +58,18 @@ jobs:
           else
             echo "No plan in the base: everything is required"
             { echo "source=true"; echo "tests=true"; echo "acceptance=comprehensive"; } >> "$GITHUB_OUTPUT"
+          fi
+      - id: prior
+        if: github.event_name == 'push' && steps.plan.outputs.tests == 'true'
+        env:
+          BASE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ steps.plan.outputs.source }}
+          TESTS: ${{ steps.plan.outputs.tests }}
+          ACCEPTANCE: ${{ steps.plan.outputs.acceptance }}
+        run: |
+          if git show "$BASE:.github/workflows/scripts/prior.py" > "$RUNNER_TEMP/prior.py"; then
+            python3 "$RUNNER_TEMP/prior.py" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       - id: matrix
         if: steps.plan.outputs.acceptance != 'none'
@@ -88,6 +106,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.tests == 'true'
     uses: ./.github/workflows/repository-tests.yml
+    with:
+      systems: ${{ needs.plan.outputs.test-systems }}
 
   artifacts:
     name: Files
@@ -137,3 +157,19 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: python3 .github/workflows/scripts/gate.py
+      # For the merge of this pull request, see prior.py. Nothing above may have failed.
+      - name: Record the validated tree
+        if: github.event_name == 'pull_request'
+        env:
+          SOURCE: ${{ needs.plan.outputs.source }}
+          TESTS: ${{ needs.plan.outputs.tests }}
+          ACCEPTANCE: ${{ needs.plan.outputs.acceptance }}
+        run: python3 .github/workflows/scripts/prior.py record
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: validated-tree
+          path: validation.json
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
