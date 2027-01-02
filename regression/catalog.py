@@ -38,14 +38,14 @@ def of_kind(kind):
     return [name for name in TITLES if KIND[name] == kind]
 
 
-def read_coverage(text, former=False):
-    """The marks of each required case by its name. The list of an older revision is translated only on request."""
+def read_coverage(text, former=False, retired=False):
+    """The marks of each required case by its name. The list of an older revision is translated only on request, and only for it may scenarios be unknown."""
     cases = {}
     for line in text.splitlines():
         scenario, *rest = line.split()
         if former and scenario in FORMER:
             scenario = FORMER[scenario]
-        if scenario not in TITLES:
+        if scenario not in TITLES and not retired:
             raise UnknownNames(f"unknown scenario '{scenario}' in the required cases")
         cases[" ".join([scenario, *rest[:3]])] = rest[3:]
     return cases
@@ -129,7 +129,7 @@ def reductions(before, after, retired):
 def reduced(commit):
     """Coverage may shrink on purpose, but never unnoticed."""
     before = subprocess.run(["git", "show", f"{commit}:regression/coverage.txt"], cwd=FOLDER, capture_output=True, text=True, check=True).stdout
-    found = reductions(read_coverage(before, former=True), read_coverage((FOLDER / "coverage.txt").read_text()), json.loads((FOLDER / "retired-cases.json").read_text()))
+    found = reductions(read_coverage(before, former=True, retired=True), read_coverage((FOLDER / "coverage.txt").read_text()), json.loads((FOLDER / "retired-cases.json").read_text()))
     if found:
         sys.exit(f"Required in {commit}, but not any more. If that is intended, give the reason in retired-cases.json:\n  " + "\n  ".join(found))
     return "every case that was required before still is, or has a documented reason"

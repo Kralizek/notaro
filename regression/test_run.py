@@ -110,6 +110,9 @@ class Profiles(unittest.TestCase):
         self.assertEqual(catalog.reductions(before, fewer, {}), ["cooperative-trust b - - on linux", "cooperative-trust b - - on macos", "cooperative-trust a - - on windows", "cooperative-trust b - - on windows"])
         self.assertEqual(catalog.reductions(before, fewer, {"cooperative-trust b - -": "it is part of a", "cooperative-trust a - -": " "}), ["cooperative-trust a - - on windows"])
         self.assertEqual(catalog.reductions(fewer, before, {}), [])
+        # A whole scenario can be retired as well.
+        older = catalog.read_coverage("gone a - - not-on:windows not-on:macos\n", retired=True)
+        self.assertEqual((catalog.reductions(older, {}, {}), catalog.reductions(older, {}, {"gone a - -": "merged into another"})), (["gone a - - on linux"], []))
 
     def test_a_reduced_profile_never_requires_what_the_comprehensive_one_does_not(self):
         for target in catalog.TARGETS:
