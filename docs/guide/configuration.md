@@ -89,6 +89,8 @@ Both settings are optional. The example shows the default of `includeGitMetadata
 | `bin` | `/bin` |
 | `"**/bin"` | `"/**/bin"`, or simply `bin` |
 | `"*.log"` | `"/*.log"`. Without the slash, it now counts in every folder |
+| `"a**"`, `"**.log"` | `"/a*"`, `"/*.log"`: `**` next to other characters meant `*`, and is an error now |
+| `"[x]"`, `'a\b'` | `'/\[x]'`, `'/a\\b'`: brackets and backslashes were ordinary characters |
 
 If you had included `.git` on purpose, set `includeGitMetadata: true`. The changed `notaro.yaml` is a file that counts, so everything runs once more.
 
