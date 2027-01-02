@@ -4,17 +4,17 @@
 candidate.py record FOLDER          after acceptance: writes FOLDER/candidate.json from the environment variables in FIELDS
 candidate.py find RUN               checks the run, and prints the ID of its artifact 'release-candidate' for GITHUB_OUTPUT
 candidate.py check FOLDER RUN       checks the downloaded candidate, and prints what it contains for GITHUB_OUTPUT
-candidate.py eligible FOLDER        fails if the checked candidate must not be released now. Needs the whole history with all tags
+candidate.py eligible FOLDER        fails if the checked candidate must not be released now
 
 The run that publishes either has produced the candidate itself or names the run that did. Both go through the same checks. The
-branch may have advanced since: what was validated, and what gets the tag, is the commit of the candidate. It has to be part of the
-history of the branch that publishes. The files and the results are then verified like those of any other run.
+commit must be the one that publishes, so the scripts, the required cases and the calculated version cannot differ either, and a
+candidate is stale as soon as something else is merged. The files and the results are then verified like those of any other run.
 """
+import datetime
 import json
 import os
 import pathlib
 import re
-import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -24,7 +24,7 @@ import prior
 
 WORKFLOW = ".github/workflows/publish.yml"
 ARTIFACT, FILE = "release-candidate", "candidate.json"
-WORKFLOWS = ".github/workflows"
+MAXIMUM_AGE = datetime.timedelta(days=14)  # What the source does not contain changes too: the systems, and known vulnerabilities.
 CHANNELS = ("stable", "alpha", "beta", "rc")
 FIELDS = {"run": r"\d+", "commit": r"[0-9a-f]{40}", "version": r"\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?", "tag": r"v.+", "bump": r"major|minor|patch", "channel": "|".join(CHANNELS),
           "release_notes_start_tag": r"(v[0-9A-Za-z.-]+)?", "files_artifact_id": r"\d+", "files_digest": r"[0-9a-f]{64}", "checksums_sha256": r"[0-9a-f]{64}"}
@@ -47,19 +47,22 @@ def validated(document):
     return document
 
 
-def find(api, repository, run_id, current, branch):
+def find(api, repository, run_id, current, commit, branch, now):
     """The ID of the artifact with the candidate. The current run is still in progress; its jobs depend on each other instead."""
     if not re.fullmatch(r"\d+", run_id):
         raise Rejected(f"'{run_id}' is not the ID of a run, which is the number in its URL")
     run = api.json(f"repos/{repository}/actions/runs/{run_id}")
-    expected = {"path": WORKFLOW, "event": "workflow_dispatch", "head_branch": branch}
+    expected = {"path": WORKFLOW, "event": "workflow_dispatch", "head_sha": commit, "head_branch": branch}
     if run_id != current:
         expected |= {"status": "completed", "conclusion": "success"}
     for name, value in expected.items():
         if run[name] != value:
-            raise Rejected(f"run {run_id} has the {name} {run[name]}, not {value}")
+            stale = ". Something was merged since, so validate a new candidate" if name == "head_sha" else ""
+            raise Rejected(f"run {run_id} has the {name} {run[name]}, not {value}{stale}")
     if run["repository"]["full_name"] != repository or run["head_repository"]["full_name"] != repository:
         raise Rejected(f"run {run_id} belongs to another repository")
+    if now - datetime.datetime.fromisoformat(run["run_started_at"].replace("Z", "+00:00")) > MAXIMUM_AGE:
+        raise Rejected(f"run {run_id} is older than {MAXIMUM_AGE.days} days")
     return str(newest(api, repository, run_id, ARTIFACT)["id"])
 
 
@@ -75,11 +78,10 @@ def newest(api, repository, run_id, name):
     return max(found, key=lambda a: a["id"])
 
 
-def check(api, repository, run_id, document):
+def check(api, repository, run_id, commit, document):
     candidate = validated(document)
-    commit = api.json(f"repos/{repository}/actions/runs/{run_id}")["head_sha"]
     if candidate["run"] != run_id or candidate["commit"] != commit:
-        raise Rejected(f"the candidate says that it is from run {candidate['run']} and commit {candidate['commit']}, not from run {run_id} and commit {commit}")
+        raise Rejected(f"the candidate says that it is from run {candidate['run']} and commit {candidate['commit']}")
     files = [a for a in artifacts(api, repository, run_id, "release") if str(a["id"]) == candidate["files_artifact_id"]]
     if len(files) != 1:
         raise Rejected(f"the files of the candidate, artifact {candidate['files_artifact_id']}, do not exist in run {run_id}, or they have expired")
@@ -102,21 +104,16 @@ def started(api, repository, candidate):
     return bool(sums)  # The tag alone proves nothing about files, so then the usual checks decide.
 
 
-def eligible(api, repository, candidate, git, head, published):
-    """The branch may have advanced, but the validated commit must belong to it, and be the next thing that is released."""
-    commit, version = candidate["commit"], candidate["version"]
-    if git("merge-base", "--is-ancestor", commit, head)[0]:
-        raise Rejected(f"its commit {commit} is not part of the history of {head}")
+def eligible(api, repository, candidate, branch, published):
+    """The run uses the commit of the candidate, but the branch may have changed since the run started."""
     if started(api, repository, candidate):
-        return f"the publication of {version} has begun with these files and can be completed"
-    if version in published():
-        raise Rejected(f"NuGet.org has Notaro.Cli {version} already")
-    code, newer = git("tag", "--list", "v*", "--no-merged", commit)
-    if code or newer:
-        raise Rejected(f"{', '.join(newer.split()) or 'something unknown'} was released since from a commit that the candidate does not contain. Validate a new candidate")
-    if git("diff", "--quiet", commit, head, "--", WORKFLOWS)[0]:
-        raise Rejected(f"{WORKFLOWS} has changed since its commit {commit}. GitHub does not let a workflow tag such a commit, see docs/releasing.md. Validate a new candidate")
-    return f"{version} is not released yet, and {commit} can be"
+        return f"the publication of {candidate['version']} has begun with these files and can be completed"
+    head = api.json(f"repos/{repository}/git/ref/heads/{branch}")["object"]["sha"]
+    if head != candidate["commit"]:
+        raise Rejected(f"{branch} is at {head} now, not at {candidate['commit']}. Validate a new candidate")
+    if candidate["version"] in published():
+        raise Rejected(f"NuGet.org has Notaro.Cli {candidate['version']} already")
+    return f"{candidate['version']} is not released yet, and {branch} has not changed"
 
 
 def nuget():
@@ -139,20 +136,13 @@ def main():
             return 0
         api = prior.GitHub(os.environ["GH_TOKEN"])
         if action == "find":
-            output = {"artifact-id": find(api, repository, arguments[0], current, os.environ["GITHUB_REF_NAME"])}
+            output = {"artifact-id": find(api, repository, arguments[0], current, commit, os.environ["GITHUB_REF_NAME"], datetime.datetime.now(datetime.timezone.utc))}
         elif action == "check":
-            candidate = check(api, repository, arguments[1], json.loads((pathlib.Path(arguments[0]) / FILE).read_text()))
+            candidate = check(api, repository, arguments[1], commit, json.loads((pathlib.Path(arguments[0]) / FILE).read_text()))
             output = {name.replace("_", "-"): candidate[name] for name in FIELDS}
         elif action == "eligible":
-            def git(*a):
-                r = subprocess.run(["git", *a], capture_output=True, text=True)
-                return r.returncode, r.stdout.strip()
             candidate = validated(json.loads((pathlib.Path(arguments[0]) / FILE).read_text()))
-            # The branch as it is now. The checkout has it as it was when the run started.
-            branch = os.environ["GITHUB_REF_NAME"]
-            if git("fetch", "--quiet", "--tags", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")[0]:
-                raise Rejected(f"the present state of {branch} is unknown")
-            print(eligible(api, repository, candidate, git, f"refs/remotes/origin/{branch}", nuget))
+            print(eligible(api, repository, candidate, os.environ["GITHUB_REF_NAME"], nuget))
             output = {}
         else:
             raise SystemExit(__doc__)

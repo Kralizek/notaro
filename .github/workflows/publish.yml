@@ -121,8 +121,8 @@ jobs:
     uses: ./.github/workflows/artifacts.yml
     with:
       version: ${{ needs.version.outputs.version }}
-      # A candidate can be published as long as its files exist.
-      retention-days: 90
+      # A candidate expires after 14 days. Published files stay longer, for a comparison.
+      retention-days: ${{ inputs.dry_run && 14 || 90 }}
 
   acceptance:
     name: Accept
@@ -189,7 +189,7 @@ jobs:
           name: release-candidate
           path: candidate
           if-no-files-found: error
-          retention-days: 90
+          retention-days: ${{ inputs.dry_run && 14 || 90 }}
 
   # The same checks for a candidate of this run and of an earlier one. Nothing is published without them.
   candidate:
@@ -206,7 +206,6 @@ jobs:
       actions: read
     outputs:
       run: ${{ steps.check.outputs.run }}
-      commit: ${{ steps.check.outputs.commit }}
       artifact-id: ${{ steps.find.outputs.artifact-id }}
       files-artifact-id: ${{ steps.check.outputs.files-artifact-id }}
       checksums-sha256: ${{ steps.check.outputs.checksums-sha256 }}
@@ -247,22 +246,13 @@ jobs:
           github-token: ${{ github.token }}
           path: artifacts
           merge-multiple: true
-      - name: Verify the files, and that they can be released now
+      - name: Verify the files and the acceptance results
         env:
-          COMMIT: ${{ steps.check.outputs.commit }}
           CHECKSUMS_SHA256: ${{ steps.check.outputs.checksums-sha256 }}
           VERSION: ${{ steps.check.outputs.version }}
         run: |
-          python3 regression/artifacts.py verify artifacts --complete --version "$VERSION" --commit "$COMMIT" --checksums "$CHECKSUMS_SHA256"
-          python3 .github/workflows/scripts/candidate.py eligible candidate
-      # Until here, the rules of the branch counted. The required cases and the version are those of the validated commit.
-      - name: Verify the acceptance results
-        env:
-          COMMIT: ${{ steps.check.outputs.commit }}
-          CHECKSUMS_SHA256: ${{ steps.check.outputs.checksums-sha256 }}
-        run: |
-          git checkout --quiet --detach "$COMMIT"
-          python3 .github/workflows/scripts/acceptance-report.py candidate/results "$COMMIT" "$CHECKSUMS_SHA256" comprehensive > again.md
+          python3 regression/artifacts.py verify artifacts --complete --version "$VERSION" --commit "$GITHUB_SHA" --checksums "$CHECKSUMS_SHA256"
+          python3 .github/workflows/scripts/acceptance-report.py candidate/results "$GITHUB_SHA" "$CHECKSUMS_SHA256" comprehensive > again.md
           diff candidate/acceptance.md again.md
       # Another release since then changes what comes next.
       - name: Calculate the version again
@@ -272,26 +262,26 @@ jobs:
           bump: ${{ steps.check.outputs.bump }}
           channel: ${{ steps.check.outputs.channel != 'stable' && steps.check.outputs.channel || '' }}
           minimum-version: 1.0.0
-      - name: Require the same version
+      - name: Require the same version, not yet released
         env:
           CANDIDATE: ${{ steps.check.outputs.version }} ${{ steps.check.outputs.tag }} since ${{ steps.check.outputs.release-notes-start-tag }}
           CALCULATED: ${{ steps.version.outputs.version }} ${{ steps.version.outputs.tag }} since ${{ steps.version.outputs['release-notes-start-tag'] }}
         run: |
           if [[ $CANDIDATE != "$CALCULATED" ]]; then echo "Rejected: the candidate is $CANDIDATE, but the next release is $CALCULATED"; exit 1; fi
+          python3 .github/workflows/scripts/candidate.py eligible candidate
       - name: Summarize
         env:
           VERSION: ${{ steps.check.outputs.version }}
-          COMMIT: ${{ steps.check.outputs.commit }}
           DRY_RUN: ${{ inputs.dry_run }}
           URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ env.RUN }}
         run: |
           {
             echo "# Candidate for Notaro $VERSION"
             echo
-            echo "[Run $RUN]($URL) validated commit $COMMIT, which gets the tag. Its files and results are complete and unchanged."
+            echo "[Run $RUN]($URL) validated commit $GITHUB_SHA. Its files and results are complete and unchanged."
             if [[ $DRY_RUN == true && $GITHUB_REF == refs/heads/master ]]; then
               echo
-              echo "To publish exactly these files, start **Release** on \`master\` with \`candidate\` = \`$RUN\` and without \`dry_run\`. Other changes may be merged before, except of \`.github/workflows\`."
+              echo "To publish exactly these files, start **Release** on \`master\` with \`candidate\` = \`$RUN\` and without \`dry_run\`, before anything else is merged."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -351,7 +341,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          fetch-depth: 0
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -372,10 +361,9 @@ jobs:
       - name: Verify the files
         id: verified
         env:
-          COMMIT: ${{ needs.candidate.outputs.commit }}
           CHECKSUMS_SHA256: ${{ needs.candidate.outputs.checksums-sha256 }}
         run: |
-          python3 regression/artifacts.py verify artifacts --complete --version "$VERSION" --commit "$COMMIT" --checksums "$CHECKSUMS_SHA256"
+          python3 regression/artifacts.py verify artifacts --complete --version "$VERSION" --commit "$GITHUB_SHA" --checksums "$CHECKSUMS_SHA256"
           # Again, because this job can be started again much later.
           python3 .github/workflows/scripts/candidate.py eligible candidate
           { printf '\n'; cat candidate/acceptance.md; } >> candidate/release-notes.md
@@ -391,8 +379,7 @@ jobs:
         uses: Kralizek/github-actions/actions/ensure-github-release@v0.8
         with:
           tag: ${{ needs.candidate.outputs.tag }}
-          # Never the newest commit: this is the one that was built and validated.
-          target: ${{ needs.candidate.outputs.commit }}
+          target: ${{ github.sha }}
           prerelease: ${{ needs.candidate.outputs.channel != 'stable' }}
           body-file: ${{ steps.verified.outputs.notes-file }}
           generate-notes: 'true'
