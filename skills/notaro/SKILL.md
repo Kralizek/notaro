@@ -35,6 +35,8 @@ To decide something in a program, use `--format json` and read `outcome`, `valid
 
 ## Adding Notaro to a repository
 
+Choose the adoption policy with the user before enabling reuse in CI: see [Adopting Notaro](references/adoption.md).
+
 1. Try `notaro run --format json -- COMMAND` twice without any configuration, and read the second report. `validation.execution` is `reused`: the command did not start. With the .NET packages, it starts again if a project has no evidence. Then look at `validation.parts[]`: each project is `reused` or has a reason not to be.
 2. If something ran again, find out why before you change anything: [troubleshooting](references/troubleshooting.md). An opted-out project, skipped tests or a changing input are as likely as a generated file. Ignore generated files that are not relevant inputs, such as `TestResults/` when no validation reads them. `.gitignore` works only for files that Git does not track: a tracked one counts until you remove it from the index (`git rm --cached`). Do not exclude a file that a validation depends on just because another command generates it. A fresh run is correct whenever a source or relevant input changed, so never hide one to get a hit.
 3. Ask what else can change the result: the operating system or architecture, the version of the SDK, interpreter or tool, environment variables (for .NET also those that MSBuild reads as properties, such as `Configuration`), an untracked file that Git ignores (such as local settings), a database, a network service. **None of these counts by default.** Declare each as an input in `notaro.yaml`; see [configuration](references/configuration.md). If you cannot, do not use Notaro for that validation.
@@ -65,6 +67,7 @@ When the user asks whether Notaro pays off, follow [measuring the impact](refere
 
 These files are copies of the Notaro guide for the version of this skill, so they work without a network.
 
+- [Adopting Notaro](references/adoption.md): choose where to reuse evidence and where to require fresh validation
 - [Commands and results](references/commands.md): options, exit codes, report fields
 
 - [Configuration](references/configuration.md): inputs, variables, aliases, reuse of whole commands

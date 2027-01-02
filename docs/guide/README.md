@@ -8,6 +8,7 @@ To install the `notaro` command, see [installation](../installation.md). If it i
 
 | Page | Content |
 | --- | --- |
+| [Adopting Notaro](adoption.md) | Choose where to reuse evidence and where to require fresh validation |
 | [Commands and results](commands.md) | Commands, options, exit codes, reports |
 | [Configuration](configuration.md) | Inputs, variables, aliases, reuse of whole commands |
 | [.NET tests](dotnet.md) | Packages, solution hook, opt-outs |

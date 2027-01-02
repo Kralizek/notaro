@@ -1,5 +1,7 @@
 # CI and sharing
 
+For choosing when to reuse evidence and when to require fresh execution, see [Adopting Notaro](adoption.md).
+
 `run`, `verify` and `dotnet test` work offline. Only `refresh` and `publish` use the network, with the Git credentials of the environment.
 
 | Job | Commands |

@@ -90,6 +90,8 @@ See the [installation guide](docs/installation.md) for exact-version examples, s
 - **Leave the workspace alone during a validation.** Notaro reads it file by file, not as an atomic snapshot, so concurrent changes, including deliberate ones, [can mislead it](docs/guide/ci.md#trust). Validate in a trusted, suitably isolated environment. This is not a defense against a malicious local user or process.
 - **Always run when you need fresh results.** Use `notaro run --force -- COMMAND` or `NOTARO_FORCE=true` for native `dotnet test`, for example when producing coverage reports.
 
+Choose how much reuse is appropriate for your project: [Adopting Notaro](docs/guide/adoption.md) describes how to keep CI executions fresh, reuse evidence on pull requests, or require fresh validation before release.
+
 ## Documentation
 
 - [Guide](docs/guide/README.md)
