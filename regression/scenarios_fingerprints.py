@@ -206,11 +206,13 @@ def filesystem_input_selects_in_three_steps(tools):
 def data_of_notaro_in_the_workspace_never_counts(tools):
     with Shell(tools) as w:
         filesystem(w, ignore=["!notaro"])
-        home = {"HOME": str(w.root / "home"), "XDG_DATA_HOME": str(w.root / "home/data"), "TMPDIR": str(w.root / "temporary")}
+        home = {"HOME": str(w.root / "home"), "XDG_DATA_HOME": str(w.root / "home/data")}
+        if system.NAME == "linux":  # Elsewhere the path of a socket there would be longer than the system allows.
+            home["TMPDIR"] = str(w.root / "temporary")
         data = w.root / ("home/Library/Application Support" if system.NAME == "macos" else "home/data")
         data.mkdir(parents=True); (w.root / "temporary").mkdir()
         first = w.notaro("run", env=home)
-        expect((first.exit_code, first.executed), (0, 1), "the temporary folder is in the workspace", first)
+        expect((first.exit_code, first.executed), (0, 1), "the first run, whose temporary folder can be in the workspace", first)
         for folder in ("sessions", "stores"):
             (data / "notaro" / folder).mkdir(parents=True)
             (data / "notaro" / folder / "x").write_text("x")
