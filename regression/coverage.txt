@@ -241,6 +241,10 @@ F02 command_line_of_the_executable - -
 F02 contents - -
 F02 executable_without_dotnet - -
 F03 action_uses_the_same_installer - -
+F03 dotnet_tool 10.0.405 mtp
+F03 dotnet_tool 10.0.405 vstest
+F03 dotnet_tool 11.0.101 mtp
+F03 dotnet_tool 11.0.101 vstest
 F03 installer - -
 F04 cost_and_savings 10.0.405 mtp
 F04 cost_and_savings 10.0.405 vstest

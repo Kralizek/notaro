@@ -46,7 +46,7 @@ Supports `dotnet test` with the .NET 10 and 11 SDKs. Evidence is kept per test p
 
 A change of any input runs every project again, also those that do not depend on the changed file.
 
-Use the same version of all packages and of `notaro`. Without step 3, a plain `dotnet test` of a solution works but gives no evidence, because nothing observed the inputs before the build. `notaro run` observes them itself, so there the projects still get evidence, but the command as a whole does not. MTP with SDK 11 does not even use that evidence without the hook: every project runs again although the report says `verified`, and the diagnostic `dotnet.hook.missing` says why. With an `environment` input, MTP gives no evidence at all without the hook. An own input of kind `plugin` or `service` also needs the hook; without it the report shows `input.failed`.
+Use the same version of all packages and of `notaro`. With the [.NET tool](https://github.com/Kralizek/notaro/blob/master/docs/installation.md#net-tool) `Notaro.Cli`, the repository decides the version of the command as well. Without step 3, a plain `dotnet test` of a solution works but gives no evidence, because nothing observed the inputs before the build. `notaro run` observes them itself, so there the projects still get evidence, but the command as a whole does not. MTP with SDK 11 does not even use that evidence without the hook: every project runs again although the report says `verified`, and the diagnostic `dotnet.hook.missing` says why. With an `environment` input, MTP gives no evidence at all without the hook. An own input of kind `plugin` or `service` also needs the hook; without it the report shows `input.failed`.
 
 ## Plain or wrapped
 

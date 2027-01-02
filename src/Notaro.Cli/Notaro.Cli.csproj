@@ -9,6 +9,31 @@
   </PropertyGroup>
 
   <!--
+    A .NET tool without a runtime. 'dotnet pack -r RID' creates Notaro.Cli.RID with the executable, on a machine of that system.
+    The package Notaro.Cli only names these packages: add CreateRidSpecificToolPackages=false to create it alone.
+    See executable.sh and package.sh.
+  -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>Notaro.Cli</PackageId>
+    <Description>The notaro command as a .NET tool: skips a validation when evidence proves that it already passed with the same inputs.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>notaro</ToolCommandName>
+    <ToolPackageRuntimeIdentifiers>linux-x64;linux-arm64;win-x64;osx-arm64</ToolPackageRuntimeIdentifiers>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <!-- The property above leaves the symbols of referenced projects. -->
+  <Target Name="_NotaroPublishNoSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+
+  <!--
     Spectre.Console.Cli creates commands and settings through reflection and is not annotated for trimming. Both assemblies that
     it reflects over are kept whole. Only its own warnings are summarized and accepted, see CliApplication.Create. Every warning
     of another assembly, also of a future dependency, still fails the publish.

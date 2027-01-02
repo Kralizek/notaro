@@ -1,6 +1,6 @@
 # Installing Notaro
 
-Notaro is a standalone executable; you do not need to install .NET to use it.
+Notaro is a standalone executable; you do not need to install .NET to use it. In a repository that uses .NET anyway, the [.NET tool](#net-tool) is the simplest way: the repository then decides the version for everybody.
 
 Choose an exact published version from the [GitHub releases](https://github.com/Kralizek/notaro/releases). In the examples below, replace `X.Y.Z` with that version (including any prerelease suffix); Git tags have a leading `v`, but installer version inputs do not.
 
@@ -13,6 +13,24 @@ Each release runs the acceptance tests on the validated versions. The minimum is
 | Linux x64, arm64 | glibc 2.34 and OpenSSL, such as Ubuntu 22.04, Debian 12 or RHEL 9 | Ubuntu 24.04. Only installation and basic use on Debian 12, and only the start on AlmaLinux 9 |
 | Windows x64 | Windows 10 version 1809, Windows Server 2019 | Windows Server 2025 |
 | macOS on Apple silicon | macOS 14 | macOS 15 |
+
+## .NET tool
+
+Needs the .NET SDK 10 or later, and a version of Notaro after `1.0.0-alpha.1`, which was published without it. In the repository:
+
+```sh
+dotnet new tool-manifest     # Only if the repository has none
+dotnet tool install Notaro.Cli --version X.Y.Z
+dotnet notaro --version
+```
+
+Commit the tool manifest, `dotnet-tools.json` or `.config/dotnet-tools.json`. After a checkout, everybody else and every CI job runs `dotnet tool restore` once. Write `dotnet notaro` wherever the documentation says `notaro`. Evidence is the same in both cases.
+
+- .NET downloads only the executable for your platform, about 10 MB. `Notaro.Cli` names one package for each of the [supported platforms](#supported-platforms); never install `Notaro.Cli.linux-x64` and the others directly.
+- `dotnet notaro` starts the .NET command line first, which takes up to about 0.2 seconds each time.
+- The manifest is a file of the repository. A new version of any tool in it is a changed input, so every validation runs once more.
+- **Windows, outside a repository:** `dotnet tool install --global Notaro.Cli` creates a batch file, `notaro.cmd`, because that is how .NET starts native tools. Arguments with `%NAME%`, `^`, `&` or `|` reach your command changed, and Git Bash, Git hooks and programs that start `notaro` without a shell do not find it. Use `dotnet notaro` with a manifest or the [installer](#windows-powershell). Linux and macOS are not affected.
+- **Alpine Linux** is not supported. .NET installs the tool there without an error, but it does not start (`not found`).
 
 ## Dev containers
 

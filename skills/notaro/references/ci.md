@@ -28,6 +28,8 @@ jobs:
         if: ${{ !cancelled() }}
 ```
 
+If the repository has Notaro as a [.NET tool](https://github.com/Kralizek/notaro/blob/master/docs/installation.md#net-tool), replace the setup step with `dotnet tool restore`, and `notaro` with `dotnet notaro`.
+
 - **Content counts, not commits.** Another clone reuses evidence as soon as its files are the same, including `notaro.yaml`. `publish` shares evidence only, never your commits.
 - **Line endings are content.** Add `* text=auto eol=lf` to `.gitattributes` before sharing between machines.
 - **Publish after a failure as well.** Only then does a failed validation invalidate an earlier success for everybody else. Do not decide by the exit code: a run that ends with 1, 2 or 3 may have created evidence for some projects and removed it for others, and nothing is rolled back. The report shows it in `evidence`, for the command and for each entry of `validation.parts[]`. `publish` shares exactly what was recorded, and does nothing if that is nothing.
