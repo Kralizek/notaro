@@ -10,6 +10,7 @@ fail() {
 }
 
 version=${VERSION:-} expected=${SHA256:-} directory=${INSTALL_DIRECTORY:-}
+[[ -n $version ]] || fail "no version was chosen. Set the option 'version' of the feature, or the variable VERSION, to an exact version."
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || fail "'$version' is not an exact version such as 1.0.0."
 url=${DOWNLOAD_URL:-https://github.com/Kralizek/notaro/releases/download/v$version}
 
@@ -50,13 +51,8 @@ archive=notaro-$version-$runtime.tar.gz
 curl --fail --silent --show-error --location --retry 3 --output "$temporary/$archive" "$url/$archive" || fail "$url/$archive cannot be downloaded."
 
 if [[ -z $expected ]]; then
-  # The published feature brings the checksums of its own version. Read from standard input, the script has no folder.
-  sums=$(dirname "${BASH_SOURCE[0]:-/nonexistent/install.sh}")/SHA256SUMS
-  if ! grep -qsF "  $archive" "$sums"; then
-    sums=$temporary/SHA256SUMS
-    curl --fail --silent --show-error --location --retry 3 --output "$sums" "$url/SHA256SUMS" || fail "$url/SHA256SUMS cannot be downloaded."
-  fi
-  expected=$(awk -v name="$archive" '$2 == name { print $1 }' "$sums")
+  curl --fail --silent --show-error --location --retry 3 --output "$temporary/SHA256SUMS" "$url/SHA256SUMS" || fail "$url/SHA256SUMS cannot be downloaded."
+  expected=$(awk -v name="$archive" '$2 == name { print $1 }' "$temporary/SHA256SUMS")
   [[ -n $expected ]] || fail "there is no checksum for $archive."
 fi
 if command -v sha256sum > /dev/null; then hash=(sha256sum); else hash=(shasum -a 256); fi

@@ -12,7 +12,7 @@ Core technology-independent; runtime configuration/providers; shared protocol sc
 
 ### Packaging and release
 
-Release self-contained executable and first-party packages versioned together, GitHub assets/checksums, supported OS/architecture tested; no compulsory AOT or .NET tool. Dev Container Feature pins/checksums release CLI and adds PATH, optional GitHub setup Action same assets, no implicit credentials/tests/config/hooks/publication. Local reference plugin/service fixtures, no mandatory external cloud account; S3 reference later separate.
+Release self-contained executable and first-party packages versioned together, GitHub assets/checksums, supported OS/architecture tested; no compulsory AOT or .NET tool. Dev Container Feature has its own stable version and no Git tag, requires an exact version of Notaro, verifies the checksum of that release and adds PATH, optional GitHub setup Action same assets, no implicit credentials/tests/config/hooks/publication. Local reference plugin/service fixtures, no mandatory external cloud account; S3 reference later separate.
 
 - The [installation guide](../installation.md#supported-platforms) keeps the minimum versions apart from those that acceptance validates. The release report names the systems of its own run.
 - Version 1.0.0 has executables for Linux x64 and arm64 with glibc 2.34 or later, for Windows x64 from Windows 10 version 1809, and for macOS 14 or later on Apple silicon. They are compiled ahead of time (Native AOT), see [executable size](../executable-size.md). The executable needs no .NET, but on Linux the OpenSSL library `libssl`. Without it, every operation is an ordinary error with exit code 2.

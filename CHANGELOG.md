@@ -14,4 +14,4 @@ First release.
 - A project that runs without evidence, or although it has some, says why: in a line of `dotnet test`, and as a diagnostic of that project in the report of `notaro run`. Examples are the number of skipped tests, a missing solution hook, `--no-build`, a filter, or tests that started with other settings than the project describes.
 - JSON reports that read the same in every code page, documented exit codes, and an event stream for Hooksmith.
 - Self-contained executables of about 20 MB for Linux x64 and arm64 with glibc 2.34 or later, for Windows x64, and for macOS 14 or later on Apple silicon. Those for Windows and macOS are not signed by a registered developer.
-- A Dev Container Feature, a GitHub setup action, and installers for Windows and macOS.
+- A Dev Container Feature, which has its own version and needs the version of Notaro as its option `version`, a GitHub setup action, and installers for Windows and macOS.

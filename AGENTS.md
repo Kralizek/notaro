@@ -124,7 +124,8 @@ python3 regression/run.py                                  # acceptance scenario
   rewrite published sections.
 - Follow [MinimalOpenAPI](https://github.com/Kralizek/MinimalOpenAPI/blob/master/docs/releasing.md)
   release conventions, as described in [releasing](docs/releasing.md): `v` tags, SemVer, one
-  manually dispatched workflow with channels and dry run, one version for everything.
+  manually dispatched workflow with channels and dry run, one version for everything except the
+  Dev Container Feature, which has its own and no Git tag.
 - Never print, commit or forward credentials.
 
 **Never merge, tag, release or publish without the owner's explicit authorization.** Green CI,

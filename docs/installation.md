@@ -2,7 +2,7 @@
 
 Notaro is a standalone executable; you do not need to install .NET to use it.
 
-Choose an exact published version from the [GitHub releases](https://github.com/Kralizek/notaro/releases). In the examples below, replace `X.Y.Z` with that version (including any prerelease suffix); Git tags have a leading `v`, but installer version inputs do not. These examples describe the installation flow once a release exists.
+Choose an exact published version from the [GitHub releases](https://github.com/Kralizek/notaro/releases). In the examples below, replace `X.Y.Z` with that version (including any prerelease suffix); Git tags have a leading `v`, but installer version inputs do not.
 
 ## Supported platforms
 
@@ -21,12 +21,12 @@ Add the following to your `devcontainer.json`:
 ```json
 {
   "features": {
-    "ghcr.io/kralizek/notaro/notaro:X.Y.Z": { "version": "X.Y.Z" }
+    "ghcr.io/kralizek/notaro/notaro:1": { "version": "X.Y.Z" }
   }
 }
 ```
 
-Rebuild the container.
+Rebuild the container. `:1` is the version of the feature, which only installs, and `version` is the version of Notaro. By default, the feature downloads the checksum from the same release as the executable. To pin the content as well, set the option `sha256`.
 
 ## GitHub Actions
 
