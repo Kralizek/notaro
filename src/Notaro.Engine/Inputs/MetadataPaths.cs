@@ -18,10 +18,11 @@ internal sealed class MetadataPaths
     private readonly List<string> _notaro = [], _git = [];
     private int _endpoints;
 
-    public MetadataPaths(string root)
+    /// <param name="userData">What Notaro keeps for the user, normally <see cref="UserData.Directories"/>.</param>
+    public MetadataPaths(string root, ImmutableArray<string> userData)
     {
         _root = root;
-        foreach (string directory in (string[])[UserData.Stores, UserData.Sessions])
+        foreach (string directory in userData)
         {
             if (Path.IsPathRooted(directory))
             {

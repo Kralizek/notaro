@@ -1,6 +1,10 @@
+using System.Collections.Immutable;
 using System.Text;
 
+using Notaro.Configuration;
 using Notaro.Inputs;
+using Notaro.Processes;
+using Notaro.Storage;
 
 using static Notaro.Engine.IntegrationTests.GitSandbox;
 
@@ -50,6 +54,49 @@ public sealed class FilesystemInputTests : IDisposable
         Assert.That(await Fingerprint(repository, false, "!.git", "!/.git/**", "!notaro"), Is.EqualTo(before));
         Assert.That(await Fingerprint(repository, true, "!/.git/notaro/", "!notaro", "!/.git/**"), Is.EqualTo(metadata));
         Assert.That(await Fingerprint(repository, true, "/.git/"), Is.EqualTo(before), "but a rule can leave out Git metadata that is asked for");
+    }
+
+    /// <summary>The exclusion itself, with folders that the test chooses.</summary>
+    [Test]
+    public async Task Data_of_the_user_in_the_workspace_never_counts([Values] bool includeGitMetadata)
+    {
+        string root = Repository();
+        ImmutableArray<string> owned = [Path.Combine(root, "data", "notaro", "stores"), Path.Combine(root, "data", "notaro", "sessions")];
+        string before = await Observe();
+        foreach (string path in (string[])["data/notaro/stores/a/records/x.json", "data/notaro/sessions/b/session.json"])
+        {
+            Write(root, path, "x");
+            Assert.That(await Observe(), Is.EqualTo(before), path);
+            Assert.That(await Observe("!data", "!/data/**", "!notaro/", "!*.json"), Is.EqualTo(before), path + " cannot be included");
+        }
+
+        foreach (string path in (string[])["data/notaro/other/x", "data/notaro/stores2", "notaro/stores/x"])
+        {
+            Write(root, path, "x");
+            string after = await Observe();
+            Assert.That(after, Is.Not.EqualTo(before), path + " belongs to the consumer");
+            before = after;
+        }
+
+        Task<string> Observe(params string[] ignore) => Fingerprint(new FilesystemInput(root, new IgnoreRules([.. ignore], "ignore"), includeGitMetadata, owned));
+    }
+
+    /// <summary>Where the folders really are on this system. Nothing is written there.</summary>
+    [Test]
+    public void The_actual_folders_of_notaro_are_found()
+    {
+        string data = PhysicalPath.Resolve(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify));
+        Assert.That(Path.IsPathRooted(data));
+        var paths = new MetadataPaths(data, UserData.Directories);
+        Assert.That((bool[])[paths.IsNotaro("notaro/stores/x"), paths.IsNotaro("notaro/sessions/x")], Is.All.True);
+        Assert.That((bool[])[paths.IsNotaro("notaro"), paths.IsNotaro("notaro/other"), paths.IsNotaro("stores/x")], Is.All.False);
+
+        using var socket = new LocalSocket("test");
+        string temporary = PhysicalPath.Resolve(Path.GetTempPath()), name = Path.GetFileName(socket.DirectoryPath);
+        paths = new MetadataPaths(temporary, []);
+        Assert.That((bool[])[paths.IsNotaro(name + "/s"), paths.IsNotaro("notaro-test-other/s")], Is.EqualTo((bool[])[true, false]));
+        using var later = new LocalSocket("test");
+        Assert.That(paths.IsNotaro(Path.GetFileName(later.DirectoryPath) + "/s"), "an endpoint that appears during the observation");
     }
 
     [Test]
@@ -232,9 +279,11 @@ public sealed class FilesystemInputTests : IDisposable
         return path;
     }
 
-    private static async Task<string> Fingerprint(string root, bool includeGitMetadata = false, params string[] ignore)
+    private static Task<string> Fingerprint(string root, bool includeGitMetadata = false, params string[] ignore)
+        => Fingerprint(new FilesystemInput(root, new IgnoreRules([.. ignore], "ignore"), includeGitMetadata));
+
+    private static async Task<string> Fingerprint(FilesystemInput input)
     {
-        var input = new FilesystemInput(root, new IgnoreRules([.. ignore], "ignore"), includeGitMetadata);
         var validation = new Validation(new ValidationIdentity("v"));
         return (await input.GetContributionAsync(validation, new ValidationContext(PortablePath.Root), CancellationToken.None)).Value.ToString();
     }

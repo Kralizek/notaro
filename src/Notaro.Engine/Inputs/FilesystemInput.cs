@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Text.Json.Nodes;
 
 using Notaro.Json;
+using Notaro.Storage;
 
 namespace Notaro.Inputs;
 
@@ -9,14 +11,15 @@ namespace Notaro.Inputs;
 /// All files below the workspace root, except what Notaro keeps there, Git metadata unless it is asked for, and what the consumer
 /// leaves out, in this order: no rule brings back what an earlier step left out. Empty directories do not count.
 /// </summary>
-internal sealed class FilesystemInput(string root, IgnoreRules ignore, bool includeGitMetadata = false) : IInputProvider
+/// <param name="userData">Lets tests choose the folders of the user's data, which not every system can move.</param>
+internal sealed class FilesystemInput(string root, IgnoreRules ignore, bool includeGitMetadata = false, ImmutableArray<string>? userData = null) : IInputProvider
 {
     public async Task<FingerprintContribution> GetContributionAsync(Validation validation, ValidationContext context, CancellationToken cancellationToken)
     {
         var entries = new ConcurrentBag<SnapshotEntry>();
         try
         {
-            var metadata = new MetadataPaths(root);
+            var metadata = new MetadataPaths(root, userData ?? UserData.Directories);
             string[] paths = [.. Walk("", metadata, cancellationToken)];
 
             // A repository can keep its data in a folder that was listed before its '.git' entry.
