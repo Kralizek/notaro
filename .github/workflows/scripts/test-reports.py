@@ -18,7 +18,7 @@ REQUIRED = {s: cases(s, "functional") for s, _ in TARGETS}
 
 
 def report(change=lambda documents: None, profile="comprehensive"):
-    documents = [{"format": catalog.RESULT_FORMAT, "environment": {"system": system, "architecture": a, "os": f"{system}-1", "commit": "c0", "artifacts": "a0"}, "results": [{"scenario": i, "case": c, "sdk": None if s == "-" else s, "platform": None if p == "-" else p, "passed": True} for i, c, s, p in REQUIRED[system]]} for system, a in TARGETS]
+    documents = [{"format": catalog.RESULT_FORMAT, "environment": {"system": system, "architecture": a, "os": f"{system}-1", "commit": "c0", "modified": False, "artifacts": "a0"}, "results": [{"scenario": i, "case": c, "sdk": None if s == "-" else s, "platform": None if p == "-" else p, "passed": True} for i, c, s, p in REQUIRED[system]]} for system, a in TARGETS]
     change(documents)
     with tempfile.TemporaryDirectory() as folder:
         for i, document in enumerate(documents):
@@ -67,7 +67,7 @@ class Report(unittest.TestCase):
     def test_incomplete_results_are_not(self):
         for change, text in ((lambda d: d[0]["results"].pop(), "no passing result for "), (lambda d: d.pop(), "macOS arm64: no passing result"),
                              (lambda d: d[0]["results"][0].update(passed=False), f"Linux x64: failed {REQUIRED['linux'][0][0]} / "), (lambda d: d[1]["environment"].update(commit="c1"), "belong to c0, c1"),
-                             (lambda d: [e["environment"].update(commit="c1") for e in d], "belong to c1, not to c0"), (lambda d: d.clear(), "no commit"), (lambda d: d[0].pop("format"), "former identifiers"), (lambda d: d[0]["environment"].update(modified=True), "working tree with changes"), (lambda d: d[0]["environment"].update(artifacts="a1"), "tested other files"), (lambda d: d[0]["environment"].pop("artifacts"), "tested other files"),
+                             (lambda d: [e["environment"].update(commit="c1") for e in d], "belong to c1, not to c0"), (lambda d: d.clear(), "no commit"), (lambda d: d[0].pop("format"), "former identifiers"), (lambda d: d[0]["environment"].update(modified=True), "working tree with changes"), (lambda d: d[0]["environment"].pop("modified"), "working tree with changes"), (lambda d: d[0]["environment"].update(artifacts="a1"), "tested other files"), (lambda d: d[0]["environment"].pop("artifacts"), "tested other files"),
                              (lambda d: d[0].update(results=[r for r in d[0]["results"] if r["case"].startswith("demonstrated")]), "Linux x64: no passing result for ")):
             r = report(change)
             self.assertEqual((r.returncode, text in r.stdout), (1, True), r.stdout[-600:] + r.stderr)

@@ -28,7 +28,7 @@ for path in sorted(pathlib.Path(folder).rglob("result.json")):
     if document["environment"].get("artifacts") != checksums and not all(catalog.is_repository_test(r["case"]) for r in document["results"]):
         failed.append(f"{path.parent.name}: it tested other files than those with the checksums {checksums}")
         continue
-    if document["environment"].get("modified"):
+    if document["environment"].get("modified") is not False:
         failed.append(f"{path.parent.name}: it tested a working tree with changes")
         continue
     target = document["environment"]["system"] + " " + document["environment"]["architecture"]

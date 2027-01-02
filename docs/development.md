@@ -101,12 +101,14 @@ The workflow CI always starts. `.github/workflows/scripts/plan.py` decides from 
 | Area | Source checks | Repository tests | Acceptance |
 | --- | --- | --- | --- |
 | Documents, skill, devcontainer, the workflows Performance, Devcontainer, Copilot setup and Feature | | | |
-| `features/`, `actions/` | | | `installation` |
+| `features/`, `actions/`, and the documents in packages and archives: `LICENSE`, `src/*/README.md` | | | `installation` |
 | `tests/` | yes | yes | |
 | `src/`, `protocols/` | yes | yes | `pull-request` |
 | `regression/`, all other workflows and their scripts, shared configuration, **everything unknown or uncertain** | yes | yes | `comprehensive` |
 
-Checks that take seconds, such as the links in documents and the tests of the scripts, run for every change. The plan of the base branch decides, so a change of the plan cannot exempt itself.
+Checks that take seconds, such as the links in documents and the tests of the scripts, run for every change. The plan of the base branch decides, so a change of the plan cannot exempt itself. Changing the base of a pull request starts no run, and its checks still are about the former base: push or start CI again. After the merge, `master` is validated by what really changed.
+
+CI builds and tests the configuration `Release`, which is what users get. Before January 2027 it ran the suites in `Debug` as well. That was given up on purpose: no source or test depends on the configuration, and developers use `Debug` all the time.
 
 The acceptance profiles are in [`regression/profiles.json`](../regression/profiles.json):
 

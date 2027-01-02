@@ -52,7 +52,7 @@ def find(api, repository, commit, tree, needed, now, changed):
         if run["path"] != WORKFLOW or run["head_sha"] != head or run["event"] != "pull_request" or run["conclusion"] != "success":
             continue
         name = f"run {run['id']}"
-        if now - datetime.datetime.fromisoformat(run["updated_at"].replace("Z", "+00:00")) > MAXIMUM_AGE:
+        if now - datetime.datetime.fromisoformat(run["created_at"].replace("Z", "+00:00")) > MAXIMUM_AGE:
             reason = f"{name} is older than {MAXIMUM_AGE.days} days"
             continue
         artifacts = [a for a in api.json(f"repos/{repository}/actions/runs/{run['id']}/artifacts?name={ARTIFACT}")["artifacts"] if a["name"] == ARTIFACT and not a["expired"]]
@@ -68,6 +68,11 @@ def find(api, repository, commit, tree, needed, now, changed):
         else:
             return run["html_url"], f"#{pull_request['number']} validated the same tree in {run['html_url']}"
     return None, reason
+
+
+def changed_since(before, folder=None):
+    """Paths as they are: without -z, Git quotes unusual ones."""
+    return [p for p in subprocess.check_output(["git", "diff", "--name-only", "--no-renames", "-z", before, "HEAD"], cwd=folder, text=True).split("\0") if p]
 
 
 class GitHub:
@@ -94,7 +99,7 @@ def main():
             json.dump(record(tree, commit, plan), output)
         return
     try:
-        changed = git("diff", "--name-only", "--no-renames", os.environ["BEFORE"], "HEAD").splitlines()
+        changed = changed_since(os.environ["BEFORE"])
         run, reason = find(GitHub(os.environ["GH_TOKEN"]), os.environ["GITHUB_REPOSITORY"], commit, tree, plan, datetime.datetime.now(datetime.timezone.utc), changed)
     except Exception as e:  # Any surprise means that nothing is proven.
         run, reason = None, f"it cannot be determined: {e!r}"

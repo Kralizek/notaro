@@ -117,7 +117,7 @@ def record(folder, chosen, build=True, report=print):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", type=lambda p: pathlib.Path(p).resolve())
-    parser.add_argument("--no-build", action="store_true")
+    parser.add_argument("--no-build", action="store_true", help="only right after a build of the same source, as in CI: nothing checks what the existing files were built from")
     options = parser.parse_args()
     if options.folder.exists() and any(options.folder.iterdir()):
         parser.error(f"{options.folder} is not empty")  # Reports of another run must not get mixed in.

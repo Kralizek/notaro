@@ -20,8 +20,9 @@ LIGHT = {"source": False, "tests": False, "acceptance": "none"}
 # The first area with a matching pattern counts. '*' also matches '/'. Checks that take seconds always run: guidance, the tests
 # of the scripts and of the harness, and the version of the Dev Container Feature.
 AREAS = [
-    # Documents in any folder, as before.
-    ("documentation", ["docs/*", "*.md", "LICENSE"], LIGHT),
+    # The packages and archives contain these, and cannot be built without them.
+    ("shipped documents", ["LICENSE", "src/*/README.md"], LIGHT | {"acceptance": "installation"}),
+    ("documentation", ["docs/*", "*.md"], LIGHT),
     ("devcontainer", [".devcontainer/*", ".github/workflows/devcontainer.yml", ".github/workflows/copilot-setup-steps.yml"], LIGHT),
     ("performance", [".github/workflows/performance.yml", ".github/workflows/scripts/performance-report.py"], LIGHT),
     ("feature workflow", [".github/workflows/feature.yml", ".github/workflows/scripts/feature-version.py", ".github/workflows/scripts/test-feature-version.py"], LIGHT),

@@ -38,12 +38,16 @@ def files_for(version, runtime):
     return {f"notaro-{version}-{runtime}.tar.gz", f"Notaro.Cli.{runtime}.{version}.nupkg"}
 
 
-def released(folder):
-    return {p.name: p for p in folder.iterdir() if p.name.endswith((".nupkg", ".tar.gz"))}
+def digests(folder, *own):
+    """Everything in the folder except our own files, so that a file nobody expects is refused instead of overlooked."""
+    entries = {p.name: p for p in sorted(folder.iterdir()) if p.name not in own}
+    if folders := [n for n, p in entries.items() if not p.is_file()]:
+        raise Rejected(f"not a file: {', '.join(folders)}")
+    return {n: digest(p) for n, p in entries.items()}
 
 
 def record(folder, name, version):
-    part = {"version": version, "source": source(), "builtOn": platform.platform(), "files": {n: digest(p) for n, p in sorted(released(folder).items())}}
+    part = {"version": version, "source": source(), "builtOn": platform.platform(), "files": digests(folder)}
     if not part["files"]:
         raise Rejected(f"{folder} has no files to record")
     (folder / f"{name}{PART}").write_text(json.dumps(part, indent=1))
@@ -63,7 +67,7 @@ def seal(folder, version, runtimes=RUNTIMES):
             if file in files:
                 raise Rejected(f"{file} belongs to two parts")
             files[file] = sha
-    found = {n: digest(p) for n, p in released(folder).items()}
+    found = digests(folder, *(f"{name}{PART}" for name in parts))
     if files != found:
         raise Rejected(f"changed or without a recorded build: {', '.join(sorted(n for n in files.keys() | found.keys() if files.get(n) != found.get(n)))}")
     wrong = expected_files(version, runtimes) ^ files.keys()
@@ -75,26 +79,28 @@ def seal(folder, version, runtimes=RUNTIMES):
         (folder / f"{name}{PART}").unlink()
 
 
-def verify(folder, commit=None, checksums=None, complete=False):
+def verify(folder, commit=None, checksums=None, complete=False, version=None):
     """What provenance.json says, after checking that it is true for exactly the files that are here."""
     try:
         provenance = json.loads((folder / PROVENANCE).read_text())
         listed = {name: sha for sha, name in (line.split("  ", 1) for line in (folder / SUMS).read_text().splitlines())}
         if provenance["format"] != 1:
             raise Rejected(f"unknown format {provenance['format']} of {PROVENANCE}")
-        version, origin, runtimes = provenance["version"], provenance["source"], [r for r in RUNTIMES if f"notaro-{provenance['version']}-{r}.tar.gz" in listed]
+        sealed, origin, runtimes = provenance["version"], provenance["source"], [r for r in RUNTIMES if f"notaro-{provenance['version']}-{r}.tar.gz" in listed]
         origin["commit"], origin["modified"], provenance["checksums"]
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise Rejected(f"the files in {folder} have no usable provenance: {e!r}")
-    if digest(folder / SUMS) != provenance["checksums"] or checksums and checksums != provenance["checksums"]:
+    if digest(folder / SUMS) != provenance["checksums"] or checksums is not None and checksums != provenance["checksums"]:
         raise Rejected(f"{SUMS} is not the one that was sealed")
-    found = {n: digest(p) for n, p in released(folder).items()}
+    found = digests(folder, SUMS, PROVENANCE)
     if found != listed:
         raise Rejected(f"changed, missing or added since they were sealed: {', '.join(sorted(n for n in found.keys() | listed.keys() if found.get(n) != listed.get(n)))}")
-    wrong = expected_files(version, RUNTIMES if complete else runtimes) ^ listed.keys()
+    if version is not None and version != sealed:
+        raise Rejected(f"these files are version {sealed}, not {version}")
+    wrong = expected_files(sealed, RUNTIMES if complete else runtimes) ^ listed.keys()
     if wrong:
         raise Rejected(f"missing or unexpected: {', '.join(sorted(wrong))}")
-    if commit and (origin["commit"] != commit or origin["modified"]):
+    if commit is not None and (origin["commit"] != commit or origin["modified"]):
         raise Rejected(f"built from {origin['commit']}{' with changes' if origin['modified'] else ''}, not from {commit}")
     return provenance
 
@@ -107,7 +113,7 @@ def main():
         for argument in arguments:
             action.add_argument(argument, **({"type": pathlib.Path} if argument == "folder" else {}))
     actions.choices["seal"].add_argument("--local", action="store_true")
-    for option in ("--commit", "--checksums"):
+    for option in ("--commit", "--checksums", "--version"):
         actions.choices["verify"].add_argument(option)
     actions.choices["verify"].add_argument("--complete", action="store_true")
     o = parser.parse_args()
@@ -119,7 +125,7 @@ def main():
             seal(o.folder, o.version, [system.RUNTIME] if o.local else RUNTIMES)
             print((o.folder / SUMS).read_text(), end="")
         else:
-            p = verify(o.folder, o.commit, o.checksums, o.complete)
+            p = verify(o.folder, o.commit, o.checksums, o.complete, o.version)
             print(f"{p['version']} of {p['source']['commit']}, checksums {p['checksums']}")
     except Rejected as e:
         print(f"Rejected: {e}", file=sys.stderr)

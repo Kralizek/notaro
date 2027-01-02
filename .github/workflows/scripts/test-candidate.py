@@ -20,12 +20,12 @@ class Api:
         self.run = {"id": 7, "path": ".github/workflows/publish.yml", "event": "workflow_dispatch", "status": "completed", "conclusion": "success", "head_sha": COMMIT, "head_branch": "master",
                     "repository": {"full_name": "o/r"}, "head_repository": {"full_name": "o/r"}}
         self.artifacts = [{"id": 2, "name": "release-candidate", "expired": False, "digest": "sha256:x"}, {"id": 1, "name": "release", "expired": False, "digest": f"sha256:{DIGEST}"}]
-        self.refs = [{"ref": "refs/tags/v1.0.0-alpha.30"}]
+        self.refs, self.releases = [{"ref": "refs/tags/v1.0.0-alpha.30", "object": {"sha": "other"}}], []
         self.document = {"format": 1, "run": "7", "commit": COMMIT, "version": "1.0.0-alpha.3", "tag": "v1.0.0-alpha.3", "bump": "minor", "channel": "alpha", "release_notes_start_tag": "v1.0.0-alpha.2",
                          "files_artifact_id": "1", "files_digest": DIGEST, "checksums_sha256": DIGEST}
 
     def json(self, path):
-        return {"artifacts": self.artifacts} if "/artifacts" in path else self.refs if "/git/" in path else self.run
+        return {"artifacts": self.artifacts} if "/artifacts" in path else self.refs if "/git/" in path else self.releases if "/releases" in path else self.run
 
 
 class Candidate(unittest.TestCase):
@@ -34,7 +34,6 @@ class Candidate(unittest.TestCase):
         change(api)
         artifact = candidate.find(api, "o/r", run, current, "master")
         found = candidate.check(api, "o/r", run, api.document)
-        candidate.available(api, "o/r", found["version"], found["tag"], ["1.0.0-alpha.2"])
         return artifact, found
 
     def test_a_validated_candidate_is_accepted(self):
@@ -73,8 +72,6 @@ class Candidate(unittest.TestCase):
             (lambda a: a.document.update(channel="stable"), "do not belong together"),
             (lambda a: a.document.update(tag="v1.0.0"), "do not belong together"),
             (lambda a: a.document.update(release_notes_start_tag="v1\nversion=2.0.0"), "no usable 'release_notes_start_tag'"),
-            (lambda a: a.document.update(version="1.0.0-alpha.2", tag="v1.0.0-alpha.2"), "NuGet.org has"),
-            (lambda a: a.refs.append({"ref": "refs/tags/v1.0.0-alpha.3"}), "the tag v1.0.0-alpha.3 exists"),
         ):
             with self.subTest(text), self.assertRaisesRegex(candidate.Rejected, text):
                 self.accept(change)
@@ -100,10 +97,23 @@ class History(unittest.TestCase):
         self.git("commit", "-qm", path)
         return self.git("rev-parse", "HEAD")
 
-    def judge(self, commit=None):
-        candidate.in_history(lambda *a: subprocess.run(["git", *a], cwd=self.root, capture_output=True).returncode, commit or self.candidate, self.git("rev-parse", "HEAD"))
+    def judge(self, commit=None, version="1.0.0-alpha.3", change=lambda api: None, published=("1.0.0-alpha.2",)):
+        api = Api()
+        api.document.update(commit=commit or self.candidate, version=version, tag=f"v{version}")
+        change(api)
+
+        def git(*a):
+            r = subprocess.run(["git", *a], cwd=self.root, capture_output=True, text=True)
+            return r.returncode, r.stdout.strip()
+
+        return candidate.eligible(api, "o/r", api.document, git, "master", lambda: list(published))
+
+    def rejected(self, reason, **arguments):
+        with self.assertRaisesRegex(candidate.Rejected, reason):
+            self.judge(**arguments)
 
     def test_master_may_advance(self):
+        self.git("tag", "v1.0.0-alpha.2")
         self.judge()
         self.commit("src/a", "2")
         self.commit("regression/coverage.txt", "3")
@@ -115,13 +125,34 @@ class History(unittest.TestCase):
         self.git("checkout", "-q", "master")
         self.commit("src/b", "2")
         for commit in other, "c" * 40:
-            with self.assertRaisesRegex(candidate.Rejected, "not part of the history"):
-                self.judge(commit)
+            self.rejected("not part of the history", commit=commit)
+
+    def test_a_newer_release_of_any_channel_makes_it_stale(self):
+        # The version of a stable candidate does not depend on prereleases, so calculating it again would not notice them.
+        self.commit("src/a", "fixed")
+        self.git("tag", "v1.0.0-rc.2")
+        for version in "1.0.0", "1.0.0-rc.1", "1.0.0-alpha.3":
+            self.rejected("v1.0.0-rc.2 was released since", version=version)
 
     def test_github_would_refuse_the_tag_after_a_change_of_the_workflows(self):
         self.commit(".github/workflows/ci.yml", "x")
-        with self.assertRaisesRegex(candidate.Rejected, "does not let a workflow tag"):
-            self.judge()
+        self.rejected("does not let a workflow tag")
+
+    def test_a_released_version_is_rejected(self):
+        self.rejected("NuGet.org has", published=["1.0.0-alpha.3"])
+        self.rejected("exists already, for other", change=lambda a: a.refs.append({"ref": "refs/tags/v1.0.0-alpha.3", "object": {"sha": "other"}}))
+
+    def test_an_interrupted_publication_can_be_completed_only_with_the_same_files(self):
+        def begun(api, digest=DIGEST, assets=True):
+            api.refs.append({"ref": "refs/tags/v1.0.0-alpha.3", "object": {"sha": self.candidate}})
+            api.releases.append({"tag_name": "v1.0.0-alpha.3", "assets": [{"name": "SHA256SUMS", "digest": f"sha256:{digest}"}] if assets else []})
+
+        # Whatever happened since, a version that is public in part has to be completed.
+        self.commit(".github/workflows/ci.yml", "x")
+        self.git("tag", "v1.0.0-beta.1")
+        for change in begun, lambda a: begun(a, assets=False):
+            self.assertIn("can be completed", self.judge(change=change, published=["1.0.0-alpha.3"]))
+        self.rejected("with other files", change=lambda a: begun(a, digest="c" * 64))
 
 
 def jobs():
@@ -137,7 +168,10 @@ class Workflow(unittest.TestCase):
         self.assertIn("    needs: candidate\n", publish)
         self.assertIn("if: ${{ !cancelled() && !inputs.dry_run && needs.candidate.result == 'success' }}", publish)
         self.assertNotRegex(publish, r"dotnet (build|pack|publish|test)|run\.py|executable\.sh|packages\.sh")
-        self.assertLess(publish.index("artifacts.py verify"), publish.index("nuget/login"))
+        # Again, because a failed job can be started again much later.
+        for check in ("artifacts.py verify artifacts --complete", "candidate.py eligible candidate"):
+            self.assertLess(publish.index(check), publish.index("nuget/login"))
+        self.assertIn("fetch-depth: 0", publish)
         self.assertLess(publish.index("nuget/login"), publish.index("ensure-github-release"))
 
     def test_the_validated_commit_gets_the_tag(self):
@@ -146,7 +180,7 @@ class Workflow(unittest.TestCase):
         self.assertNotRegex(publish, r"GITHUB_SHA|github\.sha")
         # The policy is the one of the branch. The results and the version are those of the commit.
         switch = job.index('git checkout --quiet --detach "$COMMIT"')
-        for policy in ("candidate.py check", "candidate.py available", "artifacts.py verify"):
+        for policy in ("candidate.py check", "candidate.py eligible", "artifacts.py verify"):
             self.assertLess(job.index(policy), switch)
         for own in ("acceptance-report.py", "calculate-next-version"):
             self.assertGreater(job.index(own), switch)
@@ -164,7 +198,7 @@ class Workflow(unittest.TestCase):
 
     def test_a_candidate_is_judged_by_its_raw_results(self):
         job = jobs()["candidate"]
-        for text in ("candidate.py find", "candidate.py check", "candidate.py available", "artifacts.py verify artifacts --complete", "comprehensive"):
+        for text in ("candidate.py find", "candidate.py check", "candidate.py eligible candidate", "artifacts.py verify artifacts --complete", "comprehensive"):
             self.assertIn(text, job)
         self.assertRegex(job, r"acceptance-report\.py candidate/results \"\$COMMIT\" .* comprehensive")
 

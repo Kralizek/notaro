@@ -127,7 +127,7 @@ def reductions(before, after, retired):
 
 
 def reduced(commit):
-    """Coverage may shrink on purpose, but never unnoticed."""
+    """A required case may disappear on purpose, but never unnoticed. What a case checks is up to the review of its code."""
     before = subprocess.run(["git", "show", f"{commit}:regression/coverage.txt"], cwd=FOLDER, capture_output=True, text=True, check=True).stdout
     found = reductions(read_coverage(before, former=True, retired=True), read_coverage((FOLDER / "coverage.txt").read_text()), json.loads((FOLDER / "retired-cases.json").read_text()))
     if found:

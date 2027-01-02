@@ -17,7 +17,7 @@ The comparison report of that work, and the timings that later changes can be co
 | After a merge of an already validated tree, runner time | 18.6 min | about 4 min | estimate from the same jobs in other runs |
 | After any other merge, runner time | 18.6 min | 111 to 169 min | accepted by the owner: the full regression did not run after merges before |
 
-Of the 67 runner minutes that a pull request saves, about 12 come from work that was done twice. About 55 come from the SDK jobs, mainly because the `pull-request` profile runs fewer cases on Linux arm64, Windows and macOS: 712 instead of 985 results in all. That is less coverage and not more efficiency. Releases always need all of them.
+Of the 67 runner minutes that a pull request saves, about 12 come from work that was done twice. About 55 come from the SDK jobs, mainly because the `pull-request` profile runs fewer cases on Linux arm64, Windows and macOS: 730 instead of 1003 results in all. That is less coverage and not more efficiency. Releases always need all of them.
 
 Most values are from single runs. The same job took up to 30 % longer in one run than in another, so small differences mean nothing. Waiting for runners is recorded separately in every file.
 

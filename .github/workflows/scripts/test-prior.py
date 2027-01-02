@@ -7,6 +7,8 @@ import io
 import json
 import pathlib
 import re
+import subprocess
+import tempfile
 import unittest
 import zipfile
 
@@ -24,7 +26,7 @@ class Api:
 
     def __init__(self):
         self.pulls = [{"number": 5, "merged_at": "2027-01-09T00:00:00Z", "merge_commit_sha": "pushed", "head": {"sha": "head", "repo": {"full_name": "o/r"}}}]
-        self.runs = [{"id": 1, "path": ".github/workflows/ci.yml", "head_sha": "head", "event": "pull_request", "conclusion": "success", "updated_at": "2027-01-08T00:00:00Z", "html_url": "https://run/1"}]
+        self.runs = [{"id": 1, "path": ".github/workflows/ci.yml", "head_sha": "head", "event": "pull_request", "conclusion": "success", "created_at": "2027-01-08T00:00:00Z", "html_url": "https://run/1"}]
         self.artifacts = [{"id": 2, "name": "validated-tree", "expired": False}]
         self.changed = ["src/A.cs", "docs/a.md"]
         self.record = prior.record("tree", "merge", ORDINARY)
@@ -67,7 +69,7 @@ class Prior(unittest.TestCase):
             (lambda a: a.runs[0].update(head_sha="older"), "no successful run"),
             (lambda a: a.runs[0].update(event="workflow_dispatch"), "no successful run"),
             (lambda a: a.runs[0].update(conclusion="failure"), "no successful run"),
-            (lambda a: a.runs[0].update(updated_at="2027-01-02T00:00:00Z"), "older than 7 days"),
+            (lambda a: a.runs[0].update(created_at="2027-01-02T00:00:00Z"), "older than 7 days"),
             (lambda a: a.artifacts.clear(), "0 records"),
             (lambda a: a.artifacts[0].update(expired=True), "0 records"),
             (lambda a: a.record["plan"].update(acceptance="installation"), "validated only"),
@@ -76,6 +78,19 @@ class Prior(unittest.TestCase):
             run, reason = self.find(change)
             self.assertEqual((run, text in reason), (None, True), reason)
         self.assertIsNone(self.find(needed=ORDINARY | {"acceptance": "comprehensive"})[0])
+
+    def test_unusual_names_do_not_hide_a_change_of_the_validation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a], cwd=folder, check=True, capture_output=True)
+            git("init", "-q")
+            git("commit", "-qm", "base", "--allow-empty")
+            (pathlib.Path(folder) / "regression").mkdir()
+            (pathlib.Path(folder) / "regression/ü.py").write_text("x")
+            git("add", "-A")
+            git("commit", "-qm", "change")
+            changed = prior.changed_since("HEAD~1", folder)
+        self.assertEqual(changed, ["regression/ü.py"])
+        self.assertIn("the validation itself", self.find(lambda a: setattr(a, "changed", changed))[1])
 
     def test_a_run_with_the_right_tree_is_found_among_others(self):
         def more(api):

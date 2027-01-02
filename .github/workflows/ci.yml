@@ -50,6 +50,7 @@ jobs:
           fetch-depth: 0
       # The plan of the base decides, so a change of it cannot exempt itself. Without one, everything runs.
       - id: plan
+        shell: bash
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
         run: |
@@ -61,6 +62,7 @@ jobs:
           fi
       - id: prior
         if: github.event_name == 'push' && steps.plan.outputs.tests == 'true'
+        shell: bash
         env:
           BASE: ${{ github.event.before }}
           BEFORE: ${{ github.event.before }}
@@ -87,8 +89,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      # Coverage may shrink on purpose, but never unnoticed.
-      - if: github.event_name != 'workflow_dispatch'
+      # A required case may disappear on purpose, but never unnoticed. A new branch has nothing to compare with.
+      - if: github.event_name != 'workflow_dispatch' && github.event.before != '0000000000000000000000000000000000000000'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |

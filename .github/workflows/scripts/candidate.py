@@ -4,7 +4,7 @@
 candidate.py record FOLDER          after acceptance: writes FOLDER/candidate.json from the environment variables in FIELDS
 candidate.py find RUN               checks the run, and prints the ID of its artifact 'release-candidate' for GITHUB_OUTPUT
 candidate.py check FOLDER RUN       checks the downloaded candidate, and prints what it contains for GITHUB_OUTPUT
-candidate.py available VERSION TAG  fails if this version is already released
+candidate.py eligible FOLDER        fails if the checked candidate must not be released now. Needs the whole history with all tags
 
 The run that publishes either has produced the candidate itself or names the run that did. Both go through the same checks. The
 branch may have advanced since: what was validated, and what gets the tag, is the commit of the candidate. It has to be part of the
@@ -63,14 +63,6 @@ def find(api, repository, run_id, current, branch):
     return str(newest(api, repository, run_id, ARTIFACT)["id"])
 
 
-def in_history(git, commit, head):
-    """The commit gets the tag, so it must belong to the branch, and GitHub must let this workflow refer to it."""
-    if git("merge-base", "--is-ancestor", commit, head):
-        raise Rejected(f"its commit {commit} is not part of the history of {head}")
-    if git("diff", "--quiet", commit, head, "--", WORKFLOWS):
-        raise Rejected(f"{WORKFLOWS} has changed since its commit {commit}. GitHub does not let a workflow tag such a commit, see docs/releasing.md. Validate a new candidate")
-
-
 def artifacts(api, repository, run_id, name):
     return [a for a in api.json(f"repos/{repository}/actions/runs/{run_id}/artifacts?name={name}&per_page=100")["artifacts"] if a["name"] == name and not a["expired"]]
 
@@ -96,12 +88,35 @@ def check(api, repository, run_id, document):
     return candidate
 
 
-def available(api, repository, version, tag, published):
-    """Nothing is public yet. A release that failed halfway continues in its own run, with 'Re-run failed jobs'."""
-    if any(r["ref"] == f"refs/tags/{tag}" for r in api.json(f"repos/{repository}/git/matching-refs/tags/{tag}")):
-        raise Rejected(f"the tag {tag} exists already")
-    if version in published:
+def started(api, repository, candidate):
+    """Whether the publication of exactly this candidate has begun. Then it may be completed, and nothing else may take its place."""
+    tag, commit = candidate["tag"], candidate["commit"]
+    refs = [r for r in api.json(f"repos/{repository}/git/matching-refs/tags/{tag}") if r["ref"] == f"refs/tags/{tag}"]
+    if not refs:
+        return False
+    if refs[0]["object"]["sha"] != commit:
+        raise Rejected(f"the tag {tag} exists already, for {refs[0]['object']['sha']}")
+    sums = [a for r in api.json(f"repos/{repository}/releases?per_page=100") if r["tag_name"] == tag for a in r["assets"] if a["name"] == "SHA256SUMS"]
+    if any(a["digest"] != f"sha256:{candidate['checksums_sha256']}" for a in sums):
+        raise Rejected(f"{tag} was released already, with other files")
+    return True
+
+
+def eligible(api, repository, candidate, git, head, published):
+    """The branch may have advanced, but the validated commit must belong to it, and be the next thing that is released."""
+    commit, version = candidate["commit"], candidate["version"]
+    if git("merge-base", "--is-ancestor", commit, head)[0]:
+        raise Rejected(f"its commit {commit} is not part of the history of {head}")
+    if started(api, repository, candidate):
+        return f"the publication of {version} has begun with these files and can be completed"
+    if version in published():
         raise Rejected(f"NuGet.org has Notaro.Cli {version} already")
+    code, newer = git("tag", "--list", "v*", "--no-merged", commit)
+    if code or newer:
+        raise Rejected(f"{', '.join(newer.split()) or 'something unknown'} was released since from a commit that the candidate does not contain. Validate a new candidate")
+    if git("diff", "--quiet", commit, head, "--", WORKFLOWS)[0]:
+        raise Rejected(f"{WORKFLOWS} has changed since its commit {commit}. GitHub does not let a workflow tag such a commit, see docs/releasing.md. Validate a new candidate")
+    return f"{version} is not released yet, and {commit} can be"
 
 
 def nuget():
@@ -127,10 +142,14 @@ def main():
             output = {"artifact-id": find(api, repository, arguments[0], current, os.environ["GITHUB_REF_NAME"])}
         elif action == "check":
             candidate = check(api, repository, arguments[1], json.loads((pathlib.Path(arguments[0]) / FILE).read_text()))
-            in_history(lambda *a: subprocess.run(["git", *a]).returncode, candidate["commit"], commit)
             output = {name.replace("_", "-"): candidate[name] for name in FIELDS}
-        elif action == "available":
-            available(api, repository, *arguments, nuget())
+        elif action == "eligible":
+            def git(*a):
+                r = subprocess.run(["git", *a], capture_output=True, text=True)
+                return r.returncode, r.stdout.strip()
+            candidate = validated(json.loads((pathlib.Path(arguments[0]) / FILE).read_text()))
+            # The branch as it is now, which may be newer than the commit that started this run.
+            print(eligible(api, repository, candidate, git, f"refs/remotes/origin/{os.environ['GITHUB_REF_NAME']}", nuget))
             output = {}
         else:
             raise SystemExit(__doc__)

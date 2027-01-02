@@ -71,6 +71,24 @@ class Artifacts(unittest.TestCase):
         (self.folder / "Extra.1.0.0.nupkg").write_text("nobody built this")
         self.rejected("Extra.1.0.0.nupkg", artifacts.seal, "1.0.0")
 
+    def test_a_file_that_is_no_package_or_archive_is_refused_everywhere(self):
+        self.build("packages", [*artifacts.packages_of("1.0.0"), "setup.sh"])
+        for runtime in RUNTIMES:
+            self.build(runtime, artifacts.files_for("1.0.0", runtime))
+        self.rejected("missing or unexpected: setup.sh", artifacts.seal, "1.0.0")
+        (self.folder / "setup.sh").unlink()
+        self.build("packages", artifacts.packages_of("1.0.0"))
+        (self.folder / "setup.sh").write_text("nobody built this")
+        self.rejected("without a recorded build: setup.sh", artifacts.seal, "1.0.0")
+        (self.folder / "setup.sh").unlink()
+        artifacts.seal(self.folder, "1.0.0")
+        for name in ("setup.sh", "late.part.json"):
+            (self.folder / name).write_text("added after sealing")
+            self.rejected(name, artifacts.verify)
+            (self.folder / name).unlink()
+        (self.folder / "tools").mkdir()
+        self.rejected("not a file: tools", artifacts.verify)
+
     def test_files_that_changed_after_sealing_are_refused(self):
         self.sealed()
         file, sums = self.folder / "notaro-1.0.0-win-x64.tar.gz", self.folder / "SHA256SUMS"
@@ -79,7 +97,7 @@ class Artifacts(unittest.TestCase):
             self.rejected("win-x64", artifacts.verify)
         file.write_text("other")
         # Somebody who also corrects the list still does not have the one that was sealed.
-        sums.write_text("".join(f"{artifacts.digest(p)}  {n}\n" for n, p in sorted(artifacts.released(self.folder).items())))
+        sums.write_text("".join(f"{sha}  {n}\n" for n, sha in artifacts.digests(self.folder, "SHA256SUMS", "provenance.json").items()))
         self.rejected("not the one that was sealed", artifacts.verify)
 
     def test_another_commit_other_checksums_or_no_provenance_are_refused(self):

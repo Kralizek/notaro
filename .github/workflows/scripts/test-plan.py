@@ -65,13 +65,14 @@ class PlanTests(unittest.TestCase):
         return self.decide()
 
     def test_documentation_only(self):
-        self.assertEqual(self.changed("README.md", "docs/diagram.png", "src/Notaro.Engine/README.md", "skills/notaro/SKILL.md"), plan.LIGHT)
+        self.assertEqual(self.changed("README.md", "docs/diagram.png", "tests/notes.md", "skills/notaro/SKILL.md"), plan.LIGHT)
         self.assertEqual(self.decide("push"), plan.LIGHT)
 
     def test_each_area_needs_its_own_validation(self):
         ordinary, tests = plan.EVERYTHING | {"acceptance": "pull-request"}, plan.EVERYTHING | {"acceptance": "none"}
         for paths, expected in {("src/Notaro.Engine/A.cs", "protocols/vectors/a.json"): ordinary, ("tests/Notaro.Cli.Tests/A.cs",): tests, (".devcontainer/devcontainer.json", ".github/workflows/devcontainer.yml"): plan.LIGHT,
                                 (".github/workflows/performance.yml",): plan.LIGHT, (".github/workflows/feature.yml",): plan.LIGHT, ("features/notaro/install.sh",): plan.LIGHT | {"acceptance": "installation"},
+                                ("LICENSE",): plan.LIGHT | {"acceptance": "installation"}, ("src/Notaro.Cli/README.md", "README.md"): plan.LIGHT | {"acceptance": "installation"},
                                 ("actions/setup/action.yml",): plan.LIGHT | {"acceptance": "installation"}}.items():
             self.assertEqual(self.changed(*paths), expected, paths)
 
@@ -117,7 +118,7 @@ class PlanTests(unittest.TestCase):
         paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT, text=True).split("\0")[:-1]
         self.assertEqual([p for p in paths if plan.area_of(p)[0] == "unknown"], [".gitignore"])
         # A pattern without a file would hide a renamed one.
-        for name, patterns, _ in plan.AREAS[1:4]:
+        for name, patterns, _ in [plan.AREAS[0], *plan.AREAS[2:5]]:
             for pattern in patterns:
                 self.assertTrue(any(plan.fnmatch.fnmatchcase(p, pattern) for p in paths), pattern)
 
