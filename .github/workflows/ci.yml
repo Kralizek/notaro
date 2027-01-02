@@ -71,7 +71,9 @@ jobs:
       - if: needs.scope.outputs.full != 'false'
         run: shellcheck .github/workflows/scripts/*.sh features/notaro/install.sh
       - if: needs.scope.outputs.full != 'false'
-        run: python3 .github/workflows/scripts/feature-version.py
+        run: |
+          python3 .github/workflows/scripts/test-feature-version.py
+          python3 .github/workflows/scripts/feature-version.py
 
   test:
     needs: scope
