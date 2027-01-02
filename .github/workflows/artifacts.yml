@@ -16,6 +16,9 @@ on:
       artifact-id:
         description: The artifact 'release' with all files, SHA256SUMS and provenance.json
         value: ${{ jobs.assemble.outputs.artifact-id }}
+      artifact-digest:
+        description: The SHA-256 of that artifact
+        value: ${{ jobs.assemble.outputs.artifact-digest }}
       checksums-sha256:
         description: The SHA-256 of SHA256SUMS
         value: ${{ jobs.assemble.outputs.checksums-sha256 }}
@@ -67,6 +70,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
       checksums-sha256: ${{ steps.seal.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v6

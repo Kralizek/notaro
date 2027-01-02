@@ -39,12 +39,28 @@ Only platforms that passed acceptance get an executable. `executable.sh` creates
 ## Steps
 
 1. Merge a pull request that renames `## Unreleased` in `CHANGELOG.md` to the version, for example `## 1.0.0`, and adds an empty `## Unreleased` above it. A prerelease does not need this.
-2. Start **Actions → Release** on `master` with the bump and channel. `dry_run` is on by default: it builds everything, runs the functional acceptance scenarios against the files, and publishes nothing.
+2. Start **Actions → Release** on `master` with the bump and channel. `dry_run` is on by default: it builds everything, runs the functional acceptance scenarios against the files, and publishes nothing. If it succeeds, it is a release candidate.
 3. Read the summary of the run: version, acceptance results per platform, checksums and the release notes. It fails if a required case has no passing result on every platform.
-4. Start it again without `dry_run`. It builds and validates again, then publishes exactly the files that it validated. The acceptance results become part of the release notes, and the summary links everything that was published.
+4. Start it again without `dry_run`, and with the number of the first run, from its URL, as `candidate`. It builds nothing and repeats no acceptance. It publishes exactly the files of the candidate, whose bump and channel count instead of the inputs. The acceptance results become part of the release notes, and the summary links everything that was published.
 5. Check the release, the packages, and an installation in a new dev container.
 
-If the job `Publish the validated files` fails, correct the cause and use **Re-run failed jobs** in the same run. It continues with the same files and version, and skips what is already published. Do not start a new run: once the tag exists, that calculates the next version. The job logs in to NuGet.org before it creates the tag, so without a policy for this workflow it fails before anything is public. A policy with too narrow a scope fails only when the packages are pushed, after the GitHub release exists.
+### What makes a candidate eligible
+
+The job `Verify the candidate` runs in every release and every dry run, before anything is published. It rejects a candidate unless all of this holds:
+
+- It comes from a successful run of this workflow in this repository on the same branch, not older than 14 days.
+- Its commit is the one that the publishing run uses. A merge in between makes it stale, because then the scripts, the required cases or the release notes can differ. Do a new dry run.
+- Its files still have the recorded artifact digest, checksums and commit, and no platform is missing.
+- Its raw results contain a passing result of every required case on every platform, for exactly these files. The report is created again and must be the same.
+- The calculated version is still the same, and neither its tag nor its package on NuGet.org exists.
+
+With `dry_run` and `candidate`, the run only repeats these checks. Without `candidate` and without `dry_run`, one run builds, validates completely, verifies and publishes. There is no way to publish without comprehensive acceptance.
+
+A dry run may also start on another branch, to rehearse a change of the release process. Its candidate cannot be published.
+
+### When publication fails
+
+If the job `Publish the validated files` fails, correct the cause and use **Re-run failed jobs** in the same run. It continues with the same files and version, and skips what is already published. Do not start a new run: once the tag exists, that calculates the next version or rejects the candidate. The job logs in to NuGet.org before it creates the tag, so without a policy for this workflow it fails before anything is public. A policy with too narrow a scope fails only when the packages are pushed, after the GitHub release exists.
 
 As in MinimalOpenAPI, a release is reported in its notes, which contain the changelog and the merged pull requests, and in the summary of the run. The workflow does not comment on issues or pull requests.
 
