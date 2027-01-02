@@ -55,7 +55,7 @@ def unit(identity, suite, *tests, frameworks=("net10.0", "net11.0"), about="", n
     def demonstrated_by_named_tests(tools, framework):
         found = harness.Unit.of(suite, framework)
         for test in tests:
-            expect(set(found.get(test, ["not executed"])), {"Passed"}, f"{suite}: {test}")
+            expect(set(found.get(test, ["not executed"])), {"Passed"}, f"{suite}: {test}", harness.Unit.messages.get((suite, framework, test), ""))
         return {"tests": list(tests)}
     demonstrated_by_named_tests.__name__ += "_of_" + suite.replace(".", "_") + (f"_about_{about}" if about else "")
     scenario(identity, sdks=frameworks, platforms=(None,), not_on=not_on)(demonstrated_by_named_tests)
