@@ -1,4 +1,4 @@
-"""B01-B13: execution, composition, participation and reports."""
+"""Domain execution: execution, composition, participation and reports."""
 import hashlib, json, os, pathlib, re, sys, time
 
 import system
@@ -21,20 +21,20 @@ def until(condition, what, seconds=30):
         time.sleep(0.02)
 
 
-unit("B03", "Notaro.Cli.Tests", "Operational_errors_outrank_the_result_of_the_child", "A_child_that_is_killed_has_no_result", "Cancellation_ends_the_child_and_still_reports", "Cancellation_ends_the_program_of_an_input", "A_provider_that_breaks_during_the_command_fails_only_the_invocation", frameworks=("net11.0",))
-unit("B04", "Notaro.Cli.Tests", "Protocol_violations_fail_the_invocation_but_not_the_child", "A_failing_command_keeps_the_evidence_of_its_successful_parts", "Skips_and_ineligible_failures_keep_earlier_evidence_but_real_failures_remove_it", frameworks=("net11.0",))
-unit("B05", "Notaro.Cli.Tests", "A_fully_verified_structure_replaces_the_command_under_every_policy", "Parts_get_their_own_evidence_and_the_command_only_a_structure", frameworks=("net11.0",))
-unit("B06", "Notaro.Engine.Tests", "A_composition_is_verified_only_through_all_of_its_parts", "Disabled_parts_prevent_verification_without_being_looked_up", "A_composition_and_its_parts_are_judged_for_the_same_state", "Cycles_are_errors_and_can_be_replaced", "Malformed_structures_are_rejected", "Portable_paths_are_normalized_and_contained")
-unit("B07", "Notaro.Cli.Tests", "Obsolete_evidence_for_the_whole_command_is_removed", "Obsolete_evidence_is_removed_even_when_inputs_change_or_the_run_is_cancelled", "Unproven_parts_never_create_any_evidence", frameworks=("net11.0",))
-unit("B09", "Notaro.Engine.Tests", "The_documented_command_vector_is_pinned", "Alias_identities_match_the_golden_vectors", "Commands_match_aliases_exactly_or_with_one_permitted_prefix", "Ambiguous_aliases_need_an_explicit_choice")
-unit("B10", "Notaro.Cli.Tests", "Retried_requests_are_idempotent", "A_retried_later_declaration_gets_its_first_answer", "Retries_repeat_no_diagnostic_and_may_differ_in_them", "Repeated_executions_are_separate_and_a_later_failure_counts", "A_nested_wrapper_is_rejected_and_prevents_evidence_for_the_outer_command", frameworks=("net11.0",))
-unit("B13", "Notaro.Cli.Tests", "Events_describe_the_invocation_in_order", "Concurrent_invocations_append_whole_events_to_one_file", frameworks=("net11.0",))
-unit("B12", "Notaro.Cli.Tests", "Reports_match_their_schema", "Invalid_command_lines_still_produce_a_requested_json_report", "The_documented_command_line_is_the_implemented_one", "Every_reported_state_is_documented", "Json_is_the_only_standard_output_and_never_styled", frameworks=("net11.0",))
-unit("B12", "Notaro.Cli.Tests", "Diagnostics_of_integrations_belong_to_the_invocation_or_to_one_occurrence", "Diagnostics_of_integrations_change_no_outcome", "A_rejected_request_tells_nothing", "Odd_diagnostics_are_bounded_and_cannot_disturb_a_terminal", "Text_names_the_parts_of_one_diagnostic_once", frameworks=("net11.0",), about="integrations")
-unit("B12", "Notaro.Engine.Tests", "An_older_coordinator_reads_everything_except_the_diagnostics", "Requests_of_an_older_integration_have_no_diagnostics")
+unit("operational-errors-without-evidence", "Notaro.Cli.Tests", "Operational_errors_outrank_the_result_of_the_child", "A_child_that_is_killed_has_no_result", "Cancellation_ends_the_child_and_still_reports", "Cancellation_ends_the_program_of_an_input", "A_provider_that_breaks_during_the_command_fails_only_the_invocation", frameworks=("net11.0",))
+unit("build-failures-and-protocol-errors", "Notaro.Cli.Tests", "Protocol_violations_fail_the_invocation_but_not_the_child", "A_failing_command_keeps_the_evidence_of_its_successful_parts", "Skips_and_ineligible_failures_keep_earlier_evidence_but_real_failures_remove_it", frameworks=("net11.0",))
+unit("whole-command-reuse", "Notaro.Cli.Tests", "A_fully_verified_structure_replaces_the_command_under_every_policy", "Parts_get_their_own_evidence_and_the_command_only_a_structure", frameworks=("net11.0",))
+unit("composition-verification", "Notaro.Engine.Tests", "A_composition_is_verified_only_through_all_of_its_parts", "Disabled_parts_prevent_verification_without_being_looked_up", "A_composition_and_its_parts_are_judged_for_the_same_state", "Cycles_are_errors_and_can_be_replaced", "Malformed_structures_are_rejected", "Portable_paths_are_normalized_and_contained")
+unit("outer-command-failure", "Notaro.Cli.Tests", "Obsolete_evidence_for_the_whole_command_is_removed", "Obsolete_evidence_is_removed_even_when_inputs_change_or_the_run_is_cancelled", "Unproven_parts_never_create_any_evidence", frameworks=("net11.0",))
+unit("command-identity-and-aliases", "Notaro.Engine.Tests", "The_documented_command_vector_is_pinned", "Alias_identities_match_the_golden_vectors", "Commands_match_aliases_exactly_or_with_one_permitted_prefix", "Ambiguous_aliases_need_an_explicit_choice")
+unit("nested-and-retried-invocations", "Notaro.Cli.Tests", "Retried_requests_are_idempotent", "A_retried_later_declaration_gets_its_first_answer", "Retries_repeat_no_diagnostic_and_may_differ_in_them", "Repeated_executions_are_separate_and_a_later_failure_counts", "A_nested_wrapper_is_rejected_and_prevents_evidence_for_the_outer_command", frameworks=("net11.0",))
+unit("lifecycle-events", "Notaro.Cli.Tests", "Events_describe_the_invocation_in_order", "Concurrent_invocations_append_whole_events_to_one_file", frameworks=("net11.0",))
+unit("machine-readable-reports", "Notaro.Cli.Tests", "Reports_match_their_schema", "Invalid_command_lines_still_produce_a_requested_json_report", "The_documented_command_line_is_the_implemented_one", "Every_reported_state_is_documented", "Json_is_the_only_standard_output_and_never_styled", frameworks=("net11.0",))
+unit("machine-readable-reports", "Notaro.Cli.Tests", "Diagnostics_of_integrations_belong_to_the_invocation_or_to_one_occurrence", "Diagnostics_of_integrations_change_no_outcome", "A_rejected_request_tells_nothing", "Odd_diagnostics_are_bounded_and_cannot_disturb_a_terminal", "Text_names_the_parts_of_one_diagnostic_once", frameworks=("net11.0",), about="integrations")
+unit("machine-readable-reports", "Notaro.Engine.Tests", "An_older_coordinator_reads_everything_except_the_diagnostics", "Requests_of_an_older_integration_have_no_diagnostics")
 
 
-@generic("B01")
+@generic("command-evidence-and-reuse")
 def cold_then_warm(tools):
     with Shell(tools) as w:
         cold = w.notaro("verify")
@@ -47,7 +47,7 @@ def cold_then_warm(tools):
         expect((warm.report["validation"]["attestation"], warm.report["validation"]["attestation"]["attester"]), (verified.report["validation"]["attestation"], "first"), "original provenance", warm)
 
 
-@generic("B02")
+@generic("forced-and-failed-execution")
 def forced_failed_and_changed(tools):
     with Shell(tools) as w:
         w.write("../result", "0")
@@ -72,7 +72,7 @@ def forced_failed_and_changed(tools):
         expect({p: p.read_bytes() for p in w.envelopes()}, before, "neither the old nor the new inputs get an event")
 
 
-@generic("B03")
+@generic("operational-errors-without-evidence")
 def no_misleading_evidence(tools):
     with Shell(tools) as w:
         missing = w.notaro("run", command=["notaro-regression-no-such-command"])
@@ -94,7 +94,7 @@ def no_misleading_evidence(tools):
             expect((r.exit_code, r.executed, r.report["childExitCode"], r.report["validation"]["evidence"]), (2, 1, evidence, "error"), "persistence failure", r)
 
 
-@generic("B09")
+@generic("command-identity-and-aliases")
 def identities(tools):
     with Shell(tools) as w:
         expected = "command:sha256:e999a349e95516483fff7cbb4a20a4fd5df77cda936314a408f95b1db89cf618"
@@ -120,7 +120,7 @@ def identities(tools):
         expect(len({original, *others}), 4, "every change of the definition is another identity")
 
 
-@generic("B12")
+@generic("machine-readable-reports")
 def reports_and_streams(tools):
     with Shell(tools) as w:
         arguments = ["", "a b", "--force", "--", "--format", "$HOME", "é", "line\nbreak"]
@@ -134,7 +134,7 @@ def reports_and_streams(tools):
             expect(hidden in text, False, f"{hidden} is not reported", r)
 
 
-@generic("B13")
+@generic("lifecycle-events")
 def event_stream(tools):
     with Shell(tools) as w:
         events, result = w.base / "events", w.base / "result"
@@ -203,7 +203,7 @@ def scripted(w, *options, verb="run", **kwargs):
     return w.notaro(verb, *options, "--", SH, "test.sh", **kwargs)
 
 
-@scenario("B04")
+@scenario("build-failures-and-protocol-errors")
 def build_failure(tools, sdk, platform):
     with Native(tools, sdk, platform) as w:
         w.wrapped("All.slnx")
@@ -213,7 +213,7 @@ def build_failure(tools, sdk, platform):
         expect([p["evidence"] for p in r.report["validation"]["parts"] if "/B." in p["identity"] or p["identity"].split(";")[0].endswith("B.csproj") if p["evidence"] in ("invalidated", "created")], [], "nothing is invented for tests that never ran", r)
 
 
-@scenario("B05")
+@scenario("whole-command-reuse")
 def a_verified_composition_replaces_its_command(tools, sdk, platform):
     with Native(tools, sdk, platform) as w:
         command, assembly = w.test_command("All.slnx"), w.root / "A/bin/Debug" / w.framework / "A.dll"
@@ -240,7 +240,7 @@ def a_verified_composition_replaces_its_command(tools, sdk, platform):
         expect((removed.exit_code, removed.executed, codes(removed)), (2, {}, ["configuration.invalid"]), "the former setting is rejected", removed)
 
 
-@scenario("B05")
+@scenario("whole-command-reuse")
 def variables_that_a_skipped_command_cannot_notice(tools, sdk, platform):
     """Nobody evaluates the project when the whole command is skipped. Only a declared variable counts then."""
     # With MTP, the SDK itself tests the Debug build although this variable says Release: SDK 10 always, SDK 11 for another spelling.
@@ -277,7 +277,7 @@ def variables_that_a_skipped_command_cannot_notice(tools, sdk, platform):
             expect(seen(good, upper=broken), "input.failed", "different values")
 
 
-@scenario("B05", sdks=SDKS[:1])
+@scenario("whole-command-reuse", sdks=SDKS[:1])
 def an_sdk_that_a_skipped_command_cannot_notice(tools, sdk, platform):
     """The selection of the SDK lies outside the repository here, so it is no input unless it is declared."""
     with Native(tools, sdk, platform) as w:
@@ -293,7 +293,7 @@ def an_sdk_that_a_skipped_command_cannot_notice(tools, sdk, platform):
         (w.base / "global.json").write_text(json.dumps(selection | {"sdk": {"version": SDKS[0]}}))
 
 
-@scenario("B07")
+@scenario("outer-command-failure")
 def outer_failure_after_successful_tests(tools, sdk, platform):
     with Native(tools, sdk, platform, script='[ -z "$OUTER" ]\n') as w:
         first = scripted(w, env={"OUTER": "fail"})
@@ -303,7 +303,7 @@ def outer_failure_after_successful_tests(tools, sdk, platform):
         expect(scripted(w, verb="verify").exit_code, 1, "no evidence for the script itself")
 
 
-@scenario("B08")
+@scenario("native-participation-policy")
 def integration_policies(tools, sdk, platform):
     with Native(tools, sdk, platform) as w:
         command = w.test_command("All.slnx")
@@ -324,7 +324,7 @@ def integration_policies(tools, sdk, platform):
         expect(seen, ["expected", "required", "optional"], "explicit, alias, workspace")
 
 
-@scenario("B10")
+@scenario("nested-and-retried-invocations")
 def nested_and_repeated(tools, sdk, platform):
     with Native(tools, sdk, platform) as w:
         inner = " ".join(w.test_command("All.slnx"))
@@ -337,7 +337,7 @@ def nested_and_repeated(tools, sdk, platform):
         expect("A" in str(w.leaves()), False, "the later failure removes the success")
 
 
-@scenario("B11")
+@scenario("reuse-restores-no-outputs")
 def outputs_need_an_execution(tools, sdk, platform):
     with Native(tools, sdk, platform) as w:
         results = lambda: len(list(w.root.rglob("*.trx")))

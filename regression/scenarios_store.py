@@ -1,4 +1,4 @@
-"""C01-C10: store state, concurrency and durability."""
+"""Domain store: store state, concurrency and durability."""
 import json, os, pathlib, time
 
 from harness import Shell
@@ -6,17 +6,17 @@ from run import expect, generic, unit
 from scenarios_execution import node, until
 from scenarios_fingerprints import codes
 
-unit("C01", "Notaro.Engine.Tests", "A_delayed_success_does_not_revive_an_unseen_failure", "A_stale_removal_always_adds_its_event")
-unit("C02", "Notaro.Engine.Tests", "Retrying_one_operation_keeps_its_result_and_adds_nothing", "A_delayed_success_does_not_revive_an_unseen_failure")
-unit("C03", "Notaro.Engine.Tests", "A_direct_record_never_replaces_a_composition_nor_survives_its_retired_claim", "Equivalent_concurrent_claims_keep_the_composition")
-unit("C04", "Notaro.Engine.Tests", "Three_clones_with_incompatible_structures_leave_no_record_in_any_order")
-unit("C05", "Notaro.Engine.Tests", "Registering_the_current_structure_again_changes_nothing_but_after_a_change_it_is_a_new_claim")
-unit("C06", "Notaro.Engine.Tests", "Observing_an_unknown_event_is_an_error", "One_event_ID_with_two_payloads_is_corruption", "Revisions_are_bound_to_their_store_and_fingerprint")
-unit("C06", "Notaro.Engine.IntegrationTests", "Observations_work_across_store_instances", "Foreign_and_malformed_revisions_are_errors")
-unit("C07", "Notaro.Engine.Tests", "Random_histories_match_the_oracle", "All_short_histories_of_two_clones_match_the_oracle", "The_oracle_detects_a_join_that_ignores_unseen_events")
-unit("C08", "Notaro.Engine.IntegrationTests", "Contending_writers_lose_nothing", "Killed_writers_lose_no_acknowledged_invalidation")
-unit("C09", "Notaro.Engine.IntegrationTests", "Worktrees_and_new_remote_urls_share_a_store_but_other_namespaces_do_not")
-unit("C10", "Notaro.Engine.IntegrationTests", "Damaged_envelopes_and_lost_events_are_errors_and_temporary_files_are_ignored")
+unit("failures-block-delayed-success", "Notaro.Engine.Tests", "A_delayed_success_does_not_revive_an_unseen_failure", "A_stale_removal_always_adds_its_event")
+unit("concurrent-outcome-reconciliation", "Notaro.Engine.Tests", "Retrying_one_operation_keeps_its_result_and_adds_nothing", "A_delayed_success_does_not_revive_an_unseen_failure")
+unit("composition-precedence", "Notaro.Engine.Tests", "A_direct_record_never_replaces_a_composition_nor_survives_its_retired_claim", "Equivalent_concurrent_claims_keep_the_composition")
+unit("conflicting-structures-across-clones", "Notaro.Engine.Tests", "Three_clones_with_incompatible_structures_leave_no_record_in_any_order")
+unit("idempotent-composition-registration", "Notaro.Engine.Tests", "Registering_the_current_structure_again_changes_nothing_but_after_a_change_it_is_a_new_claim")
+unit("revision-token-validation", "Notaro.Engine.Tests", "Observing_an_unknown_event_is_an_error", "One_event_ID_with_two_payloads_is_corruption", "Revisions_are_bound_to_their_store_and_fingerprint")
+unit("revision-token-validation", "Notaro.Engine.IntegrationTests", "Observations_work_across_store_instances", "Foreign_and_malformed_revisions_are_errors")
+unit("store-state-model", "Notaro.Engine.Tests", "Random_histories_match_the_oracle", "All_short_histories_of_two_clones_match_the_oracle", "The_oracle_detects_a_join_that_ignores_unseen_events")
+unit("contending-and-killed-writers", "Notaro.Engine.IntegrationTests", "Contending_writers_lose_nothing", "Killed_writers_lose_no_acknowledged_invalidation")
+unit("store-namespaces", "Notaro.Engine.IntegrationTests", "Worktrees_and_new_remote_urls_share_a_store_but_other_namespaces_do_not")
+unit("long-lived-and-damaged-stores", "Notaro.Engine.IntegrationTests", "Damaged_envelopes_and_lost_events_are_errors_and_temporary_files_are_ignored")
 
 
 class Waiting:
@@ -37,7 +37,7 @@ class Waiting:
         return result
 
 
-@generic("C01")
+@generic("failures-block-delayed-success")
 def delayed_success_after_failures_in_two_clones(tools):
     with Shell(tools) as w:
         gate = w.base / "gate"
@@ -60,7 +60,7 @@ def delayed_success_after_failures_in_two_clones(tools):
         expect([verify(c) for c in (w, *clones)], [0, 0, 0], "everywhere")
 
 
-@generic("C02")
+@generic("concurrent-outcome-reconciliation")
 def concurrent_success_and_failure(tools):
     with Shell(tools) as w:
         verify = lambda: w.notaro("verify", child=("wait", "same")).exit_code
@@ -87,7 +87,7 @@ def concurrent_success_and_failure(tools):
         expect((cross(0), verify()), (["created"], 0), "a later success restores")
 
 
-@generic("C08")
+@generic("contending-and-killed-writers")
 def many_processes(tools):
     with Shell(tools) as w:
         for same in (True, False):
@@ -100,7 +100,7 @@ def many_processes(tools):
         expect(refs, "", "no Git ref per local write")
 
 
-@generic("C09")
+@generic("store-namespaces")
 def urls_worktrees_and_namespaces(tools):
     with Shell(tools) as w:
         result = w.base / "result"
@@ -130,7 +130,7 @@ def urls_worktrees_and_namespaces(tools):
         expect(w.notaro("refresh").exit_code, 2, "the same name for an unrelated repository")
 
 
-@generic("C10")
+@generic("long-lived-and-damaged-stores")
 def growth_and_damage(tools):
     with Shell(tools) as w:
         result = w.base / "result"

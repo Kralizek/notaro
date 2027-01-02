@@ -1,6 +1,6 @@
 name: Performance
 
-# F04 and F05 characterize performance on isolated runners; no publishing or release gate.
+# The domain "performance" of the acceptance scenarios, measured on isolated runners; no publishing or release gate.
 on:
   workflow_dispatch:
     inputs:

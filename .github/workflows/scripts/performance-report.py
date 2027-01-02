@@ -1,24 +1,28 @@
 #!/usr/bin/env python3
-"""Compare the manual F04/F05 measurements; fail for missing or incorrect results, not timings."""
+"""Compare the manual performance measurements; fail for missing or incorrect results, not timings.
 
-import json
+The measured revision may be older than the names of the scenarios. Its results and its list of required cases are translated.
+"""
+
 import pathlib
 import sys
 
-TARGETS = {"linux x64": "Linux x64", "linux arm64": "Linux arm64", "windows x64": "Windows x64", "macos arm64": "macOS arm64"}
-MEASUREMENTS = {"F04", "F05"}
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "regression"))
+import catalog
+from catalog import TARGETS
+
+MEASUREMENTS = set(catalog.of_kind("measurement"))
 
 
 def summarize(folder, commit, coverage):
-    cases = {" ".join(line.split()[:4]): line.split()[4:] for line in coverage.read_text().splitlines()
-             if line.split()[0] in MEASUREMENTS}
-    required = {target: {case for case, marks in cases.items() if f"not-on:{target.split()[0]}" not in marks} for target in TARGETS}
+    cases = {name: marks for name, marks in catalog.read_coverage(coverage.read_text(), former=True).items() if name.split()[0] in MEASUREMENTS}
+    required = {target: set(catalog.applicable(cases, target.split()[0])) for target in TARGETS}
     results = {target: {} for target in TARGETS}
     environments, problems = {}, []
     if {case.split()[0] for case in cases} != MEASUREMENTS:
-        problems.append("coverage does not define both F04 and F05")
+        problems.append(f"coverage does not define {' and '.join(sorted(MEASUREMENTS))}")
     for path in sorted(folder.rglob("result.json")):
-        document = json.loads(path.read_text())
+        document = catalog.read_result(path.read_text(), former=True)
         env = document["environment"]
         target = env["system"] + " " + env["architecture"]
         if target not in TARGETS:
@@ -30,7 +34,7 @@ def summarize(folder, commit, coverage):
         if env["commit"] != commit or env.get("modified"):
             problems.append(f"{target}: results must be from unmodified commit {commit}, got {env['commit']}")
         for r in document["results"]:
-            name = " ".join([r["scenario"], r["case"], r["sdk"] or "-", r["platform"] or "-"])
+            name = catalog.case_name(r)
             if name in results[target]:
                 problems.append(f"{target}: duplicate result for {name}")
             if name not in required[target]:
@@ -70,7 +74,7 @@ def summarize(folder, commit, coverage):
                     details.setdefault(label, {})[target] = value
     print("\n## Scenario wall time")
     table("Case", duration)
-    print("\n## Measured operation wall time (F04 route medians, F05 operations)")
+    print("\n## Measured operation wall time (medians of the routes of execution-overhead, operations of store-performance)")
     table("Operation", operations)
     print("\n## Store and runner facts")
     table("Fact", details)

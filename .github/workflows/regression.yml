@@ -69,7 +69,7 @@ jobs:
 
   # Evidence of each system, decided by the executables of all others.
   handoff:
-    name: A04 handoff to ${{ matrix.os }}
+    name: Evidence handoff to ${{ matrix.os }}
     needs: scenarios
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -101,7 +101,7 @@ jobs:
         run: python regression/handoff.py accept handoff/*/evidence --tools "handoff/handoff ${{ matrix.os }}/tools"
 
   architectures:
-    name: A04 across systems
+    name: Compare fingerprints across systems
     needs: scenarios
     runs-on: ubuntu-24.04
     timeout-minutes: 5

@@ -3,12 +3,22 @@
 import json, pathlib, subprocess, sys, tempfile, unittest
 
 root = pathlib.Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(root / "regression"))
+import catalog
+
 TARGETS = (("linux", "x64"), ("linux", "arm64"), ("windows", "x64"), ("macos", "arm64"))
-REQUIRED = {s: [line.split()[:4] for line in (root / "regression/coverage.txt").read_text().splitlines() if f"not-on:{s}" not in line and line.split()[0] not in {"F04", "F05"}] for s, _ in TARGETS}
+COVERAGE = catalog.read_coverage((root / "regression/coverage.txt").read_text())
+
+
+def cases(system, kind):
+    return [name.split() for name in catalog.applicable(COVERAGE, system) if catalog.KIND[name.split()[0]] == kind]
+
+
+REQUIRED = {s: cases(s, "functional") for s, _ in TARGETS}
 
 
 def report(change=lambda documents: None):
-    documents = [{"environment": {"system": system, "architecture": a, "os": f"{system}-1", "commit": "c0"}, "results": [{"scenario": i, "case": c, "sdk": None if s == "-" else s, "platform": None if p == "-" else p, "passed": True} for i, c, s, p in REQUIRED[system]]} for system, a in TARGETS]
+    documents = [{"format": catalog.RESULT_FORMAT, "environment": {"system": system, "architecture": a, "os": f"{system}-1", "commit": "c0"}, "results": [{"scenario": i, "case": c, "sdk": None if s == "-" else s, "platform": None if p == "-" else p, "passed": True} for i, c, s, p in REQUIRED[system]]} for system, a in TARGETS]
     change(documents)
     with tempfile.TemporaryDirectory() as folder:
         for i, document in enumerate(documents):
@@ -25,24 +35,22 @@ class Report(unittest.TestCase):
 
     def test_measurements_are_reported_separately(self):
         r = report()
-        self.assertIn("F01–F03", r.stdout)
-        self.assertIn("F04 and F05 are measured separately", r.stdout)
-        self.assertNotIn("F01–F05", r.stdout)
+        self.assertIn("Distribution and installation", r.stdout)
+        self.assertIn("execution-overhead and store-performance are measured separately", r.stdout)
+        self.assertNotIn("| Performance |", r.stdout)
 
     def test_incomplete_results_are_not(self):
-        for change, text in ((lambda d: d[0]["results"].pop(), "no passing result for F03"), (lambda d: d.pop(), "macOS arm64: no passing result"),
-                             (lambda d: d[0]["results"][0].update(passed=False), "Linux x64: failed A01"), (lambda d: d[1]["environment"].update(commit="c1"), "belong to c0, c1"),
-                             (lambda d: [e["environment"].update(commit="c1") for e in d], "belong to c1, but the release to c0"), (lambda d: d.clear(), "no commit")):
+        for change, text in ((lambda d: d[0]["results"].pop(), "no passing result for "), (lambda d: d.pop(), "macOS arm64: no passing result"),
+                             (lambda d: d[0]["results"][0].update(passed=False), f"Linux x64: failed {REQUIRED['linux'][0][0]} / "), (lambda d: d[1]["environment"].update(commit="c1"), "belong to c0, c1"),
+                             (lambda d: [e["environment"].update(commit="c1") for e in d], "belong to c1, but the release to c0"), (lambda d: d.clear(), "no commit"), (lambda d: d[0].pop("format"), "former identifiers")):
             r = report(change)
             self.assertEqual((r.returncode, text in r.stdout), (1, True), r.stdout[-600:] + r.stderr)
 
 
 class PerformanceReport(unittest.TestCase):
-    def measure(self, change=lambda documents: None):
-        coverage = root / "regression/coverage.txt"
-        required = {s: [line.split()[:4] for line in coverage.read_text().splitlines()
-                        if line.split()[0] in {"F04", "F05"} and f"not-on:{s}" not in line] for s, _ in TARGETS}
-        documents = [{"environment": {"system": system, "architecture": a, "os": system, "commit": "c0", "version": "0.0.0-regression", "sdks": ["10.0.405", "11.0.101"], "modified": False},
+    def measure(self, change=lambda documents: None, coverage=root / "regression/coverage.txt"):
+        required = {s: cases(s, "measurement") for s, _ in TARGETS}
+        documents = [{"format": catalog.RESULT_FORMAT, "environment": {"system": system, "architecture": a, "os": system, "commit": "c0", "version": "0.0.0-regression", "sdks": ["10.0.405", "11.0.101"], "modified": False},
                       "results": [{"scenario": i, "case": c, "sdk": None if s == "-" else s, "platform": None if p == "-" else p,
                                    "passed": True, "seconds": 2.5, "facts": {"lookup": {"wallSeconds": 0.1}}} for i, c, s, p in required[system]]}
                      for system, a in TARGETS]
@@ -59,7 +67,7 @@ class PerformanceReport(unittest.TestCase):
         r = self.measure()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("0.1 | 0.1 | 0.1 | 0.1", r.stdout)
-        self.assertIn("F05 large_store", r.stdout)
+        self.assertIn("store-performance large_store", r.stdout)
 
     def test_missing_failed_or_wrong_revision_is_not_accepted(self):
         for change, message in (
@@ -73,6 +81,21 @@ class PerformanceReport(unittest.TestCase):
         ):
             r = self.measure(change)
             self.assertEqual((r.returncode, message in r.stdout), (1, True), r.stdout + r.stderr)
+
+    def test_a_revision_with_former_identifiers_gives_the_same_report(self):
+        former = {new: old for old, new in catalog.FORMER.items()}
+
+        def older(documents):
+            for d in documents:
+                del d["format"]
+                for r in d["results"]:
+                    r["scenario"] = former[r["scenario"]]
+
+        with tempfile.TemporaryDirectory() as folder:
+            coverage = pathlib.Path(folder) / "coverage.txt"
+            coverage.write_text("".join(" ".join([former[name.split()[0]], *name.split()[1:], *marks]) + "\n" for name, marks in COVERAGE.items()))
+            r = self.measure(older, coverage)
+        self.assertEqual((r.returncode, r.stdout), (0, self.measure().stdout), r.stderr)
 
 
 if __name__ == "__main__":

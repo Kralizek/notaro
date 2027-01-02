@@ -3,42 +3,49 @@
 
 release-report.py FOLDER COMMIT    the folder contains one result.json of regression/run.py per job
 """
-import json, pathlib, sys
+import pathlib, sys
 
-TARGETS = {"linux x64": "Linux x64", "linux arm64": "Linux arm64", "windows x64": "Windows x64", "macos arm64": "macOS arm64"}
 regression = pathlib.Path(__file__).resolve().parents[3] / "regression"
+sys.path.insert(0, str(regression))
+import catalog
+from catalog import TARGETS
+
+functional = catalog.of_kind("functional")
 # A case that says nothing about a system carries a mark after its name.
-cases = {" ".join(line.split()[:4]): line.split()[4:] for line in (regression / "coverage.txt").read_text().splitlines()
-         if line.split()[0] not in {"F04", "F05"}}
-required = {t: [n for n, marks in cases.items() if f"not-on:{t.split()[0]}" not in marks] for t in TARGETS}
-documents = [json.loads(p.read_text()) for p in sorted(pathlib.Path(sys.argv[1]).rglob("result.json"))]
-passed, failed, commits, systems = {a: set() for a in TARGETS}, [], set(), {a: set() for a in TARGETS}
-for document in documents:
+cases = {name: marks for name, marks in catalog.read_coverage((regression / "coverage.txt").read_text()).items() if name.split()[0] in functional}
+required = {t: catalog.applicable(cases, t.split()[0]) for t in TARGETS}
+passed, failed, commits, systems = {t: set() for t in TARGETS}, [], set(), {t: set() for t in TARGETS}
+for path in sorted(pathlib.Path(sys.argv[1]).rglob("result.json")):
+    try:
+        document = catalog.read_result(path.read_text())
+    except (ValueError, KeyError) as e:
+        failed.append(f"{path.parent.name}: {e}")
+        continue
     target = document["environment"]["system"] + " " + document["environment"]["architecture"]
     commits.add(document["environment"]["commit"])
     systems[target].add(document["environment"]["os"])
     for r in document["results"]:
-        if r["scenario"] in {"F04", "F05"}:
+        if r["scenario"] not in functional:
             continue  # Performance measurements belong to a separate manual workflow.
-        name = " ".join([r["scenario"], r["case"], r["sdk"] or "-", r["platform"] or "-"])
+        name = catalog.case_name(r)
         if r["passed"]:
             passed[target].add(name)
         else:
-            failed.append(f"{TARGETS[target]}: failed {name}")
+            failed.append(f"{TARGETS[target]}: failed {catalog.explain(name)}")
 
-problems = sorted(failed) + [f"{TARGETS[a]}: no passing result for {n}" for a in TARGETS for n in required[a] if n not in passed[a]]
+problems = sorted(failed) + [f"{TARGETS[t]}: no passing result for {catalog.explain(n)}" for t in TARGETS for n in required[t] if n not in passed[t]]
 if commits != {sys.argv[2]}:
     problems.append(f"the results belong to {', '.join(sorted(commits)) or 'no commit'}, but the release to {sys.argv[2]}")
 
 print("## Acceptance\n")
 print(f"Commit {', '.join(sorted(commits)) or 'unknown'}, tested with the published files.\n")
 print("| Scenarios | " + " | ".join(TARGETS.values()) + " |\n| --- |" + " --- |" * len(TARGETS))
-for group in "ABCDEF":
-    names = [n for n in cases if n[0] == group]
-    ids = sorted({n.split()[0] for n in names})
-    print(f"| {ids[0]}–{ids[-1]} | " + " | ".join(f"{sum(n in passed[a] for n in names)} of {sum(n in required[a] for n in names)} cases" for a in TARGETS) + " |")
-print("| Tested on | " + " | ".join(", ".join(sorted(systems[a])) or "nothing" for a in TARGETS) + " |")
-print("\nOther versions of these systems were not tested, including the documented minimum versions. F04 and F05 are measured separately in the manually dispatched Performance workflow, not in this release. F06 is a separate trial in a real repository and no part of this run, see #34 and #35.")
+for key, domain in catalog.DOMAINS.items():
+    names = [n for n in cases if catalog.DOMAIN[n.split()[0]] == key]
+    if names:
+        print(f"| {domain['title']} | " + " | ".join(f"{sum(n in passed[t] for n in names)} of {sum(n in required[t] for n in names)} cases" for t in TARGETS) + " |")
+print("| Tested on | " + " | ".join(", ".join(sorted(systems[t])) or "nothing" for t in TARGETS) + " |")
+print(f"\nOther versions of these systems were not tested, including the documented minimum versions. {' and '.join(catalog.of_kind('measurement'))} are measured separately in the manually dispatched Performance workflow, not in this release. {' and '.join(catalog.of_kind('external'))} is a separate trial and no part of this run, see #34 and #35.")
 if problems:
     print("\n**Not accepted:**\n\n" + "\n".join(f"- {p}" for p in problems))
 sys.exit(1 if problems else 0)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A04 between machines: one system publishes evidence, and the real executables of the others decide about it.
+"""cross-platform-portability between machines: one system publishes evidence, and the real executables of the others decide about it.
 
 handoff.py record FOLDER --tools TOOLS      on each system
 handoff.py accept FOLDER... --tools TOOLS   with the recorded folders of all systems
@@ -125,7 +125,7 @@ def main():
         for name, future in [(name, pool.submit(function, *arguments)) for name, function, arguments in cases]:
             error = future.exception()
             failed |= error is not None
-            print(f"{'FAIL' if error else 'PASS'} A04 {name}" + (f"\n    {error}" if error else ""), flush=True)
+            print(f"{'FAIL' if error else 'PASS'} cross-platform-portability {name}" + (f"\n    {error}" if error else ""), flush=True)
     return int(failed)
 
 

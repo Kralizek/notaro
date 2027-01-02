@@ -11,7 +11,8 @@ except to `SKILL.md` or the folder to introduce or install it.
 ## Sources of truth
 
 1. [Design index](docs/design.md) and its linked specifications define behavior.
-2. [Acceptance index](docs/acceptance.md) defines the 54 scenarios (A01–F06) that demonstrate it.
+2. [Acceptance index](docs/acceptance.md) defines the 54 scenarios that demonstrate it. Their names describe
+   them and stay stable; `python3 regression/run.py --list` prints them.
 3. [Issue #8](https://github.com/Kralizek/notaro/issues/8) tracks 1.0.0: work packages, exact
    approved layout and the
    [implementation direction](https://github.com/Kralizek/notaro/issues/8#issuecomment-8252580459).
@@ -98,7 +99,7 @@ dotnet build --warnaserror
 dotnet test                                                # every suite; Engine runs on .NET 10 and 11
 dotnet test tests/Notaro.Engine.Tests -f net10.0           # one fast suite on one runtime
 python3 protocols/tools/verify-vectors.py                  # golden vectors, independent of the C# code
-python3 regression/run.py                                  # acceptance scenarios by ID; see regression/README.md
+python3 regression/run.py                                  # acceptance scenarios by name; see regression/README.md
 ```
 
 - Use **NUnit** for all repository unit and integration tests. Unit tests cover the domain,
@@ -112,7 +113,7 @@ python3 regression/run.py                                  # acceptance scenario
   [#6](https://github.com/Kralizek/notaro/pull/6) are evidence. Reimplement their cases; keep
   their branches and never merge their code.
 - Keep fast tests, integration tests and regression workloads separate. Report acceptance by
-  scenario ID with SHA, OS, architecture and SDK. Test counts, spikes and exit codes alone do not
+  scenario name with SHA, OS, architecture and SDK. Test counts, spikes and exit codes alone do not
   pass a scenario; report untested ones as untested.
 
 ## Changes, documentation and releases

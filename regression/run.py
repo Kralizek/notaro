@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
-"""Runs acceptance scenarios with the real packages and executable, and reports each by its ID.
+"""Runs acceptance scenarios with the real packages and executable, and reports each by its name.
 
-run.py [--jobs N] [--sdk VERSION]... [--tools FOLDER] [--output FILE] [SCENARIO-ID or prefix]...
+run.py [--jobs N] [--sdk VERSION]... [--tools FOLDER] [--output FILE] [SCENARIO or DOMAIN]...
+run.py --list              names and titles of the scenarios by domain
 run.py --shard NAME        one functional or measurement shard: exactly the cases that coverage.txt requires of it
 run.py --write-coverage    after adding, renaming or removing a case on purpose
 """
 import argparse, concurrent.futures, importlib, json, os, pathlib, platform, re, subprocess, sys, tempfile, time, traceback
 
-import harness, system
+import catalog, harness, system
 from harness import PLATFORMS, SDKS, Tools, run
 
-SCENARIOS, EXCEPTIONS, MEASUREMENTS = [], {}, ("F04", "F05")
+SCENARIOS, EXCEPTIONS, MEASUREMENTS = [], {}, catalog.of_kind("measurement")
 COVERAGE = pathlib.Path(__file__).with_name("coverage.txt")
-KNOWN = [f"{group}{i:02}" for group, count in {"A": 8, "B": 13, "C": 10, "D": 7, "E": 10, "F": 6}.items() for i in range(1, count + 1)]
-DEFERRED = {"F06": "a separate trial in a real repository, see #34 and #35"}
+KNOWN, DEFERRED = list(catalog.TITLES), catalog.of_kind("external")
 # What each job of a gate must run. Pull requests and releases run functional shards; the manual Performance workflow runs measurements.
-NATIVE = lambda sdk: lambda c: c[0][0] in "BE" and c[2] == sdk
+# The properties of a case decide, never the name of its scenario.
 SHARDS = {
-    "engine": lambda c: c[0][0] in "ABCD" and c[2] not in SDKS or c[0] in ("F01", "F02", "F03"),
-    "sdk10": NATIVE(SDKS[0]),
-    "sdk11": NATIVE(SDKS[1]),
+    "engine": lambda c: c[0] not in MEASUREMENTS and c[2] not in SDKS,
+    "sdk10": lambda c: c[0] not in MEASUREMENTS and c[2] == SDKS[0],
+    "sdk11": lambda c: c[0] not in MEASUREMENTS and c[2] == SDKS[1],
     "measurements": lambda c: c[0] in MEASUREMENTS,
 }
 
@@ -33,6 +33,9 @@ def scenario(identity, *, sdks=SDKS, platforms=PLATFORMS, not_on=None):
     Registers one case of an acceptance scenario, for every SDK and test platform that it depends on. It may return facts to
     report. What an operating system cannot show is listed in not_on with the reason, and in the reviewed coverage.
     """
+    if identity not in catalog.TITLES:
+        raise KeyError(f"scenarios.json does not contain '{identity}'")
+
     def register(function):
         EXCEPTIONS[function] = not_on or {}
         for sdk in sdks:
@@ -111,27 +114,35 @@ def main():
     for module in sorted(pathlib.Path(__file__).parent.glob("scenarios_*.py")):
         importlib.import_module(module.stem)
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    options.add_argument("ids", nargs="*")
+    options.add_argument("names", nargs="*", metavar="SCENARIO or DOMAIN")
+    options.add_argument("--list", action="store_true")
     options.add_argument("--jobs", type=int, default=max(2, (os.cpu_count() or 4) // 3))
     options.add_argument("--sdk", action="append")
-    options.add_argument("--case")
+    options.add_argument("--case", help="a regular expression for names of cases")
     options.add_argument("--tools", help="reuse this folder with packages and executable, or build them into it when it is empty")
     options.add_argument("--artifacts", help="test the files in this folder, which package.sh or a release made")
     options.add_argument("--output")
     options.add_argument("--shard", action="append", choices=SHARDS, help="cannot be combined with another selection")
     options.add_argument("--write-coverage", action="store_true")
     parser, options = options, options.parse_args()
+    if options.list:
+        for key, domain in catalog.DOMAINS.items():
+            print(f"{key}: {domain['title']}\n" + "\n".join(f"  {name}: {title}" for name, title in domain["scenarios"].items()))
+        return 0
+    unknown = [n for n in options.names if n not in catalog.DOMAINS and n not in catalog.TITLES]
+    if unknown:
+        parser.error("; ".join(f"'{n}' is now called '{catalog.FORMER[n]}'" if n in catalog.FORMER else f"there is no scenario or domain '{n}', see --list" for n in unknown))
     if options.write_coverage:
         COVERAGE.write_text("".join(f"{line}\n" for line in sorted(map(describe, SCENARIOS))))
         return 0
-    if options.shard and (options.ids or options.sdk or options.case):
+    if options.shard and (options.names or options.sdk or options.case):
         parser.error("--shard selects all of its cases")
     problems = coverage_problems(SCENARIOS, COVERAGE.read_text().splitlines())
     if problems:
         print("The registered cases differ from the required ones:\n  " + "\n  ".join(problems))
         return 1
 
-    selected = [c for c in SCENARIOS if (not options.ids or any(c[0].startswith(i) for i in options.ids)) and (not options.sdk or c[2] not in SDKS or c[2] in options.sdk)
+    selected = [c for c in SCENARIOS if (not options.names or c[0] in options.names or catalog.DOMAIN[c[0]] in options.names) and (not options.sdk or c[2] not in SDKS or c[2] in options.sdk)
                 and (not options.case or re.search(options.case, c[1].__name__)) and (not options.shard or any(SHARDS[s](c) for s in options.shard))]
     for c in [c for c in selected if system.NAME in EXCEPTIONS[c[1]]]:
         selected.remove(c)
@@ -159,20 +170,20 @@ def main():
         results.append(r)
         print(f"{'PASS' if r['passed'] else 'FAIL'} {r['scenario']} {r['case']} {r['sdk'] or ''} {r['platform'] or ''} {r['seconds']}s", flush=True)
         if r["error"]:
-            print("    " + r["error"][-4000:].replace("\n", "\n    "), flush=True)
+            print(f"    {catalog.explain(catalog.case_name(r))}\n    on {environment['os']}\n    " + r["error"][-4000:].replace("\n", "\n    "), flush=True)
 
     results.sort(key=lambda r: (r["scenario"], r["case"], r["sdk"] or "", r["platform"] or ""))
     failed = [r for r in results if not r["passed"]]
     print(f"\n{len(results) - len(failed)} of {len(results)} cases passed, commit {environment['commit'][:12]}{' with changes' if environment['modified'] else ''}, {environment['os']}")
     untested = [i for i in KNOWN if i not in {r["scenario"] for r in results}]
-    print(f"Not tested here: {' '.join(untested) or 'none'}")
+    print(f"Not tested here: {', '.join(untested) if len(untested) < 9 else f'{len(untested)} of {len(KNOWN)} scenarios, which the result file lists' if untested else 'none'}")
     if options.output:
-        pathlib.Path(options.output).write_text(json.dumps({"environment": environment, "shards": options.shard or [], "untested": untested, "results": results}, indent=1))
+        pathlib.Path(options.output).write_text(json.dumps({"format": catalog.RESULT_FORMAT, "environment": environment, "shards": options.shard or [], "untested": untested, "results": results}, indent=1))
     if not options.tools:
         system.remove(folder)
     missing = unfinished(selected, results)
     if missing:
-        print("Without a passing result:\n  " + "\n  ".join(missing))
+        print("Without a passing result:\n  " + "\n  ".join(map(catalog.explain, missing)))
     return 1 if missing or not results else 0
 
 

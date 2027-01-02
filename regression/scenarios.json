@@ -1,0 +1,112 @@
+{
+  "inputs": {
+    "title": "Fingerprints, input providers and configuration",
+    "specification": "fingerprints-providers-configuration.md",
+    "scenarios": {
+      "canonical-fingerprints": "Equal inputs have the same canonical digest everywhere, and ambiguous ones are errors",
+      "git-content-equivalence": "Only the content of the working tree counts, not its Git history or index",
+      "unusual-files-and-links": "Links, modes, sparse, unreadable and special files never lead to a wrong fingerprint",
+      "cross-platform-portability": "Systems share evidence unless the platform or a variable is a declared input",
+      "workspace-configuration": "The configuration, its root and the working directory are found and validated consistently",
+      "external-input-providers": "Executables and plugins give exact values, and their failures are errors",
+      "store-plugin-protocol": "A store in another language has the same meaning as a built-in one",
+      "managed-provider-services": "Each managed service runs once, is private, and ends with its owner"
+    }
+  },
+  "execution": {
+    "title": "Execution, composition and reporting",
+    "specification": "execution-and-reporting.md",
+    "scenarios": {
+      "command-evidence-and-reuse": "A success creates evidence, which replaces the next execution with the same inputs",
+      "forced-and-failed-execution": "Force always executes, a failure removes evidence, and changed inputs create none",
+      "operational-errors-without-evidence": "Cancellation and errors of Notaro or a provider never look like a result of the validator",
+      "build-failures-and-protocol-errors": "Tests that never ran get no result, and protocol errors stay separate from the child",
+      "whole-command-reuse": "A command is skipped when all of its parts are verified, and only declared inputs prevent that",
+      "composition-verification": "A composition is verified only through all of its parts",
+      "outer-command-failure": "A failure around successful tests counts for the command and not for the tests",
+      "native-participation-policy": "The policy decides what the silence of an integration means",
+      "command-identity-and-aliases": "The identity of a command is canonical, and aliases are unambiguous",
+      "nested-and-retried-invocations": "Nested, repeated and retried invocations are told apart",
+      "reuse-restores-no-outputs": "Files that a command writes need an execution",
+      "machine-readable-reports": "There is exactly one valid report, and it tells the truth",
+      "lifecycle-events": "The event stream is valid, ordered and complete"
+    }
+  },
+  "store": {
+    "title": "Store state and durability",
+    "specification": "store-state-and-durability.md",
+    "scenarios": {
+      "failures-block-delayed-success": "A success cannot revive a record when it has not seen a failure",
+      "concurrent-outcome-reconciliation": "Concurrent successes and failures never hide an invalidation",
+      "composition-precedence": "A direct record never replaces a composition",
+      "conflicting-structures-across-clones": "Incompatible structures of several clones leave no record, in any order",
+      "idempotent-composition-registration": "Registering the same structure again changes nothing",
+      "revision-token-validation": "A foreign or damaged revision is an error and not an empty state",
+      "store-state-model": "Every history gives the state that an independent oracle expects",
+      "contending-and-killed-writers": "No acknowledged write is lost to contention or a killed process",
+      "store-namespaces": "Worktrees and new URLs share a store, and unrelated ones do not",
+      "long-lived-and-damaged-stores": "A store grows linearly, and damage is an error and not a miss"
+    }
+  },
+  "synchronization": {
+    "title": "Git synchronization",
+    "specification": "git-synchronization.md",
+    "scenarios": {
+      "local-first-synchronization": "Everything local works without a remote, and synchronization is explicit",
+      "evidence-sharing-between-clones": "Published evidence counts in another clone with equal content",
+      "competing-publishers": "Clones that publish at once lose nothing and converge",
+      "interrupted-synchronization": "A killed synchronization accepts nothing that it has not imported",
+      "store-history-integrity": "A rewritten or damaged store history is refused and changes nothing",
+      "push-hooks-and-remote-policies": "Hooks do not run, and the policies of the remote are respected",
+      "shared-invalidation": "A published failure blocks an earlier success everywhere"
+    }
+  },
+  "native": {
+    "title": "Native .NET integrations",
+    "specification": "native-integrations.md",
+    "scenarios": {
+      "native-test-attestation": "Each test project gets its own evidence and is reused alone",
+      "sources-changed-during-build": "Sources that change after their compilation give no evidence",
+      "build-input-capture": "Inputs are captured before the build and have the values that the build sees",
+      "missing-solution-hook": "Without the hook of the solution there is no evidence, and the reason is told",
+      "unbuilt-and-watched-runs": "Runs without a proven build neither read nor write evidence",
+      "skipped-and-empty-test-runs": "Skipped tests and empty runs are no success unless the project allows it",
+      "visible-native-reuse": "Reuse is visible and neither a warning nor an error, without hiding a failure",
+      "untrustworthy-test-results": "Crashed, interrupted or invalid runs never change evidence",
+      "native-validation-identity": "Different projects, frameworks, options and filters are different validations",
+      "authoritative-test-manifest": "Only a complete and known set of projects proves a whole command"
+    }
+  },
+  "trust": {
+    "title": "Trust",
+    "specification": "trust-distribution-performance.md",
+    "scenarios": {
+      "cooperative-trust": "Write access is trust, and a trusted job agrees with a developer about the same inputs"
+    }
+  },
+  "distribution": {
+    "title": "Distribution and installation",
+    "specification": "trust-distribution-performance.md",
+    "scenarios": {
+      "executable-distribution": "The released files are complete and run on a machine without .NET",
+      "installation-and-tooling": "Installers, the setup action and the .NET tool give the same executable"
+    }
+  },
+  "performance": {
+    "title": "Performance",
+    "specification": "trust-distribution-performance.md",
+    "kind": "measurement",
+    "scenarios": {
+      "execution-overhead": "What each route of a run costs",
+      "store-performance": "What large and contended stores cost"
+    }
+  },
+  "trial": {
+    "title": "Real repository",
+    "specification": "trust-distribution-performance.md",
+    "kind": "external",
+    "scenarios": {
+      "real-repository-trial": "A separate trial outside this harness, see #34 and #35"
+    }
+  }
+}
