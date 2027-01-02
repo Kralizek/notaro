@@ -4,7 +4,7 @@ Releases follow the conventions of [MinimalOpenAPI](https://github.com/Kralizek/
 
 ## What a release consists of
 
-All parts share one version. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first two locally. It builds the executable for the system and architecture of the machine only. In the workflow, `executable.sh` builds the others on their own runners.
+All parts share one version. Only the [Dev Container Feature](#the-dev-container-feature) has its own and is not part of a release. `.github/workflows/scripts/package.sh VERSION FOLDER` builds the first two locally. It builds the executable for the system and architecture of the machine only. In the workflow, `executable.sh` builds the others on their own runners.
 
 The runner image that builds an executable for Linux decides the glibc that users need. A change of it must update the [documented requirement](executable-size.md#glibc).
 
@@ -12,7 +12,6 @@ The runner image that builds an executable for Linux decides the glibc that user
 | --- | --- |
 | `Notaro.Build`, `Notaro.VSTest`, `Notaro.MTP` | NuGet.org, GitHub Packages, GitHub release |
 | `notaro-VERSION-linux-x64.tar.gz`, `-linux-arm64.tar.gz`, `-win-x64.tar.gz`, `-osx-arm64.tar.gz` and `SHA256SUMS` | GitHub release |
-| Dev Container Feature with the checksums of its version | `ghcr.io/kralizek/notaro/notaro` |
 | `actions/setup`, with the installer for Windows | The tag itself |
 
 Only platforms that passed acceptance get an executable.
@@ -31,11 +30,10 @@ Only platforms that passed acceptance get an executable.
   | Scope | Must allow both new packages and new versions of existing ones. A name pattern must match `Notaro.Build`, `Notaro.VSTest` and `Notaro.MTP`, for example `Notaro.*` |
 
   A new policy can start as active for 7 days only, until the first successful publication. Check before a release that it is active. A dry run does not use it. See [trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing).
-- After the first release: make the package `notaro/notaro` in GitHub Packages public, so that dev containers can load the feature.
 
 ## Steps
 
-1. Merge a pull request that renames `## Unreleased` in `CHANGELOG.md` to the version, for example `## 1.0.0`, adds an empty `## Unreleased` above it, and sets that version in `features/notaro/devcontainer-feature.json`. A prerelease does not need this.
+1. Merge a pull request that renames `## Unreleased` in `CHANGELOG.md` to the version, for example `## 1.0.0`, and adds an empty `## Unreleased` above it. A prerelease does not need this.
 2. Start **Actions → Release** on `master` with the bump and channel. `dry_run` is on by default: it builds everything, runs the functional acceptance scenarios against the files, and publishes nothing.
 3. Read the summary of the run: version, acceptance results per platform, checksums and the release notes. It fails if a required case has no passing result on every platform.
 4. Start it again without `dry_run`. It builds and validates again, then publishes exactly the files that it validated. The acceptance results become part of the release notes, and the summary links everything that was published.
@@ -49,4 +47,10 @@ F04 and F05 are independent performance measurements, not release gates. Use Act
 
 The first stable release is `1.0.0` with every bump, because no earlier stable tag exists. Until then, the channel `alpha` gives `1.0.0-alpha.1`, `1.0.0-alpha.2` and so on. The changelog of these prereleases is the section `## Unreleased`.
 
-After the first stable release, the workflow refuses prereleases until [#76](https://github.com/Kralizek/notaro/issues/76) is solved: they would take over the tags `latest` and `1` of the Dev Container Feature.
+## The Dev Container Feature
+
+The feature only installs an exact version of Notaro that the user chooses, so it changes rarely. It has its own version in `features/notaro/devcontainer-feature.json`, which is always stable. The registry knows which versions exist, so there is no Git tag. The tags `latest`, `1` and `1.0` of the feature therefore never lead to a prerelease of Notaro.
+
+- A change of `install.sh` or of the description needs a new version if the current one is published. CI compares them with the registry and fails otherwise. Use a major version if existing configurations or released versions of Notaro would stop working.
+- To publish it, start **Actions → Dev Container Feature** on `master`. `dry_run` is on by default. It installs the newest release in a dev container on both architectures, and publishes only a version that does not exist yet.
+- The feature, the setup action and the installers find the files of a release by their names. Do not change the names or the content of the archives without a plan for installers that are already in use.

@@ -126,14 +126,9 @@ def installer(tools):
     expect((code, installed, harness.VERSION in output, "notaro.yaml" in output), (0, True, True, False), "installed on PATH, without configuration", output)
     code, installed, output = install(f"SHA256={sums[tools.archive.name]}")
     expect((code, installed), (0, True), "pinned checksum", output)
-    for name, env in {"a wrong checksum": "SHA256=" + "0" * 64, "an unknown version": "VERSION=9.9.9", "a range": "VERSION=latest"}.items():
+    for name, env in {"a wrong checksum": "SHA256=" + "0" * 64, "an unknown version": "VERSION=9.9.9", "a range": "VERSION=latest", "no version": "VERSION="}.items():
         code, installed, output = install(env)
         expect((code, installed, "was not installed" in output), (1, False, True), name, output)
-    # The published feature contains the checksums of its version, and does not ask the server for them.
-    bundled = "mkdir /published; cp /feature/* /published; echo '{0}  {1}' > /published/SHA256SUMS; bash /published/install.sh && exit 0; exit 1; "
-    for name, checksum, expected in (("right", sums[tools.archive.name], 0), ("wrong", "1" * 64, 1)):
-        code, _, output = install(before=bundled.format(checksum, tools.archive.name))
-        expect(code, expected, f"{name} bundled checksum", output)
     other = "printf '#!/bin/sh\\n[ \"$1\" = -m ] && echo riscv64 || echo Linux\\n' > /usr/local/sbin/uname; chmod +x /usr/local/sbin/uname; "
     code, installed, output = install(before=other)
     expect((code, installed, "riscv64 is not supported" in output), (1, False, True), "another architecture", output)

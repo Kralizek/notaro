@@ -1,0 +1,79 @@
+name: Dev Container Feature
+
+# See docs/releasing.md. The feature has its own version, which its description declares. It belongs to no release and no tag.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Test the feature without publishing it
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: feature
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  DEVCONTAINER_CLI: '@devcontainers/cli@0.93.0'
+
+jobs:
+  test:
+    name: Test on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - name: Require the default branch
+        if: github.ref != 'refs/heads/master'
+        run: |
+          echo "The feature must be published from master."
+          exit 1
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install the newest release in a dev container
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName | ltrimstr("v")')
+          mkdir -p "$RUNNER_TEMP/test/.devcontainer"
+          cp -r features/notaro "$RUNNER_TEMP/test/.devcontainer/notaro"
+          cd "$RUNNER_TEMP/test"
+          jq --null-input --arg version "$version" '{image: "mcr.microsoft.com/devcontainers/base:debian-12", features: {"./notaro": {version: $version}}}' > .devcontainer/devcontainer.json
+          npx --yes "$DEVCONTAINER_CLI" build --workspace-folder . --image-name feature-test
+          test "$(docker run --rm feature-test notaro --version)" = "$version"
+
+  publish:
+    name: Publish
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compare with the published versions
+        id: version
+        run: |
+          state=$(python3 .github/workflows/scripts/feature-version.py)
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "Version $(jq --raw-output .version features/notaro/devcontainer-feature.json) at \`$GITHUB_SHA\`: $state" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        if: ${{ !inputs.dry_run && steps.version.outputs.state == 'new' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          npx --yes "$DEVCONTAINER_CLI" features publish features --registry ghcr.io --namespace "${GITHUB_REPOSITORY,,}"
+          test "$(python3 .github/workflows/scripts/feature-version.py)" = published
+          echo "Published as \`ghcr.io/${GITHUB_REPOSITORY,,}/notaro\`" >> "$GITHUB_STEP_SUMMARY"

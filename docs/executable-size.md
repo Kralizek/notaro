@@ -28,7 +28,7 @@ Linux x64, .NET SDK 11.0.101, medians of 15 alternating runs of `notaro run -- t
 
 ## macOS
 
-The .NET SDK decides the oldest macOS, currently 14. `command_line_of_the_executable` fails when that changes. Then update this section, `docs/installation.md`, `features/notaro/install.sh`, `docs/design/distribution.md`, the expected version in the acceptance case and `CHANGELOG.md` together.
+The .NET SDK decides the oldest macOS, currently 14. `command_line_of_the_executable` fails when that changes. Then update this section, `docs/installation.md`, `features/notaro/install.sh`, `docs/design/distribution.md`, the expected version in the acceptance case and `CHANGELOG.md` together. A change of the installer also needs a new [version of the feature](releasing.md#the-dev-container-feature).
 
 ## glibc
 

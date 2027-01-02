@@ -53,14 +53,6 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      # The tool that publishes the feature would move its tags 'latest' and '1' from the stable version to the prerelease.
-      - name: Refuse a prerelease after a stable release
-        if: inputs.release_channel != 'stable'
-        run: |
-          if git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::A prerelease would take over the floating tags of the Dev Container Feature. Solve https://github.com/Kralizek/notaro/issues/76 first."
-            exit 1
-          fi
       - name: Calculate the version
         id: version
         uses: Kralizek/github-actions/actions/calculate-next-version@v0.8
@@ -302,7 +294,7 @@ jobs:
           body-file: ${{ steps.verified.outputs.notes-file }}
           generate-notes: 'true'
           release-notes-start-tag: ${{ needs.package.outputs.release-notes-start-tag }}
-      # Before the packages and the feature, which refer to these files.
+      # Before the packages, which users install together with the executable.
       - name: Upload the release files
         run: gh release upload "$TAG" artifacts/*.tar.gz artifacts/*.nupkg artifacts/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
       - name: Push to GitHub Packages
@@ -311,13 +303,6 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: dotnet nuget push "artifacts/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
-      - name: Publish the Dev Container Feature
-        run: |
-          mkdir -p feature/notaro
-          cp features/notaro/* artifacts/SHA256SUMS feature/notaro/
-          jq --arg version "$VERSION" '.version = $version | .options.version.default = $version' features/notaro/devcontainer-feature.json > feature/notaro/devcontainer-feature.json
-          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          npx --yes @devcontainers/cli@0.93.0 features publish feature --registry ghcr.io --namespace "${GITHUB_REPOSITORY,,}"
       - name: Report what was published
         env:
           PRERELEASE: ${{ inputs.release_channel != 'stable' }}
@@ -328,6 +313,5 @@ jobs:
             echo
             echo "- [GitHub release and tag \`$TAG\`]($release), prerelease: $PRERELEASE"
             for package in Notaro.Build Notaro.VSTest Notaro.MTP; do echo "- [$package](https://www.nuget.org/packages/$package/$VERSION) on NuGet.org and GitHub Packages"; done
-            echo "- Dev Container Feature \`ghcr.io/${GITHUB_REPOSITORY,,}/notaro:$VERSION\`"
             echo "- Setup action \`$GITHUB_REPOSITORY/actions/setup@$TAG\`"
           } >> "$GITHUB_STEP_SUMMARY"
